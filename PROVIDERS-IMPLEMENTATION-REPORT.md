@@ -90,7 +90,7 @@ Frontend:
 | Проверка | Статус |
 |---|---|
 | Backend `npm test` | PASS (75/75) |
-| Frontend `vitest` | PASS (8/8) |
+| Frontend `vitest` | PASS (10/10) |
 | `tsc --noEmit` / `vue-tsc --noEmit` | PASS |
 | Production build | PASS |
 | CI GitHub Actions | PASS (предыдущие коммиты) |

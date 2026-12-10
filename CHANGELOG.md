@@ -16,9 +16,19 @@ versioning follows [Semantic Versioning](https://semver.org/).
 - PromoDJ provider: Top 100 mixes (year/month), real covers, Web UI and DLNA.
 - `POST /api/playback/radio`, generic `/stream/<provider>/<id>` endpoint.
 - Radio artwork in the player state; LIVE label for infinite streams.
+- `GET /api/lossless/categories` and backend-driven category chips on the Lossless page.
+- Stream quality in Now Playing (codec, resolution, bitrate, MIME) from provider
+  catalogs and stream diagnostics; WiiM itself does not report the decoded format.
+- Skeleton loaders for Radio Record stations/podcasts, Lossless, PromoDJ and episodes.
+- Inline station editing and inline stream-check errors on the Lossless page.
+- `LOSSLESS-WIIM-COMPATIBILITY.md`: real WiiM Pro format/HTTP matrix.
 
 ### Changed
 - ContentDirectory accepts multiple provider catalogs; radio resolvers may be async.
+- Playback state carries `streamInfo`; radio streams are recorded in diagnostics.
+- Empty queue and empty queue preview are no longer rendered.
+- Error and empty states are now mutually exclusive across catalog pages.
+- Relative time and uptime use localized units in the Russian UI.
 
 ## [0.2.0] - 2026-12-10
 

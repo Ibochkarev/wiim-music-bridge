@@ -185,9 +185,9 @@ npm run dev:web          # Vite dev server with proxy to :8899
 
 ## Roadmap
 
-- [ ] Podcasts and audiobooks
+- [x] Radio Record podcasts and episodes in the catalog and player; general audiobooks still P2
 - [x] Search categories (albums/artists/playlists) in ContentDirectory Search (WiiM Home UI support unverified)
-- [ ] Provider interface for additional services (e.g. Zvuk)
+- [x] Provider registry (Yandex, Radio Record, PromoDJ, Lossless Radio); more services e.g. Zvuk still P2
 - [x] Docker image and compose deployment (SSDP inside Docker still needs a Linux host check)
 - [ ] Verified ARM64 deployment (Khadas VIM2 Max)
 
