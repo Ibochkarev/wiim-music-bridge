@@ -27,7 +27,7 @@ export function createContentDirectory({ yandexCatalog, friendlyName, searchCaps
 
     /** Root containers, in display order. */
     const rootChildren = [];
-    if (yandexEnabled) rootChildren.push(didlContainer('yandex:root', '0', 'Yandex Music', null));
+    if (yandexEnabled) rootChildren.push(didlContainer('yandex:root', '0', yandexCatalog.rootTitle, null));
 
     if (flag === 'BrowseMetadata') {
       const meta = [];

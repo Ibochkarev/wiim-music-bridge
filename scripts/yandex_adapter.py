@@ -9,7 +9,7 @@ import sys
 import time
 import urllib.parse
 import urllib.request
-from yandex_music import Client
+from yandex_music import Client, Track
 from yandex_music.utils.sign_request import DEFAULT_SIGN_KEY
 
 GET_FILE_INFO_URL = "https://api.music.yandex.net/get-file-info"
@@ -357,6 +357,40 @@ def cmd_chart(args):
     tracks = fetch_page_tracks(client, shorts, offset, limit)
     print(json.dumps({'tracks': tracks, 'total': len(shorts)}, ensure_ascii=False))
 
+def cmd_wave(args):
+    client = get_client()
+    station = args.station or 'user:onyourwave'
+    res = client.rotor_station_tracks(station)
+    tracks = []
+    for entry in (getattr(res, 'sequence', None) or []):
+        # The library returns Sequence models, but raw dicts are also possible.
+        if isinstance(entry, dict):
+            etype, t = entry.get('type'), entry.get('track')
+        else:
+            etype, t = getattr(entry, 'type', None), getattr(entry, 'track', None)
+        if etype != 'track' or not t:
+            continue
+        if isinstance(t, dict):
+            try:
+                t = Track.de_json(t, client)
+            except Exception:
+                t = None
+        if t is not None and getattr(t, 'id', None):
+            tracks.append(track_to_dict(t))
+        if len(tracks) >= args.limit:
+            break
+    print(json.dumps({'tracks': tracks, 'total': len(tracks), 'station': station}, ensure_ascii=False))
+
+def cmd_like(args):
+    client = get_client()
+    ok = client.users_likes_tracks_add(args.track)
+    print(json.dumps({'ok': bool(ok), 'liked': True, 'track': args.track}, ensure_ascii=False))
+
+def cmd_unlike(args):
+    client = get_client()
+    ok = client.users_likes_tracks_remove(args.track)
+    print(json.dumps({'ok': bool(ok), 'liked': False, 'track': args.track}, ensure_ascii=False))
+
 def main():
     p = argparse.ArgumentParser()
     sub = p.add_subparsers(dest='cmd', required=True)
@@ -373,6 +407,9 @@ def main():
     hi = sub.add_parser('history'); hi.add_argument('--limit', type=int, default=50); hi.add_argument('--offset', type=int, default=0); hi.set_defaults(func=cmd_history)
     nr = sub.add_parser('new-releases'); nr.add_argument('--limit', type=int, default=50); nr.add_argument('--offset', type=int, default=0); nr.set_defaults(func=cmd_new_releases)
     ch = sub.add_parser('chart'); ch.add_argument('--limit', type=int, default=50); ch.add_argument('--offset', type=int, default=0); ch.set_defaults(func=cmd_chart)
+    w = sub.add_parser('wave'); w.add_argument('--station', default='user:onyourwave'); w.add_argument('--limit', type=int, default=10); w.set_defaults(func=cmd_wave)
+    lk = sub.add_parser('like'); lk.add_argument('track'); lk.set_defaults(func=cmd_like)
+    ul = sub.add_parser('unlike'); ul.add_argument('track'); ul.set_defaults(func=cmd_unlike)
     args = p.parse_args()
     args.func(args)
 

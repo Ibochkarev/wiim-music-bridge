@@ -19,7 +19,7 @@
 | Search | Track search | `search(type_='track')` | IMPLEMENTED | Контейнер `Search: <query>` + SOAP Search |
 | Streaming | Resolve + FLAC (signed) | `get-file-info` | IMPLEMENTED | `Lossless Reported`; MP3 fallback |
 | Streaming | MP3 320/192 | `get_download_info` | IMPLEMENTED | |
-| Likes | Like/unlike операции | `users_likes_*_add/remove` | DEFERRED | DLNA read-only; возможен admin endpoint позже |
+| Likes | Like/unlike операции | `users_likes_tracks_add/remove` | IMPLEMENTED | Через admin endpoints `POST /admin/yandex/like|unlike?id=` и страницу `/admin`; в DLNA UI недоступно |
 
 ## Не реализовано пока (исследование API доступно)
 
@@ -31,7 +31,7 @@
 | Discovery | New Releases | `new_releases` | IMPLEMENTED | 100 альбомов; открываются как `yandex:album:<id>` |
 | Discovery | Chart | `chart` | IMPLEMENTED | Плейлист чарта, 100 треков |
 | Discovery | Landing / feed / genres | `landing`, `feed`, `genres` | INVESTIGATING | `genres` вернул 36 жанров (с schema-warning библиотеки) |
-| My Wave | Rotor stations / sessions / feedback | `rotor_*` методы | INVESTIGATING | Полноценная волна требует проверки session/feedback semantics |
+| My Wave | Rotor stations / sessions / feedback | `rotor_station_tracks` | IMPLEMENTED_WITH_LIMITATIONS | `yandex:wave` отдаёт свежий персональный батч на каждый Browse; feedback/next семантика не реализована |
 | History | Recently played | `music_history` | IMPLEMENTED | 211 записей у тестового аккаунта; вложенная структура `MusicHistoryTab -> MusicHistoryGroup -> tracks[]`, треки добираются batch-запросом |
 | Podcasts | Catalog/episodes | `podcasts` | DEFERRED | P2 |
 | Audiobooks | Catalog/chapters/progress | библиотека | DEFERRED | P2 |

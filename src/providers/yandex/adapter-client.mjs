@@ -21,12 +21,12 @@ export function createYandexClient(config) {
 
   let queue = Promise.resolve();
   /**
- * Serializes adapter invocations.
- * @template T
- * @param {() => Promise<T>} task
- * @returns {Promise<T>}
- */
-function enqueue(task) {
+   * Serializes adapter invocations.
+   * @template T
+   * @param {() => Promise<T>} task
+   * @returns {Promise<T>}
+   */
+  function enqueue(task) {
     const run = queue.then(task, task);
     queue = run.then(
       () => {},
@@ -36,13 +36,13 @@ function enqueue(task) {
   }
 
   /**
- * Runs one adapter process and parses its JSON stdout.
- * @param {string[]} args
- * @param {number} timeoutMs
- * @param {(() => boolean)|undefined} shouldRun
- * @returns {Promise<any>}
- */
-function runOnce(args, timeoutMs, shouldRun) {
+   * Runs one adapter process and parses its JSON stdout.
+   * @param {string[]} args
+   * @param {number} timeoutMs
+   * @param {(() => boolean)|undefined} shouldRun
+   * @returns {Promise<any>}
+   */
+  function runOnce(args, timeoutMs, shouldRun) {
     return new Promise((resolve, reject) => {
       const child = spawn(config.pythonBin, [config.adapterPath, ...args], {
         cwd: config.projectRoot,
@@ -127,12 +127,12 @@ function runOnce(args, timeoutMs, shouldRun) {
   }
 
   /**
- * Caches a provider list response for a short TTL.
- * @param {string} key
- * @param {() => Promise<any>} fn
- * @returns {Promise<any>}
- */
-function cachedList(key, fn) {
+   * Caches a provider list response for a short TTL.
+   * @param {string} key
+   * @param {() => Promise<any>} fn
+   * @returns {Promise<any>}
+   */
+  function cachedList(key, fn) {
     const hit = cache.lists.get(key);
     if (hit && Date.now() - hit.at < LIST_CACHE_TTL_MS) return Promise.resolve(hit.data);
     return fn().then((data) => {
@@ -159,6 +159,20 @@ function cachedList(key, fn) {
 
   function playlists(offset = 0, limit = 50) {
     return cachedList(`playlists:${offset}:${limit}`, () => run(['playlists', '--offset', String(offset), '--limit', String(limit)]));
+  }
+
+  let waveCache = null;
+  /**
+   * My Wave tracks. The station returns a fresh personal batch on every call,
+   * so only a very short cache is kept to absorb repeated renderer requests.
+   * @param {number} [limit]
+   */
+  function wave(limit = 10) {
+    if (waveCache && Date.now() - waveCache.at < 15_000) return Promise.resolve(waveCache.data);
+    return run(['wave', '--limit', String(limit)]).then((data) => {
+      waveCache = { at: Date.now(), data };
+      return data;
+    });
   }
 
   function history(offset = 0, limit = 50) {
@@ -218,18 +232,48 @@ function cachedList(key, fn) {
   }
 
   /**
- * Drops a cached resolved track (e.g. after an expired URL).
- * @param {string} trackId
- */
-function invalidate(trackId) {
+   * Drops a cached resolved track (e.g. after an expired URL).
+   * @param {string} trackId
+   */
+  /** Drops cached like lists and the wave batch after a like/unlike. */
+  function invalidateLikes() {
+    for (const key of Array.from(cache.lists.keys())) {
+      if (key.startsWith('liked')) cache.lists.delete(key);
+    }
+    waveCache = null;
+  }
+
+  /**
+   * Adds a track to the user's Yandex Music likes.
+   * @param {string} trackId
+   */
+  function like(trackId) {
+    return run(['like', trackId]).then((d) => {
+      invalidateLikes();
+      return d;
+    });
+  }
+
+  /**
+   * Removes a track from the user's Yandex Music likes.
+   * @param {string} trackId
+   */
+  function unlike(trackId) {
+    return run(['unlike', trackId]).then((d) => {
+      invalidateLikes();
+      return d;
+    });
+  }
+
+  function invalidate(trackId) {
     cache.track.delete(trackId);
   }
 
   /**
- * Diagnostic counters for the admin panel.
- * @returns {Record<string, any>}
- */
-function stats() {
+   * Diagnostic counters for the admin panel.
+   * @returns {Record<string, any>}
+   */
+  function stats() {
     return {
       enabled,
       activeChildren: activeChildren.size,
@@ -239,8 +283,9 @@ function stats() {
     };
   }
 
-  /** Kills any adapter processes still running. */
-function shutdown() {
+  /**
+   */
+  function shutdown() {
     for (const child of activeChildren) {
       try {
         child.kill('SIGKILL');
@@ -249,5 +294,5 @@ function shutdown() {
     activeChildren.clear();
   }
 
-  return { enabled, search, liked, likedAlbums, likedArtists, likedPlaylists, playlists, playlist, album, artist, history, newReleases, chart, resolve, invalidate, stats, shutdown };
+  return { enabled, search, liked, likedAlbums, likedArtists, likedPlaylists, playlists, playlist, album, artist, history, newReleases, chart, wave, like, unlike, resolve, invalidate, stats, shutdown };
 }

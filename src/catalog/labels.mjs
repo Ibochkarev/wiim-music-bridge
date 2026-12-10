@@ -15,6 +15,8 @@ const LABELS = {
     history: 'Listening History',
     newReleases: 'New Releases',
     chart: 'Chart',
+    wave: 'My Wave',
+    podcasts: 'Podcasts',
   },
   ru: {
     yandexMusic: 'Яндекс Музыка',
@@ -29,6 +31,8 @@ const LABELS = {
     history: 'История прослушивания',
     newReleases: 'Новые релизы',
     chart: 'Чарт',
+    wave: 'Моя волна',
+    podcasts: 'Подкасты',
   },
 };
 

@@ -156,7 +156,7 @@ export function createYandexCatalog({ client, baseUrl, defaultQuery, language = 
       'yandex:root': () =>
         staticPage([
           didlContainer('yandex:collection', 'yandex:root', L.myCollection, 6),
-          didlContainer('yandex:discovery', 'yandex:root', L.discovery, 2),
+          didlContainer('yandex:discovery', 'yandex:root', L.discovery, 3),
           didlContainer('yandex:search', 'yandex:root', `${L.search}: ${lastQuery}`, null),
         ]),
       'yandex:collection': () =>
@@ -172,6 +172,7 @@ export function createYandexCatalog({ client, baseUrl, defaultQuery, language = 
         staticPage([
           didlContainer('yandex:new-releases', 'yandex:discovery', L.newReleases, null),
           didlContainer('yandex:chart', 'yandex:discovery', L.chart, null),
+          didlContainer('yandex:wave', 'yandex:discovery', L.wave, null),
         ]),
     };
     if (staticContainers[objectId]) return staticContainers[objectId]();
@@ -218,6 +219,9 @@ export function createYandexCatalog({ client, baseUrl, defaultQuery, language = 
 
     if (objectId === 'yandex:chart') return tracksPage(await client.chart(offset, count), objectId);
 
+    // My Wave is dynamic: every browse returns a fresh personal batch.
+    if (objectId === 'yandex:wave') return tracksPage(await client.wave(Math.min(count, 25)), objectId);
+
     if (objectId === 'yandex:search') {
       const data = await client.search(lastQuery, 25);
       const all = trackItems(data.tracks, 'yandex:search');
@@ -243,6 +247,10 @@ export function createYandexCatalog({ client, baseUrl, defaultQuery, language = 
 
   return {
     enabled,
+    /** Title of the top-level container shown in WiiM Home. */
+    get rootTitle() {
+      return L.yandexMusic;
+    },
     metadata,
     browse,
     searchTracks,
