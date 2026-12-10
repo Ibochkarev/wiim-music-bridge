@@ -61,9 +61,11 @@ tests/unit/                   # node:test
 docs/                         # аудит, архитектура, тест-матрица
 ```
 
-Диагностика (браузер):
+Диагностика (браузер): `http://<LAN-IP>:8899/admin` — статус, поиск Яндекс Музыки
+с лайками, живые логи. Защищается Basic-auth, если задан `WMB_ADMIN_PASSWORD`:
 
 ```text
+http://<LAN-IP>:8899/admin/api/status
 http://<LAN-IP>:8899/admin/yandex/resolve?id=158480148
 http://<LAN-IP>:8899/admin/yandex/search?q=Miyagi
 ```

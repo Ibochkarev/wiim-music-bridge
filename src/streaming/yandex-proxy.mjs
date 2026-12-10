@@ -1,5 +1,6 @@
 import { log, warn } from '../utils/log.mjs';
 import { isAllowedUpstreamUrl } from './upstream.mjs';
+import { recordStream } from './diagnostics.mjs';
 
 const UPSTREAM_HEADER_TIMEOUT_MS = 20_000;
 const UPSTREAM_READ_TIMEOUT_MS = 30_000;
@@ -152,6 +153,14 @@ export async function serveYandexStream(req, res, urlPath, { client, serverName 
     res.setHeader('transferMode.dlna.org', 'Streaming');
     res.setHeader('Server', serverName);
     res.writeHead(upstream.status);
+    recordStream({
+      trackId,
+      codec: info.codec || null,
+      bitrate: info.bitrate_in_kbps ?? null,
+      status: upstream.status,
+      contentType: String(res.getHeader('Content-Type') || ''),
+      range: req.headers.range || '',
+    });
 
     if (req.method === 'HEAD' || !upstream.body) return res.end();
 
@@ -174,6 +183,7 @@ export async function serveYandexStream(req, res, urlPath, { client, serverName 
   } catch (e) {
     if (aborted) return;
     warn('Yandex stream error', e.message);
+    recordStream({ trackId, error: e.message });
     if (!res.headersSent) {
       res.writeHead(502, { 'Content-Type': 'text/plain; charset=utf-8' });
       res.end('stream resolve/proxy error');

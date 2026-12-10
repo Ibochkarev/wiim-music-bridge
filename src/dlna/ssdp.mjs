@@ -10,6 +10,7 @@ export function createSsdp({ host, port, serverName, udn, log, warn }) {
   let socket;
   let sender;
   let aliveTimer;
+  let lastNotifyAt = null;
 
   const types = [
     'upnp:rootdevice',
@@ -92,6 +93,7 @@ export function createSsdp({ host, port, serverName, udn, log, warn }) {
    */
   function notifyAlive() {
     for (const type of types) send(notifyHeaders(type, 'ssdp:alive'));
+    lastNotifyAt = new Date().toISOString();
     log('[SSDP] NOTIFY alive sent');
   }
 
@@ -167,5 +169,10 @@ export function createSsdp({ host, port, serverName, udn, log, warn }) {
     socket = undefined;
   }
 
-  return { start, stop, notifyAlive, notifyByebye, types };
+  /** @returns {{ running: boolean, host: string, lastNotifyAt: string|null }} */
+  function stats() {
+    return { running: Boolean(socket), host, lastNotifyAt };
+  }
+
+  return { start, stop, notifyAlive, notifyByebye, stats, types };
 }

@@ -30,7 +30,13 @@ const yandexCatalog = createYandexCatalog({
   defaultQuery: config.defaultSearchQuery,
   language: config.language,
 });
-const admin = createAdmin({ client: yandexClient, yandexCatalog, localCatalog, config });
+const admin = createAdmin({
+  client: yandexClient,
+  yandexCatalog,
+  localCatalog,
+  config,
+  getRuntime: () => ({ ssdp: ssdp.stats() }),
+});
 
 const server = createHttpServer({ config, udn, localCatalog, yandexClient, yandexCatalog, admin });
 const ssdp = createSsdp({
