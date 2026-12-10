@@ -41,6 +41,7 @@ versioning follows [Semantic Versioning](https://semver.org/).
 - Russian labels for Settings diagnostics and a relative SSDP notify time on Devices.
 - 44.1 kHz shown precisely (16/44.1) in Lossless and Now Playing.
 - Overview shows LIVE for infinite streams instead of a zero duration.
+- Hidden labels for Monitoring/Lossless inputs; consistent X icon in the queue.
 
 ## [0.2.0] - 2026-12-10
 

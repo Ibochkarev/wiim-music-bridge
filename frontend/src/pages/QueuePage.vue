@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue';
+import { X } from 'lucide-vue-next';
 import { usePlayer } from '../composables/usePlayer';
 import { useI18n } from '../i18n';
 import { formatTime } from '../utils/format';
@@ -56,7 +57,7 @@ function confirmClear(): void {
             <span class="muted small">{{ item.artist }}<template v-if="item.durationSec"> · {{ formatTime(item.durationSec) }}</template></span>
           </div>
           <button type="button" class="btn sm" :disabled="!isOnline" @click="playIndex(index)">{{ t('queue.play') }}</button>
-          <button type="button" class="btn sm ghost" :aria-label="t('common.remove')" @click="removeFromQueue(item.id)">✕</button>
+          <button type="button" class="btn sm ghost" :aria-label="t('common.remove')" @click="removeFromQueue(item.id)"><X :size="16" aria-hidden="true" /></button>
         </li>
       </ul>
     </section>

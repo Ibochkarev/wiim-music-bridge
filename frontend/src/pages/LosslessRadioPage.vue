@@ -199,8 +199,11 @@ onMounted(load);
     <form class="card add-form" @submit.prevent="add">
       <h2 class="section-title">{{ t('lossless.addStation') }}</h2>
       <div class="row">
+        <label class="visually-hidden" for="lossless-url">{{ t('lossless.url') }}</label>
         <input id="lossless-url" name="lossless-url" v-model="form.url" class="input grow" type="url" :placeholder="t('lossless.url')" required />
+        <label class="visually-hidden" for="lossless-name">{{ t('lossless.name') }}</label>
         <input id="lossless-name" name="lossless-name" v-model="form.name" class="input" :placeholder="t('lossless.name')" required />
+        <label class="visually-hidden" for="lossless-genre">{{ t('lossless.genre') }}</label>
         <input id="lossless-genre" name="lossless-genre" v-model="form.genre" class="input small-input" :placeholder="t('lossless.genre')" />
         <button type="submit" class="btn sm primary" :disabled="adding || !form.url.trim() || !form.name.trim()">
           <Plus :size="16" aria-hidden="true" />
@@ -243,9 +246,12 @@ onMounted(load);
         </div>
 
         <form v-if="editingId === station.id" class="edit-form" @submit.prevent="saveEdit(station.id)">
-          <input v-model="editForm.name" class="input" :placeholder="t('lossless.name')" required />
-          <input v-model="editForm.genre" class="input" :placeholder="t('lossless.genre')" />
-          <input v-model="editForm.url" class="input" type="url" :placeholder="t('lossless.url')" required />
+          <label class="visually-hidden" :for="`edit-name-${station.id}`">{{ t('lossless.name') }}</label>
+          <input :id="`edit-name-${station.id}`" v-model="editForm.name" class="input" :placeholder="t('lossless.name')" required />
+          <label class="visually-hidden" :for="`edit-genre-${station.id}`">{{ t('lossless.genre') }}</label>
+          <input :id="`edit-genre-${station.id}`" v-model="editForm.genre" class="input" :placeholder="t('lossless.genre')" />
+          <label class="visually-hidden" :for="`edit-url-${station.id}`">{{ t('lossless.url') }}</label>
+          <input :id="`edit-url-${station.id}`" v-model="editForm.url" class="input" type="url" :placeholder="t('lossless.url')" required />
           <div class="row">
             <button type="submit" class="btn sm primary">{{ t('lossless.save') }}</button>
             <button type="button" class="btn sm ghost" @click="editingId = null"><X :size="14" aria-hidden="true" /></button>
