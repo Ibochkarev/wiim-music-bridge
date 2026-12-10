@@ -1,5 +1,6 @@
 import { safeFollow } from '../security/safe-url.mjs';
 import { log, warn } from '../utils/log.mjs';
+import { recordStream } from './diagnostics.mjs';
 
 const IDLE_TIMEOUT_MS = 60_000;
 const MAX_RECONNECTS = 4;
@@ -66,6 +67,13 @@ export async function serveRadioStream(req, res, providerId, itemId, { registry,
         headers['ContentFeatures.DLNA.ORG'] = '*';
         headers['transferMode.dlna.org'] = 'Streaming';
         res.writeHead(response.statusCode || 200, headers);
+        recordStream({
+          trackId: `${providerId}:${itemId}`,
+          codec: String(headers['content-type'] || '').includes('aac') ? 'aac' : String(headers['content-type'] || '').includes('mpeg') ? 'mp3' : null,
+          mime: String(headers['content-type'] || ''),
+          url: station.url,
+          status: response.statusCode || 200,
+        });
         started = true;
       }
 

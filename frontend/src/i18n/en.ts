@@ -228,6 +228,18 @@ const en = {
   'promodj.position': '#',
   'promodj.year': 'Year',
   'promodj.month': 'Month',
+  'lossless.q192': 'Hi-Res 24/192',
+  'lossless.q96': 'Hi-Res 24/96',
+  'lossless.q48': 'Hi-Res 24/48',
+  'lossless.qcd': 'CD Quality 16/44.1',
+  'lossless.gJazz': 'Jazz',
+  'lossless.gClassical': 'Classical',
+  'lossless.gElectronic': 'Electronic / Ambient',
+  'lossless.gRockPop': 'Rock / Pop',
+  'lossless.edit': 'Edit',
+  'lossless.save': 'Save',
+  'lossless.probeError': 'Stream check failed',
+  'lossless.emptyHint': 'Add a stream URL above to start your catalog.',
 };
 
 export default en;

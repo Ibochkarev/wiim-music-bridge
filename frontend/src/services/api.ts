@@ -133,6 +133,8 @@ export const api = {
 
   // Lossless Radio
   losslessSummary: () => request<any>('/api/lossless/summary'),
+  losslessCategories: () => request<{ ok: boolean; categories: Array<{ id: string; kind: string; count: number }> }>('/api/lossless/categories'),
+  updateLosslessStation: (id: string, body: any) => request<any>('/api/lossless/stations/' + encodeURIComponent(id), { method: 'PATCH', body: JSON.stringify(body) }),
   losslessStations: (category = '') => request<{ ok: boolean; items: any[]; total: number }>('/api/lossless/stations' + (category ? '?category=' + encodeURIComponent(category) : '')),
   addLosslessStation: (body: any) => request<any>('/api/lossless/stations', { method: 'POST', body: JSON.stringify(body) }),
   validateLosslessStation: (id: string) => request<any>('/api/lossless/stations/' + encodeURIComponent(id) + '/validate', { method: 'POST' }),

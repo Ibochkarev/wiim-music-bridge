@@ -54,6 +54,26 @@ export function genreCategory(genre) {
 }
 
 /**
+ * Non-empty catalog categories for the UI and DLNA. Favorites are always
+ * returned so the client can show its empty state.
+ * @param {any[]} stations
+ * @returns {Array<{ id: string, kind: 'quality'|'genre'|'favorites', count: number }>}
+ */
+export function categoriesFor(stations) {
+  const out = [];
+  for (const key of QUALITY_BUCKETS) {
+    const count = stations.filter((s) => qualityBucket(s.probe) === key).length;
+    if (count) out.push({ id: key, kind: /** @type {const} */ ('quality'), count });
+  }
+  for (const key of ['jazz', 'classical', 'electronic', 'rock-pop']) {
+    const count = stations.filter((s) => genreCategory(s.genre) === key).length;
+    if (count) out.push({ id: key, kind: /** @type {const} */ ('genre'), count });
+  }
+  out.push({ id: 'favorites', kind: /** @type {const} */ ('favorites'), count: stations.filter((s) => s.favorite).length });
+  return out;
+}
+
+/**
  * Lossless Radio: curated + user stations, quality/genre categories,
  * validation and stream resolution.
  *
@@ -131,5 +151,10 @@ export function createLosslessRadio({ store, log, probe = probeUrl }) {
     return store.setFavorite(id, favorite);
   }
 
-  return { stations, get, validate, resolve, byCategory, summary, setFavorite, probeUrl: stationProbe };
+  /** @returns {Array<{ id: string, kind: string, count: number }>} */
+  function categories() {
+    return categoriesFor(stations());
+  }
+
+  return { stations, get, validate, resolve, byCategory, categories, summary, setFavorite, probeUrl: stationProbe };
 }

@@ -1,13 +1,15 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue';
-import { Heart, Play, Plus, RefreshCw, Trash2 } from 'lucide-vue-next';
+import { Heart, Pencil, Play, Plus, RefreshCw, Trash2, X } from 'lucide-vue-next';
 import { api } from '../services/api';
 import { useToast } from '../composables/useToast';
 import { useI18n } from '../i18n';
+import type { MessageKey } from '../i18n/en';
 import CoverArt from '../components/ui/CoverArt.vue';
 import StatusPill from '../components/ui/StatusPill.vue';
 import EmptyState from '../components/ui/EmptyState.vue';
 import ErrorState from '../components/ui/ErrorState.vue';
+import SkeletonGrid from '../components/ui/SkeletonGrid.vue';
 
 interface LosslessStation {
   id: string;
@@ -24,43 +26,52 @@ interface LosslessStation {
   stream: string;
 }
 
+interface Category {
+  id: string;
+  kind: string;
+  count: number;
+}
+
 const { t } = useI18n();
 const toast = useToast();
 
+// Category ids come from the backend; labels live in i18n.
+const CATEGORY_KEYS: Record<string, MessageKey> = {
+  'hi-res-192': 'lossless.q192',
+  'hi-res-96': 'lossless.q96',
+  'hi-res-48': 'lossless.q48',
+  'cd-quality': 'lossless.qcd',
+  jazz: 'lossless.gJazz',
+  classical: 'lossless.gClassical',
+  electronic: 'lossless.gElectronic',
+  'rock-pop': 'lossless.gRockPop',
+  favorites: 'lossless.favorites',
+};
+
 const summary = ref<any>(null);
+const categories = ref<Category[]>([]);
 const stations = ref<LosslessStation[]>([]);
 const category = ref('');
 const loading = ref(false);
 const error = ref<string | null>(null);
+
 const form = ref({ name: '', url: '', genre: '' });
+const formError = ref<string | null>(null);
 const adding = ref(false);
 
-// Category chips are derived from the loaded catalog (server-side categories).
-const categories = computed(() => {
-  const out: Array<{ key: string; label: string }> = [{ key: '', label: t('lossless.all') }];
-  const quality = new Set<string>();
-  const genres = new Set<string>();
-  for (const s of stations.value) {
-    const r = Number(s.probe?.sampleRate || 0);
-    const b = Number(s.probe?.bitDepth || 0);
-    if (r) quality.add(b >= 24 && r >= 48000 ? 'hi-res-48' : b >= 16 ? 'cd-quality' : '');
-    if (s.genre) genres.add(s.genre);
-    if (s.favorite) {
-      // favorites chip is added once below
-    }
-  }
-  if (stations.value.some((s) => s.favorite) || category.value === 'favorites') out.push({ key: 'favorites', label: t('lossless.favorites') });
-  for (const q of quality) if (q) out.push({ key: q, label: q === 'hi-res-48' ? 'Hi-Res' : 'CD' });
-  for (const g of genres) out.push({ key: g, label: g });
-  return out;
-});
+const editingId = ref<string | null>(null);
+const editForm = ref({ name: '', genre: '', url: '' });
+const stationErrors = ref<Record<string, string>>({});
+
+const categoryLabel = (entry: Category): string => t(CATEGORY_KEYS[entry.id] ?? 'lossless.all');
 
 async function load(): Promise<void> {
   loading.value = true;
   error.value = null;
   try {
-    const [sum, list] = await Promise.all([api.losslessSummary(), api.losslessStations(category.value)]);
+    const [sum, cats, list] = await Promise.all([api.losslessSummary(), api.losslessCategories(), api.losslessStations(category.value)]);
     summary.value = sum;
+    categories.value = cats.categories;
     stations.value = list.items;
   } catch (e: any) {
     error.value = e?.message ?? 'error';
@@ -69,35 +80,50 @@ async function load(): Promise<void> {
   }
 }
 
+/** Resolution label, or an explicit "unknown" instead of a dash. */
 function resolution(station: LosslessStation): string {
   const rate = Number(station.probe?.sampleRate || 0);
   const bits = Number(station.probe?.bitDepth || 0);
-  return rate ? `${bits || '?'}/${Math.round(rate / 1000)}` : '—';
+  return rate ? `${bits || '?'}/${Math.round(rate / 1000)}` : t('quality.unknown');
+}
+
+function wiimTone(station: LosslessStation): 'ok' | 'danger' | 'unknown' {
+  if (station.wiim === 'compatible') return 'ok';
+  if (station.wiim === 'incompatible') return 'danger';
+  return 'unknown';
+}
+
+function wiimLabel(station: LosslessStation): string {
+  if (station.wiim === 'compatible') return t('lossless.wiimCompatible');
+  if (station.wiim === 'incompatible') return t('lossless.wiimIncompatible');
+  return t('lossless.wiimUnverified');
 }
 
 async function add(): Promise<void> {
   if (!form.value.url.trim() || !form.value.name.trim()) return;
   adding.value = true;
+  formError.value = null;
   try {
     const res: any = await api.addLosslessStation(form.value);
     form.value = { name: '', url: '', genre: '' };
-    if (res.probeError) toast.warning(res.probeError.message);
+    if (res.probeError) formError.value = `${t('lossless.probeError')}: ${res.probeError.message}`;
     else toast.success(t('lossless.probeOk', { codec: res.station?.probe?.codec ?? '?', resolution: resolution(res.station) }));
     await load();
   } catch (e: any) {
-    toast.error(e?.message ?? 'error');
+    formError.value = e?.message ?? 'error';
   } finally {
     adding.value = false;
   }
 }
 
 async function validate(id: string): Promise<void> {
+  delete stationErrors.value[id];
   try {
     const res: any = await api.validateLosslessStation(id);
     toast.success(t('lossless.probeOk', { codec: res.station?.probe?.codec ?? '?', resolution: resolution(res.station) }));
     await load();
   } catch (e: any) {
-    toast.error(e?.message ?? 'error');
+    stationErrors.value = { ...stationErrors.value, [id]: e?.message ?? 'error' };
   }
 }
 
@@ -129,10 +155,27 @@ async function remove(station: LosslessStation): Promise<void> {
   }
 }
 
+function startEdit(station: LosslessStation): void {
+  editingId.value = station.id;
+  editForm.value = { name: station.name, genre: station.genre ?? '', url: station.url };
+}
+
+async function saveEdit(id: string): Promise<void> {
+  try {
+    await api.updateLosslessStation(id, editForm.value);
+    editingId.value = null;
+    await load();
+  } catch (e: any) {
+    stationErrors.value = { ...stationErrors.value, [id]: e?.message ?? 'error' };
+  }
+}
+
 function selectCategory(key: string): void {
   category.value = key;
   void load();
 }
+
+const activeCategory = computed(() => categories.value.find((c) => c.id === category.value) ?? null);
 
 onMounted(load);
 </script>
@@ -142,7 +185,7 @@ onMounted(load);
     <section class="card summary">
       <div class="metric">
         <span class="label">{{ t('lossless.topQuality') }}</span>
-        <span class="value big">{{ summary?.bestText ?? '—' }}</span>
+        <span class="value big">{{ summary?.bestText ?? t('quality.unknown') }}</span>
       </div>
       <div class="metric">
         <span class="label">{{ t('lossless.losslessCount', { count: summary?.lossless ?? 0 }) }}</span>
@@ -162,29 +205,51 @@ onMounted(load);
           {{ adding ? '…' : t('common.add') }}
         </button>
       </div>
+      <p v-if="formError" class="form-error" role="alert">{{ formError }}</p>
     </form>
 
     <div class="row chips">
-      <button v-for="c in categories" :key="c.key" type="button" class="btn sm" :class="{ primary: category === c.key }" @click="selectCategory(c.key)">
-        {{ c.label }}
+      <button type="button" class="btn sm" :class="{ primary: category === '' }" @click="selectCategory('')">
+        {{ t('lossless.all') }}
+      </button>
+      <button v-for="entry in categories" :key="entry.id" type="button" class="btn sm" :class="{ primary: category === entry.id }" @click="selectCategory(entry.id)">
+        {{ categoryLabel(entry) }}
+        <span class="count">{{ entry.count }}</span>
       </button>
     </div>
 
     <ErrorState v-if="error" :message="error" :retry-label="t('common.retry')" @retry="load" />
-    <EmptyState v-if="!loading && !stations.length" :message="t('music.emptySection')" />
+    <SkeletonGrid v-if="loading" :cards="8" />
+    <EmptyState
+      v-else-if="!stations.length"
+      :message="activeCategory ? t('music.emptySection') : t('lossless.all')"
+      :hint="t('lossless.emptyHint')"
+    />
 
     <div class="grid">
       <article v-for="station in stations" :key="station.id" class="card station">
         <CoverArt :src="station.logo" :alt="station.name" />
         <div class="station-meta">
           <span class="name">{{ station.name }}</span>
-          <span class="muted small">{{ station.genre || '—' }}</span>
+          <span class="muted small">{{ station.genre || t('common.unknown') }}</span>
           <div class="row badges">
             <StatusPill :label="resolution(station)" :tone="station.quality === 'lossless-verified' ? 'ok' : 'neutral'" />
-            <StatusPill :label="station.wiim === 'compatible' ? t('lossless.wiimCompatible') : station.wiim === 'incompatible' ? t('lossless.wiimIncompatible') : t('lossless.wiimUnverified')" :tone="station.wiim === 'compatible' ? 'ok' : station.wiim === 'incompatible' ? 'danger' : 'unknown'" />
+            <StatusPill :label="wiimLabel(station)" :tone="wiimTone(station)" />
             <StatusPill v-if="station.source === 'curated'" :label="t('lossless.curated')" tone="info" />
           </div>
+          <p v-if="stationErrors[station.id]" class="form-error" role="alert">{{ stationErrors[station.id] }}</p>
         </div>
+
+        <form v-if="editingId === station.id" class="edit-form" @submit.prevent="saveEdit(station.id)">
+          <input v-model="editForm.name" class="input" :placeholder="t('lossless.name')" required />
+          <input v-model="editForm.genre" class="input" :placeholder="t('lossless.genre')" />
+          <input v-model="editForm.url" class="input" type="url" :placeholder="t('lossless.url')" required />
+          <div class="row">
+            <button type="submit" class="btn sm primary">{{ t('lossless.save') }}</button>
+            <button type="button" class="btn sm ghost" @click="editingId = null"><X :size="14" aria-hidden="true" /></button>
+          </div>
+        </form>
+
         <div class="row station-actions">
           <button type="button" class="btn sm primary" @click="play(station)">
             <Play :size="14" aria-hidden="true" />
@@ -195,6 +260,9 @@ onMounted(load);
           </button>
           <button type="button" class="btn sm icon ghost" :aria-label="t('lossless.validate')" @click="validate(station.id)">
             <RefreshCw :size="16" aria-hidden="true" />
+          </button>
+          <button v-if="station.source === 'user'" type="button" class="btn sm icon ghost" :aria-label="t('lossless.edit')" @click="startEdit(station)">
+            <Pencil :size="16" aria-hidden="true" />
           </button>
           <button v-if="station.source === 'user'" type="button" class="btn sm icon ghost" :aria-label="t('common.remove')" @click="remove(station)">
             <Trash2 :size="16" aria-hidden="true" />
@@ -242,9 +310,19 @@ onMounted(load);
 .small-input {
   max-width: 8rem;
 }
+.form-error {
+  color: var(--color-danger);
+  font-size: var(--text-xs);
+  margin-top: var(--space-2);
+}
 .chips {
   gap: var(--space-2);
   flex-wrap: wrap;
+}
+.count {
+  opacity: 0.65;
+  font-size: var(--text-xs);
+  margin-left: var(--space-1);
 }
 .station {
   display: flex;
@@ -268,6 +346,11 @@ onMounted(load);
 }
 .station-actions {
   gap: var(--space-1);
+}
+.edit-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
 }
 .small {
   font-size: var(--text-xs);

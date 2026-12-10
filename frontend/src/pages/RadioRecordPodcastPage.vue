@@ -8,6 +8,7 @@ import { useI18n } from '../i18n';
 import CoverArt from '../components/ui/CoverArt.vue';
 import EmptyState from '../components/ui/EmptyState.vue';
 import ErrorState from '../components/ui/ErrorState.vue';
+import SkeletonList from '../components/ui/SkeletonList.vue';
 
 interface Episode {
   id: string;
@@ -57,7 +58,8 @@ onMounted(load);
   <div class="stack">
     <RouterLink to="/radiorecord" class="muted small back">← {{ t('radiorecord.podcasts') }}</RouterLink>
     <ErrorState v-if="error" :message="error" :retry-label="t('common.retry')" @retry="load" />
-    <EmptyState v-if="!loading && !episodes.length" :message="t('music.emptySection')" />
+    <SkeletonList v-if="loading" :rows="8" />
+    <EmptyState v-else-if="!episodes.length" :message="t('music.emptySection')" />
 
     <ul class="episodes">
       <li v-for="episode in episodes" :key="episode.id" class="episode">

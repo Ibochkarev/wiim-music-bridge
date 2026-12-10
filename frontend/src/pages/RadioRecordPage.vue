@@ -6,6 +6,7 @@ import { api } from '../services/api';
 import { useToast } from '../composables/useToast';
 import { useI18n } from '../i18n';
 import CoverArt from '../components/ui/CoverArt.vue';
+import SkeletonGrid from '../components/ui/SkeletonGrid.vue';
 import EmptyState from '../components/ui/EmptyState.vue';
 import ErrorState from '../components/ui/ErrorState.vue';
 
@@ -107,7 +108,8 @@ onMounted(loadStations);
         </button>
       </div>
 
-      <EmptyState v-if="!loading && !stations.length" :message="t('music.emptySection')" />
+      <SkeletonGrid v-if="loading" :cards="8" />
+      <EmptyState v-else-if="!stations.length" :message="t('music.emptySection')" />
       <div class="grid">
         <article v-for="station in stations" :key="station.id" class="card station">
           <CoverArt :src="station.icon || station.cover" :alt="station.name" />
@@ -124,7 +126,8 @@ onMounted(loadStations);
     </template>
 
     <template v-if="tab === 'podcasts'">
-      <EmptyState v-if="!loading && !podcasts.length" :message="t('music.emptySection')" />
+      <SkeletonGrid v-if="loading" :cards="6" />
+      <EmptyState v-else-if="!podcasts.length" :message="t('music.emptySection')" />
       <div class="grid">
         <RouterLink v-for="podcast in podcasts" :key="podcast.id" :to="`/radiorecord/podcast/${podcast.id}`" class="card podcast">
           <CoverArt :src="podcast.cover" :alt="podcast.name" />

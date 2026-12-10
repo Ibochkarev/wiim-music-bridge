@@ -38,15 +38,16 @@ function metaField(meta, tag) {
  * The device is the source of truth for what is playing; the queue is only
  * kept in sync by track id.
  *
- * @param {{ controller: any, queue: any, events: any, log: Function, pollMs?: number, onTrackEnd?: () => Promise<void> }} deps
+ * @param {{ controller: any, queue: any, events: any, log: Function, pollMs?: number, onTrackEnd?: () => Promise<void>, describeStream?: (uri: string) => any }} deps
  */
-export function createPlaybackState({ controller, queue, events, log, pollMs = 2000, onTrackEnd = async () => {} }) {
+export function createPlaybackState({ controller, queue, events, log, pollMs = 2000, onTrackEnd = async () => {}, describeStream = () => null }) {
   /** @type {any} */
   let snapshot = {
     ok: true,
     device: null,
     transport: { state: 'UNKNOWN', status: 'not polled yet' },
     track: null,
+    streamInfo: null,
     positionSec: 0,
     durationSec: 0,
     volume: null,
@@ -121,6 +122,7 @@ export function createPlaybackState({ controller, queue, events, log, pollMs = 2
         device: { id: dev.id, name: dev.friendlyName, model: dev.modelName, ip: dev.ip, online: true },
         transport: { state: transportState, status: ti.CurrentTransportStatus || '' },
         track,
+        streamInfo: uri ? describeStream(uri) : null,
         positionSec,
         durationSec,
         volume,

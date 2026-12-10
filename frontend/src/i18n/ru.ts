@@ -229,6 +229,18 @@ const ru: Record<MessageKey, string> = {
   'promodj.position': '#',
   'promodj.year': 'Год',
   'promodj.month': 'Месяц',
+  'lossless.q192': 'Hi-Res 24/192',
+  'lossless.q96': 'Hi-Res 24/96',
+  'lossless.q48': 'Hi-Res 24/48',
+  'lossless.qcd': 'CD Quality 16/44.1',
+  'lossless.gJazz': 'Джаз',
+  'lossless.gClassical': 'Классика',
+  'lossless.gElectronic': 'Электроника / Ambient',
+  'lossless.gRockPop': 'Рок / Поп',
+  'lossless.edit': 'Изменить',
+  'lossless.save': 'Сохранить',
+  'lossless.probeError': 'Проверка потока не удалась',
+  'lossless.emptyHint': 'Добавьте URL потока выше, чтобы начать каталог.',
 };
 
 export default ru;

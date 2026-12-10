@@ -4,7 +4,6 @@ import { useI18n } from '../i18n';
 import { formatTime } from '../utils/format';
 import { transportStateKey } from '../utils/quality';
 import CoverArt from '../components/ui/CoverArt.vue';
-import EmptyState from '../components/ui/EmptyState.vue';
 import StatusPill from '../components/ui/StatusPill.vue';
 
 const { t } = useI18n();
@@ -34,14 +33,13 @@ function confirmClear(): void {
       <p v-if="!isOnline" class="muted small">{{ t('player.wiimOffline') }}</p>
     </section>
 
-    <section>
+    <section v-if="queue?.items.length">
       <div class="row head">
         <h2 class="section-title">{{ t('queue.serverQueue') }}</h2>
         <button type="button" class="btn sm danger" :disabled="!queue?.items.length" @click="confirmClear">{{ t('queue.clearQueue') }}</button>
       </div>
 
-      <EmptyState v-if="!queue?.items.length" :message="t('queue.empty')" />
-      <ul v-else class="queue">
+      <ul class="queue">
         <li v-for="(item, index) in queue.items" :key="item.id" class="row-item" :class="{ current: index === queue.currentIndex }">
           <CoverArt :src="item.cover" :alt="item.title" class="art" />
           <div class="meta">

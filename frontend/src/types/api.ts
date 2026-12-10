@@ -101,11 +101,23 @@ export interface PlaybackTrack {
   durationSec: number;
 }
 
+export interface StreamInfo {
+  provider: string;
+  codec: string | null;
+  mime: string | null;
+  sampleRate: number | null;
+  bitDepth: number | null;
+  bitrateKbps: number | null;
+  lossless: boolean | null;
+  label: string;
+}
+
 export interface PlaybackState {
   ok: boolean;
   device: PlaybackDevice | null;
   transport: { state: TransportState | string; status: string };
   track: PlaybackTrack | null;
+  streamInfo?: StreamInfo | null;
   positionSec: number;
   durationSec: number;
   volume: number | null;

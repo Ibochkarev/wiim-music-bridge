@@ -287,6 +287,9 @@ export function createApi({ yandexClient, yandexCatalog, lossless, stationStore,
         stream: `/stream/lossless/${encodeURIComponent(st.id)}`,
       });
 
+      if (lossless && req.method === 'GET' && pathname === '/api/lossless/categories') {
+        return ok(res, { categories: lossless.categories() }), true;
+      }
       if (lossless && req.method === 'GET' && pathname === '/api/lossless/summary') {
         return ok(res, lossless.summary()), true;
       }

@@ -54,6 +54,18 @@ const album = computed(() => playback.value?.track?.album || providerTrack.value
 const remaining = computed(() => Math.max(0, duration.value - position.value));
 
 /** Next item in the server queue, shown as a small hint. */
+// What the server knows about the stream quality (the renderer reports none).
+const streamParts = computed(() => {
+  const info = playback.value?.streamInfo;
+  if (!info) return [];
+  const parts = [];
+  if (info.codec) parts.push(String(info.codec).toUpperCase());
+  if (info.sampleRate) parts.push(`${info.bitDepth || '?'}/${Math.round(info.sampleRate / 1000)}`);
+  if (info.bitrateKbps) parts.push(`${info.bitrateKbps} kbps`);
+  return parts;
+});
+const streamMime = computed(() => playback.value?.streamInfo?.mime || '');
+
 const upNext = computed(() => {
   const q = queue.value;
   if (!q) return null;
@@ -97,6 +109,10 @@ async function likeCurrent(): Promise<void> {
         <div class="row pills">
           <StatusPill :label="t(transportStateKey(playback?.transport?.state))" :tone="isOnline ? 'ok' : 'warning'" />
           <StatusPill :label="playback?.device?.name ?? t('player.wiimOffline')" :tone="isOnline ? 'info' : 'warning'" />
+        </div>
+        <div class="row pills" :title="streamMime">
+          <StatusPill v-for="part in streamParts" :key="part" :label="part" tone="neutral" />
+          <StatusPill v-if="!streamParts.length" :label="t('quality.unknown')" tone="unknown" />
         </div>
       </div>
     </section>

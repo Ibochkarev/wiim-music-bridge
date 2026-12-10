@@ -7,6 +7,7 @@ import { useI18n } from '../i18n';
 import { formatTime } from '../utils/format';
 import CoverArt from '../components/ui/CoverArt.vue';
 import EmptyState from '../components/ui/EmptyState.vue';
+import SkeletonList from '../components/ui/SkeletonList.vue';
 import ErrorState from '../components/ui/ErrorState.vue';
 
 interface Mix {
@@ -112,7 +113,8 @@ onBeforeUnmount(() => observer?.disconnect());
     </div>
 
     <ErrorState v-if="error" :message="error" :retry-label="t('common.retry')" @retry="load()" />
-    <EmptyState v-if="!loading && !mixes.length" :message="t('music.emptySection')" />
+    <SkeletonList v-if="loading" :rows="8" />
+    <EmptyState v-else-if="!mixes.length" :message="t('music.emptySection')" />
 
     <ul class="mixes">
       <li v-for="mix in mixes" :key="mix.id" class="mix">

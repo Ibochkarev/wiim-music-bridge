@@ -32,6 +32,8 @@ import { createEventHub } from './playback/events.mjs';
 import { createQueue } from './playback/queue.mjs';
 import { createPlaybackState } from './playback/state.mjs';
 import { createPlayer } from './playback/player.mjs';
+import { describeStream } from './playback/stream-info.mjs';
+import { getRecentStreams } from './streaming/diagnostics.mjs';
 import { createStaticHandler } from './web/static.mjs';
 import { log, warn } from './utils/log.mjs';
 
@@ -80,7 +82,7 @@ const queue = createQueue({ cacheDir: config.cacheDir, events, log });
 // Assigned below once the player exists; the state manager calls it when a
 // track ends naturally.
 let handleTrackEnd = async () => {};
-const state = createPlaybackState({ controller, queue, events, log, pollMs: config.pollIntervalMs, onTrackEnd: () => handleTrackEnd() });
+const state = createPlaybackState({ controller, queue, events, log, pollMs: config.pollIntervalMs, onTrackEnd: () => handleTrackEnd(), describeStream: (uri) => describeStream(uri, { lossless, recentStreams: getRecentStreams }) });
 const player = createPlayer({ controller, queue, state, config });
 
 // Endless My Wave in the Web UI: when a wave track ends, append a fresh batch
