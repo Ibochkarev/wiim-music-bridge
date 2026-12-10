@@ -318,6 +318,12 @@ export function createApi({ yandexClient, yandexCatalog, controller, queue, play
         }), true;
       }
 
+      const trackMatch = /^\/api\/music\/track\/([^/]+)$/.exec(pathname);
+      if (trackMatch && req.method === 'GET') {
+        const data = await yandexClient.trackInfo(decodeURIComponent(trackMatch[1]));
+        return ok(res, { track: trackItem(data.track) }), true;
+      }
+
       const albumMatch = /^\/api\/music\/album\/(\d+)$/.exec(pathname);
       if (albumMatch && req.method === 'GET') {
         const { offset, limit } = pageArgs(url);

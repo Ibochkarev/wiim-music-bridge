@@ -188,6 +188,12 @@ const en = {
   'devices.http': 'HTTP',
   'devices.ssdp': 'SSDP',
   'devices.sse': 'SSE',
+  'player.state.playing': 'Playing',
+  'player.state.paused': 'Paused',
+  'player.state.stopped': 'Stopped',
+  'player.state.transitioning': 'Switching',
+  'player.state.noMedia': 'No media',
+  'player.state.unknown': 'Unknown',
 };
 
 export default en;

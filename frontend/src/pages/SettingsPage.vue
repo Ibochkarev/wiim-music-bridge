@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { onMounted, ref } from 'vue';
+import { Monitor, Moon, Sun } from 'lucide-vue-next';
 import { api } from '../services/api';
 import type { ServerStatus } from '../types/api';
 import { useTheme } from '../composables/useTheme';
@@ -10,10 +11,11 @@ const { t, locale, setLanguage } = useI18n();
 const { mode, setTheme } = useTheme();
 const status = ref<ServerStatus | null>(null);
 
+// Theme options are shown as preview tiles (icon + label).
 const themes = [
-  { value: Theme.System, key: 'settings.theme.system' as const },
-  { value: Theme.Light, key: 'settings.theme.light' as const },
-  { value: Theme.Dark, key: 'settings.theme.dark' as const },
+  { value: Theme.System, key: 'settings.theme.system' as const, icon: Monitor },
+  { value: Theme.Light, key: 'settings.theme.light' as const, icon: Sun },
+  { value: Theme.Dark, key: 'settings.theme.dark' as const, icon: Moon },
 ];
 
 onMounted(async () => {
@@ -27,18 +29,29 @@ onMounted(async () => {
 
 <template>
   <div class="stack">
-    <section class="card">
+    <section class="card stack">
       <h2 class="section-title">{{ t('settings.appearance') }}</h2>
-      <div class="setting">
-        <span class="label">{{ t('settings.theme') }}</span>
-        <div class="segmented" role="group" :aria-label="t('settings.theme')">
-          <button v-for="item in themes" :key="item.value" type="button" class="seg" :class="{ active: mode === item.value }" :aria-pressed="mode === item.value" @click="setTheme(item.value)">
-            {{ t(item.key) }}
+
+      <div class="field">
+        <span class="field-label">{{ t('settings.theme') }}</span>
+        <div class="theme-options" role="group" :aria-label="t('settings.theme')">
+          <button
+            v-for="item in themes"
+            :key="item.value"
+            type="button"
+            class="theme-option"
+            :class="{ active: mode === item.value }"
+            :aria-pressed="mode === item.value"
+            @click="setTheme(item.value)"
+          >
+            <component :is="item.icon" :size="18" aria-hidden="true" />
+            <span>{{ t(item.key) }}</span>
           </button>
         </div>
       </div>
-      <div class="setting">
-        <span class="label">{{ t('settings.language') }}</span>
+
+      <div class="field">
+        <span class="field-label">{{ t('settings.language') }}</span>
         <div class="segmented" role="group" :aria-label="t('settings.language')">
           <button type="button" class="seg" :class="{ active: locale === Language.En }" :aria-pressed="locale === Language.En" @click="setLanguage(Language.En)">English</button>
           <button type="button" class="seg" :class="{ active: locale === Language.Ru }" :aria-pressed="locale === Language.Ru" @click="setLanguage(Language.Ru)">Русский</button>
@@ -81,6 +94,48 @@ onMounted(async () => {
 <style scoped>
 .setting + .setting {
   border-top: 1px solid var(--color-border);
+}
+.card.stack {
+  gap: var(--space-4);
+}
+.card.stack .section-title {
+  margin-bottom: 0;
+}
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+.field-label {
+  font-weight: 600;
+  font-size: var(--text-sm);
+}
+.theme-options {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-2);
+}
+.theme-option {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-1);
+  padding: var(--space-3) var(--space-2);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  color: var(--color-text-secondary);
+  font-size: var(--text-sm);
+  min-height: 3.5rem;
+  transition: border-color var(--motion-fast) var(--ease-standard), background var(--motion-fast) var(--ease-standard), color var(--motion-fast) var(--ease-standard);
+}
+.theme-option:hover {
+  background: var(--color-surface-hover);
+}
+.theme-option.active {
+  border-color: var(--color-accent);
+  color: var(--color-accent);
+  background: var(--color-surface-secondary);
 }
 .setting {
   display: flex;

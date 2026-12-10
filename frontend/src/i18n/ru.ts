@@ -189,6 +189,12 @@ const ru: Record<MessageKey, string> = {
   'devices.http': 'HTTP',
   'devices.ssdp': 'SSDP',
   'devices.sse': 'SSE',
+  'player.state.playing': 'Играет',
+  'player.state.paused': 'Пауза',
+  'player.state.stopped': 'Остановлено',
+  'player.state.transitioning': 'Переключение',
+  'player.state.noMedia': 'Нет медиа',
+  'player.state.unknown': 'Неизвестно',
 };
 
 export default ru;

@@ -207,6 +207,14 @@ export function createYandexClient(config) {
     return cachedList(`personal:${limit}`, () => run(['personal', '--limit', String(limit)]));
   }
 
+  /**
+   * Track metadata (title/artist/album/cover) without resolving a stream.
+   * @param {string} trackId
+   */
+  function trackInfo(trackId) {
+    return cachedList(`track-info:${trackId}`, () => run(['track-info', trackId]));
+  }
+
   function collection(limit = 25) {
     return cachedList(`collection:${limit}`, () => run(['collection', '--limit', String(limit)]));
   }
@@ -330,5 +338,5 @@ export function createYandexClient(config) {
     activeChildren.clear();
   }
 
-  return { enabled, search, liked, likedAlbums, likedArtists, likedPlaylists, playlists, playlist, album, artist, history, newReleases, chart, wave, collection, personal, discovery, like, unlike, resolve, invalidate, stats, shutdown };
+  return { enabled, search, liked, likedAlbums, likedArtists, likedPlaylists, playlists, playlist, album, artist, history, newReleases, chart, wave, collection, personal, discovery, trackInfo, like, unlike, resolve, invalidate, stats, shutdown };
 }

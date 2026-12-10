@@ -7,6 +7,8 @@ import { useToast } from '../composables/useToast';
 import { useI18n } from '../i18n';
 import { api } from '../services/api';
 import { formatTime } from '../utils/format';
+import { transportStateKey } from '../utils/quality';
+import type { MusicItem } from '../types/api';
 import CoverArt from '../components/ui/CoverArt.vue';
 import StatusPill from '../components/ui/StatusPill.vue';
 
@@ -27,9 +29,28 @@ watch(
 
 const duration = computed(() => playback.value?.durationSec || playback.value?.track?.durationSec || 0);
 const progress = computed(() => (duration.value > 0 ? Math.min(100, (position.value / duration.value) * 100) : 0));
-const title = computed(() => playback.value?.track?.title || t('player.nothingPlaying'));
-const artist = computed(() => playback.value?.track?.artist || '');
-const album = computed(() => playback.value?.track?.album || '');
+// The renderer may not expose a cover/title for tracks started from WiiM Home:
+// enrich from the provider by track id (metadata only, no stream resolve).
+const currentTrackId = computed(() => {
+  const match = /\/yandex\/stream\/([^/?#]+)/.exec(playback.value?.track?.uri || '');
+  return match ? decodeURIComponent(match[1]) : null;
+});
+const providerTrack = ref<MusicItem | null>(null);
+watch(
+  currentTrackId,
+  async (id) => {
+    providerTrack.value = null;
+    if (!id) return;
+    try {
+      providerTrack.value = (await api.trackInfo(id)).track;
+    } catch {}
+  },
+  { immediate: true }
+);
+const coverSrc = computed(() => currentQueueItem.value?.cover ?? providerTrack.value?.cover ?? null);
+const title = computed(() => playback.value?.track?.title || providerTrack.value?.title || t('player.nothingPlaying'));
+const artist = computed(() => playback.value?.track?.artist || providerTrack.value?.artist || '');
+const album = computed(() => playback.value?.track?.album || providerTrack.value?.album || '');
 const remaining = computed(() => Math.max(0, duration.value - position.value));
 
 /** Next item in the server queue, shown as a small hint. */
@@ -65,16 +86,16 @@ async function likeCurrent(): Promise<void> {
 
 <template>
   <div class="stack player">
-    <div v-if="currentQueueItem?.cover" class="ambient" :style="{ backgroundImage: 'url(' + currentQueueItem.cover + ')' }" aria-hidden="true" />
+    <div v-if="coverSrc" class="ambient" :style="{ backgroundImage: 'url(' + coverSrc + ')' }" aria-hidden="true" />
 
     <section class="card hero">
-      <CoverArt :src="currentQueueItem?.cover" :alt="album || title" class="hero-cover" />
+      <CoverArt :src="coverSrc" :alt="album || title" class="hero-cover" />
       <div class="hero-meta">
         <h2 class="title">{{ title }}</h2>
         <p class="artist muted">{{ artist }}</p>
         <p v-if="album" class="album muted small">{{ album }}</p>
         <div class="row pills">
-          <StatusPill :label="playback?.transport?.state ?? 'UNKNOWN'" :tone="isOnline ? 'ok' : 'warning'" />
+          <StatusPill :label="t(transportStateKey(playback?.transport?.state))" :tone="isOnline ? 'ok' : 'warning'" />
           <StatusPill :label="playback?.device?.name ?? t('player.wiimOffline')" :tone="isOnline ? 'info' : 'warning'" />
         </div>
       </div>

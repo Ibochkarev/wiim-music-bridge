@@ -490,6 +490,13 @@ def cmd_discovery(args):
         pass
     print(json.dumps(out, ensure_ascii=False))
 
+def cmd_track_info(args):
+    client = get_client()
+    tracks = client.tracks([args.track])
+    if not tracks or not tracks[0]:
+        die('track not found')
+    print(json.dumps({'track': track_to_dict(tracks[0])}, ensure_ascii=False))
+
 def main():
     p = argparse.ArgumentParser()
     sub = p.add_subparsers(dest='cmd', required=True)
@@ -512,6 +519,7 @@ def main():
     lk = sub.add_parser('like'); lk.add_argument('track'); lk.set_defaults(func=cmd_like)
     ul = sub.add_parser('unlike'); ul.add_argument('track'); ul.set_defaults(func=cmd_unlike)
     pe = sub.add_parser('personal'); pe.add_argument('--limit', type=int, default=20); pe.set_defaults(func=cmd_personal)
+    ti = sub.add_parser('track-info'); ti.add_argument('track'); ti.set_defaults(func=cmd_track_info)
     args = p.parse_args()
     args.func(args)
 

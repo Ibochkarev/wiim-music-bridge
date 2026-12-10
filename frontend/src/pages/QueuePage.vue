@@ -2,6 +2,7 @@
 import { usePlayer } from '../composables/usePlayer';
 import { useI18n } from '../i18n';
 import { formatTime } from '../utils/format';
+import { transportStateKey } from '../utils/quality';
 import CoverArt from '../components/ui/CoverArt.vue';
 import EmptyState from '../components/ui/EmptyState.vue';
 import StatusPill from '../components/ui/StatusPill.vue';
@@ -27,7 +28,7 @@ function confirmClear(): void {
             {{ formatTime(playback.positionSec) }} / {{ formatTime(playback.durationSec || playback.track.durationSec) }}
           </span>
         </div>
-        <StatusPill :label="playback.transport.state" :tone="isOnline ? 'ok' : 'warning'" />
+        <StatusPill :label="t(transportStateKey(playback.transport.state))" :tone="isOnline ? 'ok' : 'warning'" />
       </div>
       <p v-else class="muted">{{ t('player.nothingPlaying') }}</p>
       <p v-if="!isOnline" class="muted small">{{ t('player.wiimOffline') }}</p>

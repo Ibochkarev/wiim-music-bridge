@@ -21,3 +21,26 @@ export function qualityKey(quality: QualityStatus): MessageKey {
       return 'quality.unknown';
   }
 }
+
+/**
+ * Maps a UPnP transport state to an i18n key.
+ * @param {string|null|undefined} state
+ * @returns {MessageKey}
+ */
+export function transportStateKey(state: string | null | undefined): MessageKey {
+  switch (state) {
+    case 'PLAYING':
+      return 'player.state.playing';
+    case 'PAUSED_PLAYBACK':
+    case 'PAUSED':
+      return 'player.state.paused';
+    case 'STOPPED':
+      return 'player.state.stopped';
+    case 'TRANSITIONING':
+      return 'player.state.transitioning';
+    case 'NO_MEDIA_PRESENT':
+      return 'player.state.noMedia';
+    default:
+      return 'player.state.unknown';
+  }
+}
