@@ -37,11 +37,20 @@ export function createRadioRecord({ log, fetchImpl = fetch } = {}) {
    */
   async function stations({ refresh = false } = {}) {
     if (!refresh && catalog.stations.length && Date.now() - catalog.at < CATALOG_TTL_MS) return catalog.stations;
-    const html = await (await get(SITE_URL)).text();
-    const parsed = parseStationCatalog(html);
-    if (!parsed.length) throw new Error('Radio Record: station catalog not recognized');
-    catalog = { at: Date.now(), stations: parsed };
-    if (log) log(`[RadioRecord] catalog refreshed: ${parsed.length} stations`);
+    try {
+      const html = await (await get(SITE_URL)).text();
+      const parsed = parseStationCatalog(html);
+      if (!parsed.length) throw new Error('Radio Record: station catalog not recognized');
+      catalog = { at: Date.now(), stations: parsed };
+      if (log) log(`[RadioRecord] catalog refreshed: ${parsed.length} stations`);
+    } catch (error) {
+      // Upstream outage: keep the last good catalog visible instead of an error.
+      if (catalog.stations.length) {
+        if (log) log(`[RadioRecord] refresh failed, using ${catalog.stations.length} cached stations: ${error.message}`);
+        return catalog.stations;
+      }
+      throw error;
+    }
     return catalog.stations;
   }
 
@@ -57,8 +66,16 @@ export function createRadioRecord({ log, fetchImpl = fetch } = {}) {
   /** @returns {Promise<any[]>} */
   async function podcasts() {
     if (podcastsCache.podcasts.length && Date.now() - podcastsCache.at < CATALOG_TTL_MS) return podcastsCache.podcasts;
-    const data = await (await get(`${API_URL}/podcasts/`)).json();
-    podcastsCache = { at: Date.now(), podcasts: data.result || [] };
+    try {
+      const data = await (await get(`${API_URL}/podcasts/`)).json();
+      podcastsCache = { at: Date.now(), podcasts: data.result || [] };
+    } catch (error) {
+      if (podcastsCache.podcasts.length) {
+        if (log) log(`[RadioRecord] podcast refresh failed, using cached list: ${error.message}`);
+        return podcastsCache.podcasts;
+      }
+      throw error;
+    }
     return podcastsCache.podcasts;
   }
 
@@ -71,19 +88,28 @@ export function createRadioRecord({ log, fetchImpl = fetch } = {}) {
     const key = String(podcastId);
     const cached = episodesCache.get(key);
     if (cached && Date.now() - cached.at < EPISODES_TTL_MS) return cached.episodes;
-    const data = await (await get(`${API_URL}/podcast/?id=${encodeURIComponent(key)}`)).json();
-    const tracks = (data.result && data.result.tracks) || [];
-    const episodes = tracks.map((track) => ({
-      id: String(track.id),
-      podcastId: key,
-      title: track.song || `Episode ${track.id}`,
-      artist: track.artist || '',
-      url: track.link || null,
-      cover: track.image600 || track.image100 || null,
-      createdAt: track.created_at ? new Date(Number(track.created_at) * 1000).toISOString() : null,
-      tracklist: track.playlist || '',
-    }));
-    episodesCache.set(key, { at: Date.now(), episodes });
+    let episodes;
+    try {
+      const data = await (await get(`${API_URL}/podcast/?id=${encodeURIComponent(key)}`)).json();
+      const tracks = (data.result && data.result.tracks) || [];
+      episodes = tracks.map((track) => ({
+        id: String(track.id),
+        podcastId: key,
+        title: track.song || `Episode ${track.id}`,
+        artist: track.artist || '',
+        url: track.link || null,
+        cover: track.image600 || track.image100 || null,
+        createdAt: track.created_at ? new Date(Number(track.created_at) * 1000).toISOString() : null,
+        tracklist: track.playlist || '',
+      }));
+      episodesCache.set(key, { at: Date.now(), episodes });
+    } catch (error) {
+      if (cached && cached.episodes.length) {
+        if (log) log(`[RadioRecord] episode refresh failed, using cached list: ${error.message}`);
+        return cached.episodes;
+      }
+      throw error;
+    }
     return episodes;
   }
 

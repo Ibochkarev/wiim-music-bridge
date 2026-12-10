@@ -25,6 +25,8 @@ versioning follows [Semantic Versioning](https://semver.org/).
 - Seven verified FLAC 16/44.1 stations (Radio Paradise mixes, Naim Radio/Jazz/Classical)
   in the Lossless Radio catalog; Radio Paradise and Naim Jazz playback PASS on WiiM Pro.
 - Unit coverage for `describeStream`/`streamInfoLabel` (9 backend tests).
+- Radio Record keeps the last successful catalog/podcasts/episodes when an
+  upstream refresh fails (11 backend tests total in this area).
 
 ### Changed
 - ContentDirectory accepts multiple provider catalogs; radio resolvers may be async.

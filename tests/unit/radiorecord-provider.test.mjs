@@ -82,3 +82,29 @@ test('HTTP errors surface as provider errors', async () => {
   const provider = createRadioRecord({ fetchImpl: async () => new Response('boom', { status: 500 }) });
   await assert.rejects(() => provider.podcasts(), /HTTP 500/);
 });
+
+test('a failed refresh keeps the last good station catalog', async () => {
+  const { impl } = mockFetch();
+  let online = true;
+  const provider = createRadioRecord({
+    fetchImpl: (url) => (online ? impl(url) : Promise.reject(new Error('ECONNRESET'))),
+  });
+  const first = await provider.stations();
+  online = false;
+  const second = await provider.stations({ refresh: true });
+  assert.deepEqual(second, first);
+});
+
+test('a failed podcast refresh keeps the last good list', async (t) => {
+  t.mock.timers.enable({ apis: ['Date'] });
+  const { impl } = mockFetch();
+  let online = true;
+  const provider = createRadioRecord({
+    fetchImpl: (url) => (online ? impl(url) : Promise.reject(new Error('ECONNRESET'))),
+  });
+  const first = await provider.podcasts();
+  online = false;
+  t.mock.timers.tick(11 * 60_000);
+  const second = await provider.podcasts();
+  assert.deepEqual(second, first);
+});
