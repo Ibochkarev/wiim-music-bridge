@@ -13,7 +13,7 @@
   - `search <query>` — поиск треков;
   - `liked --limit N` — любимые треки;
   - `resolve <trackId>` — прямая ссылка на поток.
-- `src/dlna-server.mjs`:
+- `src/` (модули DLNA/stream/catalog; после Stage 1 монолит `src/dlna-server.mjs` разделён):
   - контейнер `Yandex Music` в корне DMS (`yandex:root`);
   - папки `Liked Tracks` (`yandex:liked`) и `Search: <query>` (`yandex:search`);
   - SOAP `Search` пробует вернуть треки ЯМ, если в criteria есть строка в кавычках;

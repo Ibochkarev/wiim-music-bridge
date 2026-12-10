@@ -9,7 +9,7 @@
 
 ## Реализация (PoC)
 
-Файл: `src/dlna-server.mjs` (Node.js, без внешних зависимостей)
+Точка входа: `src/main.mjs` (Node.js, без внешних npm-зависимостей; модули в `src/`).
 
 Реализовано:
 - SSDP UDP socket (1900), multicast membership на LAN IP `192.168.1.108`
@@ -28,7 +28,7 @@
 
 ## Локальные проверки (автоматизированные)
 
-- `node --check src/dlna-server.mjs` — OK
+- `node --check` по всем модулям `src/` — OK
 - `GET /device.xml` — OK
 - SOAP Browse `ObjectID=0` — OK (возвращён container `Test Music`)
 - SOAP Browse `ObjectID=album:1` — OK (возвращён item `test-tone-440hz` с `res` URL)
