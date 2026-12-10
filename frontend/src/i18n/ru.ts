@@ -142,8 +142,8 @@ const ru: Record<MessageKey, string> = {
   'settings.authDisabled': 'Выключена (задайте WMB_ADMIN_PASSWORD в .env)',
   'settings.diagnostics': 'Диагностика',
   'settings.mediaDir': 'Каталог медиа',
-  'settings.searchCaps': 'Search capabilities',
-  'settings.adminEndpoints': 'Admin endpoints',
+  'settings.searchCaps': 'Возможности поиска',
+  'settings.adminEndpoints': 'Административные адреса',
 
   'player.nothingPlaying': 'Ничего не играет',
   'player.wiimOffline': 'WiiM не в сети',

@@ -5,11 +5,12 @@ import type { ServerStatus } from '../types/api';
 import { usePolling } from '../composables/usePolling';
 import { usePlayer } from '../composables/usePlayer';
 import { useI18n } from '../i18n';
+import { timeAgo } from '../utils/format';
 import StatusPill from '../components/ui/StatusPill.vue';
 import EmptyState from '../components/ui/EmptyState.vue';
 import ErrorState from '../components/ui/ErrorState.vue';
 
-const { t } = useI18n();
+const { t, locale } = useI18n();
 const { devices, discoverDevices, addDevice, selectDevice } = usePlayer();
 
 const status = ref<ServerStatus | null>(null);
@@ -51,7 +52,7 @@ async function onAdd(): Promise<void> {
           <span>{{ t('devices.ssdp') }}</span>
           <StatusPill :label="status?.ssdp?.running ? t('devices.advertising') : t('devices.notAdvertising')" :tone="status?.ssdp?.running ? 'ok' : 'warning'" />
         </li>
-        <li><span>{{ t('devices.ssdpLastNotify') }}</span><span class="mono small">{{ status?.ssdp?.lastNotifyAt ?? '—' }}</span></li>
+        <li><span>{{ t('devices.ssdpLastNotify') }}</span><span class="mono small" :title="status?.ssdp?.lastNotifyAt ?? ''">{{ status?.ssdp?.lastNotifyAt ? timeAgo(status.ssdp.lastNotifyAt, new Date(), locale) : '—' }}</span></li>
       </ul>
     </section>
 
