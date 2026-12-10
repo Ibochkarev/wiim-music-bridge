@@ -11,7 +11,10 @@ WiiM Home has no native integration for many music services. This project expose
 - HTTP audio streaming with `GET/HEAD/Range`, seek support, no transcoding.
 - Lossless FLAC when the service provides it, MP3 fallback otherwise.
 - Stable object IDs, provider-side pagination, in-memory caching.
-- Minimal admin UI (`/admin`): status, search with like buttons, live logs, stream diagnostics.
+- Web UI + Web Player (Vue 3 + TypeScript + Vite) at `/`: catalog, search, queue, device
+  selection, mini player / Now Playing, monitoring and settings.
+- WiiM controller: SSDP discovery, manual device add, AVTransport and RenderingControl
+  (play/pause/stop/next/previous/seek/volume/mute), playback state over SSE.
 - Optional HTTP Basic auth for admin endpoints.
 - Node.js + Python, no frontend build, no database.
 
@@ -27,20 +30,25 @@ WiiM Home has no native integration for many music services. This project expose
                       |
                       v
               WiiM Music Bridge
-          +-----------+-----------+
-          |                       |
-          v                       v
-      Node.js                 Python
-  DLNA MediaServer        Yandex Music adapter
-  stream proxy            (yandex-music)
-          |                       |
-          +-----------+-----------+
+       +--------------+--------------+
+       |              |              |
+       v              v              v
+  DLNA Server     Web API      WiiM Controller
+       |              |              |
+       |         Playback State      |
+       |         Playback Queue      |
+       +--------------+--------------+
+                      |
+              Music Providers (Python)
                       |
                 HTTP Stream
                       |
                       v
                    WiiM Pro
 ```
+
+The browser is a remote control: audio always flows from the provider through the
+bridge to the WiiM renderer, never through the browser.
 
 Node.js handles DLNA/UPnP, the catalog tree, HTTP streaming and the admin API.
 The Python adapter is the only component that talks to Yandex Music.
@@ -91,10 +99,13 @@ Full reference: `docs/configuration.md`.
 ## Running
 
 ```bash
+npm run build:web   # production SPA (frontend/dist) served by the Node server
 npm start
 # or
 node src/main.mjs --port 8899 --name "WiiM Music Bridge"
 ```
+
+Development UI: `npm run dev:web` (Vite on :5173 with a proxy to the bridge on :8899).
 
 The server prints its LAN URL, e.g. `http://192.168.1.10:8899`. If a VPN is active and the
 wrong interface is detected, set `WMB_ADVERTISE_IP`.

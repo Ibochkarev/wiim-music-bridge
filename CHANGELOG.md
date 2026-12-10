@@ -7,6 +7,12 @@ versioning follows [Semantic Versioning](https://semver.org/).
 ## [Unreleased]
 
 ### Added
+- Web UI and Web Player (Vue 3 + TypeScript + Vite): catalog, search, queue, devices,
+  mini player / Now Playing, monitoring, settings; light/dark/system themes; en/ru i18n.
+- WiiM controller: SSDP discovery, manual device add, AVTransport/RenderingControl
+  commands, playback state polling and SSE updates.
+- Server-side playback queue and web API (`/api/music/*`, `/api/playback/*`, `/api/devices/*`, `/api/events`).
+- Dockerfile and compose deployment (host network for SSDP).
 - DLNA MediaServer (SSDP, ContentDirectory, ConnectionManager, DIDL-Lite).
 - HTTP streaming proxy with Range/HEAD support and no transcoding.
 - Yandex Music provider: search, liked tracks/albums/artists/playlists, own playlists,
