@@ -185,26 +185,51 @@ export function createYandexClient(config) {
     return cachedList(`playlists:${offset}:${limit}`, () => run(['playlists', '--offset', String(offset), '--limit', String(limit)]));
   }
 
-  let waveCache = null;
+  /** @type {Map<string, { at: number, data: any }>} */
+  const waveCache = new Map();
   /**
-   * My Wave tracks. The station returns a fresh personal batch on every call,
-   * so only a very short cache is kept to absorb repeated renderer requests.
+   * My Wave tracks for a station. The station returns a fresh personal batch
+   * on every call, so only a very short cache is kept.
    * @param {number} [limit]
+   * @param {string} [station]
    */
-  function wave(limit = 10) {
-    if (waveCache && Date.now() - waveCache.at < 15_000) return Promise.resolve(waveCache.data);
-    return run(['wave', '--limit', String(limit)]).then((data) => {
-      waveCache = { at: Date.now(), data };
+  function wave(limit = 10, station = 'user:onyourwave') {
+    const key = `${station}:${limit}`;
+    const hit = waveCache.get(key);
+    if (hit && Date.now() - hit.at < 15_000) return Promise.resolve(hit.data);
+    return run(['wave', '--station', station, '--limit', String(limit)]).then((data) => {
+      waveCache.set(key, { at: Date.now(), data });
       return data;
     });
   }
 
-  function discovery(limit = 20) {
-    return cachedList(`discovery:${limit}`, () => run(['discovery', '--limit', String(limit)]));
+  /**
+   * Selectable wave presets (contexts + station catalog), paginated.
+   * @param {number} [offset]
+   * @param {number} [limit]
+   */
+  function wavePresets(offset = 0, limit = 50) {
+    return cachedList(`wave-presets:${offset}:${limit}`, () => run(['wave-presets', '--offset', String(offset), '--limit', String(limit)]));
+  }
+
+  /** Reshuffles My Wave seeds and drops cached wave batches. */
+  function waveShake() {
+    return run(['wave-shake']).then((data) => {
+      waveCache.clear();
+      return data;
+    });
+  }
+
+  function collection(limit = 25) {
+    return cachedList(`collection:${limit}`, () => run(['collection', '--limit', String(limit)]));
   }
 
   function personal(limit = 20) {
     return cachedList(`personal:${limit}`, () => run(['personal', '--limit', String(limit)]));
+  }
+
+  function discovery(limit = 20) {
+    return cachedList(`discovery:${limit}`, () => run(['discovery', '--limit', String(limit)]));
   }
 
   /**
@@ -213,10 +238,6 @@ export function createYandexClient(config) {
    */
   function trackInfo(trackId) {
     return cachedList(`track-info:${trackId}`, () => run(['track-info', trackId]));
-  }
-
-  function collection(limit = 25) {
-    return cachedList(`collection:${limit}`, () => run(['collection', '--limit', String(limit)]));
   }
 
   function history(offset = 0, limit = 50) {
@@ -284,7 +305,7 @@ export function createYandexClient(config) {
     for (const key of Array.from(cache.lists.keys())) {
       if (key.startsWith('liked')) cache.lists.delete(key);
     }
-    waveCache = null;
+    waveCache.clear();
   }
 
   /**
@@ -338,5 +359,5 @@ export function createYandexClient(config) {
     activeChildren.clear();
   }
 
-  return { enabled, search, liked, likedAlbums, likedArtists, likedPlaylists, playlists, playlist, album, artist, history, newReleases, chart, wave, collection, personal, discovery, trackInfo, like, unlike, resolve, invalidate, stats, shutdown };
+  return { enabled, search, liked, likedAlbums, likedArtists, likedPlaylists, playlists, playlist, album, artist, history, newReleases, chart, wave, wavePresets, waveShake, collection, personal, discovery, trackInfo, like, unlike, resolve, invalidate, stats, shutdown };
 }

@@ -33,7 +33,7 @@
 | Discovery | Personal playlists / Плейлист дня | `landing(['personalplaylists'])` | IMPLEMENTED | `yandex:personal`: Дежавю, Мой 2026, Премьера, Тайник, Плейлист дня |
 | Discovery | Genres | `genres` | INVESTIGATING | 36 жанров, но контент жанра требует landing-блоков |
 | Discovery | Feed | `feed` | INVESTIGATING | Структура не разобрана |
-| My Wave | Rotor stations / sessions / feedback | `rotor_station_tracks` | IMPLEMENTED_WITH_LIMITATIONS | `yandex:wave` отдаёт свежий персональный батч на каждый Browse; feedback/next семантика не реализована |
+| My Wave | Rotor stations / sessions / feedback | `rotor_station_tracks` | IMPLEMENTED_WITH_LIMITATIONS | `yandex:wave` отдаёт свежий батч; выбор подборки (`wave-presets`, 699 станций) и «Встряхнуть» (`rotor_wave_last_reset`) поддержаны; feedback/next не реализованы |
 | History | Recently played | `music_history` | IMPLEMENTED | 211 записей у тестового аккаунта; вложенная структура `MusicHistoryTab -> MusicHistoryGroup -> tracks[]`, треки добираются batch-запросом |
 | Podcasts | Catalog/episodes | `podcasts` | DEFERRED | P2 |
 | Audiobooks | Catalog/chapters/progress | библиотека | DEFERRED | P2 |

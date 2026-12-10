@@ -88,7 +88,9 @@ export const api = {
   likedArtists: (offset = 0, limit = 25) => list('/api/music/artists', offset, limit),
   playlists: (offset = 0, limit = 25) => list('/api/music/playlists', offset, limit),
   history: (offset = 0, limit = 25) => list('/api/music/history', offset, limit),
-  wave: (limit = 25) => request<MusicList>(`/api/music/wave?limit=${limit}`),
+  wave: (station?: string, limit = 25) => request<MusicList>(`/api/music/wave?limit=${limit}${station ? '&station=' + encodeURIComponent(station) : ''}`),
+  wavePresets: () => request<{ ok: boolean; items: Array<{ id: string; title: string }>; total: number }>('/api/music/wave/presets?limit=1000'),
+  shakeWave: () => request<{ ok: boolean; shaken: boolean }>('/api/music/wave/shake', { method: 'POST' }),
   // Discovery is heavier on the provider side: allow more time.
   discovery: () => request<DiscoveryResponse>('/api/music/discovery', {}, 30_000),
   trackInfo: (id: string) => request<{ ok: boolean; track: MusicItem }>(`/api/music/track/${encodeURIComponent(id)}`),

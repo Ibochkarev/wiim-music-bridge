@@ -183,7 +183,7 @@ export function createYandexCatalog({ client, baseUrl, defaultQuery, language = 
       'yandex:root': () =>
         staticPage([
           didlContainer('yandex:collection', 'yandex:root', L.myCollection, 6),
-          didlContainer('yandex:discovery', 'yandex:root', L.discovery, 4),
+          didlContainer('yandex:discovery', 'yandex:root', L.discovery, 5),
           ...(lastQuery ? [didlContainer('yandex:search', 'yandex:root', `${L.search}: ${lastQuery}`, null)] : []),
         ]),
       'yandex:collection': () =>
@@ -200,6 +200,7 @@ export function createYandexCatalog({ client, baseUrl, defaultQuery, language = 
           didlContainer('yandex:new-releases', 'yandex:discovery', L.newReleases, null),
           didlContainer('yandex:chart', 'yandex:discovery', L.chart, null),
           didlContainer('yandex:wave', 'yandex:discovery', L.wave, null),
+          didlContainer('yandex:wave-presets', 'yandex:discovery', L.wavePresets, null),
           didlContainer('yandex:personal', 'yandex:discovery', L.personal, null),
         ]),
     };
@@ -248,7 +249,14 @@ export function createYandexCatalog({ client, baseUrl, defaultQuery, language = 
     if (objectId === 'yandex:chart') return tracksPage(await client.chart(offset, count), objectId);
 
     // My Wave is dynamic: every browse returns a fresh personal batch.
+    if (objectId === 'yandex:wave-presets') {
+      const data = await client.wavePresets(offset, count);
+      const items = (data.presets || []).map((p) => didlContainer(`yandex:wave:${p.id}`, objectId, p.name, null));
+      return { items, total: Number(data.total ?? items.length), alreadyPaged: true };
+    }
     if (objectId === 'yandex:wave') return tracksPage(await client.wave(Math.min(count, 25)), objectId);
+    const waveStation = /^yandex:wave:(.+)$/.exec(objectId);
+    if (waveStation) return tracksPage(await client.wave(Math.min(count, 25), waveStation[1]), objectId);
 
     if (objectId === 'yandex:personal') {
       const data = await client.personal(20);

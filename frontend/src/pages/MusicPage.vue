@@ -32,6 +32,9 @@ const history = ref<MusicItem[]>([]);
 // Discovery / wave
 const discovery = ref<DiscoveryResponse | null>(null);
 const wave = ref<MusicItem[]>([]);
+const waveStation = ref<string | undefined>(undefined);
+const wavePresets = ref<Array<{ id: string; title: string }>>([]);
+const shaking = ref(false);
 
 const hasMoreLiked = computed(() => liked.value.length < likedTotal.value);
 
@@ -66,8 +69,33 @@ const loadDiscovery = () =>
 
 const loadWave = () =>
   guard(async () => {
-    wave.value = (await api.wave(25)).items;
+    const [tracks, presets] = await Promise.all([
+      api.wave(waveStation.value, 25),
+      wavePresets.value.length ? Promise.resolve(null) : api.wavePresets(),
+    ]);
+    wave.value = tracks.items;
+    if (presets) wavePresets.value = presets.items;
   });
+
+/** Switch the wave station ("Моя волна" when undefined). */
+function selectStation(id?: string): void {
+  waveStation.value = id;
+  void loadWave();
+}
+
+/** "Shake" reshuffles the wave on the provider side. */
+async function shake(): Promise<void> {
+  shaking.value = true;
+  try {
+    await api.shakeWave();
+    waveStation.value = undefined;
+    wave.value = (await api.wave(undefined, 25)).items;
+  } catch (e: any) {
+    toast.error(e?.message ?? 'error');
+  } finally {
+    shaking.value = false;
+  }
+}
 
 async function loadMoreLiked(): Promise<void> {
   try {
@@ -163,6 +191,14 @@ onMounted(loadCollection);
     </template>
 
     <template v-if="tab === 'wave' && !loading">
+      <div class="row wave-controls">
+        <label class="visually-hidden" for="wave-station">{{ t('music.wave') }}</label>
+        <select id="wave-station" class="input wave-select" :value="waveStation ?? ''" @change="selectStation((($event.target as HTMLSelectElement).value) || undefined)">
+          <option value="">{{ t('music.wave') }}</option>
+          <option v-for="preset in wavePresets" :key="preset.id" :value="preset.id">{{ preset.title }}</option>
+        </select>
+        <button type="button" class="btn sm" :disabled="shaking" @click="shake">{{ t('music.shake') }}</button>
+      </div>
       <TrackList v-if="wave.length" :items="wave" @play="onPlay" @queue="onQueue" @like="onLike" />
       <EmptyState v-else :message="t('music.emptySection')" />
     </template>
@@ -174,6 +210,12 @@ onMounted(loadCollection);
   display: flex;
   gap: var(--space-2);
   flex-wrap: wrap;
+}
+.wave-controls {
+  gap: var(--space-2);
+}
+.wave-select {
+  max-width: 22rem;
 }
 .count {
   font-size: var(--text-sm);

@@ -302,10 +302,21 @@ export function createApi({ yandexClient, yandexCatalog, controller, queue, play
         }), true;
       }
 
+      if (req.method === 'GET' && pathname === '/api/music/wave/presets') {
+        const offset = Math.max(0, Number(url.searchParams.get('offset') || 0));
+        const limit = Math.min(1000, Math.max(1, Number(url.searchParams.get('limit') || 100)));
+        const data = await yandexClient.wavePresets(offset, limit);
+        return ok(res, { items: (data.presets || []).map((p) => ({ id: p.id, title: p.name, kind: 'wave' })), total: Number(data.total || 0), offset, limit }), true;
+      }
+      if (req.method === 'POST' && pathname === '/api/music/wave/shake') {
+        const data = await yandexClient.waveShake();
+        return ok(res, { shaken: Boolean(data.ok) }), true;
+      }
       if (req.method === 'GET' && pathname === '/api/music/wave') {
         const { limit } = pageArgs(url);
-        const data = await yandexClient.wave(Math.min(limit, 25));
-        return ok(res, { ...trackPage(data) }), true;
+        const station = (url.searchParams.get('station') || '').slice(0, 100);
+        const data = await yandexClient.wave(Math.min(limit, 25), station || undefined);
+        return ok(res, { ...trackPage(data), station: station || 'user:onyourwave' }), true;
       }
 
       if (req.method === 'GET' && pathname === '/api/music/discovery') {

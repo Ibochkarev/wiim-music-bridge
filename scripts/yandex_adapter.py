@@ -497,6 +497,53 @@ def cmd_track_info(args):
         die('track not found')
     print(json.dumps({'track': track_to_dict(tracks[0])}, ensure_ascii=False))
 
+def wave_presets(client):
+    """Selectable wave presets: context chips first, then the station catalog."""
+    out, seen = [], set()
+
+    def add(typ, tag, name):
+        if not typ or not tag:
+            return
+        sid = f"{typ}:{tag}"
+        if sid in seen:
+            return
+        seen.add(sid)
+        out.append({'id': sid, 'name': name or sid})
+
+    try:
+        ws = client.rotor_wave_settings()
+        for block in (getattr(ws, 'blocks', None) or []):
+            items = (block.get('items') if isinstance(block, dict) else getattr(block, 'items', None)) or []
+            for it in items:
+                iid = it.get('id') if isinstance(it, dict) else getattr(it, 'id', None)
+                name = it.get('name') if isinstance(it, dict) else getattr(it, 'name', None)
+                typ = iid.get('type') if isinstance(iid, dict) else getattr(iid, 'type', None)
+                tag = iid.get('tag') if isinstance(iid, dict) else getattr(iid, 'tag', None)
+                add(typ, tag, name)
+    except Exception:
+        pass
+    try:
+        for st in client.rotor_stations_list() or []:
+            inner = getattr(st, 'station', None)
+            iid = getattr(inner, 'id', None) if inner is not None else None
+            typ = iid.get('type') if isinstance(iid, dict) else getattr(iid, 'type', None)
+            tag = iid.get('tag') if isinstance(iid, dict) else getattr(iid, 'tag', None)
+            add(typ, tag, getattr(inner, 'name', None) or getattr(st, 'rup_title', None))
+    except Exception:
+        pass
+    return out
+
+def cmd_wave_presets(args):
+    client = get_client()
+    presets = wave_presets(client)
+    offset, limit = page_bounds(args)
+    print(json.dumps({'presets': presets[offset:offset + limit], 'total': len(presets)}, ensure_ascii=False))
+
+def cmd_wave_shake(args):
+    client = get_client()
+    ok = bool(client.rotor_wave_last_reset())
+    print(json.dumps({'ok': ok}, ensure_ascii=False))
+
 def main():
     p = argparse.ArgumentParser()
     sub = p.add_subparsers(dest='cmd', required=True)
@@ -516,6 +563,8 @@ def main():
     ch = sub.add_parser('chart'); ch.add_argument('--limit', type=int, default=50); ch.add_argument('--offset', type=int, default=0); ch.set_defaults(func=cmd_chart)
     di = sub.add_parser('discovery'); di.add_argument('--limit', type=int, default=20); di.set_defaults(func=cmd_discovery)
     w = sub.add_parser('wave'); w.add_argument('--station', default='user:onyourwave'); w.add_argument('--limit', type=int, default=10); w.set_defaults(func=cmd_wave)
+    wp = sub.add_parser('wave-presets'); wp.add_argument('--limit', type=int, default=50); wp.add_argument('--offset', type=int, default=0); wp.set_defaults(func=cmd_wave_presets)
+    wsh = sub.add_parser('wave-shake'); wsh.set_defaults(func=cmd_wave_shake)
     lk = sub.add_parser('like'); lk.add_argument('track'); lk.set_defaults(func=cmd_like)
     ul = sub.add_parser('unlike'); ul.add_argument('track'); ul.set_defaults(func=cmd_unlike)
     pe = sub.add_parser('personal'); pe.add_argument('--limit', type=int, default=20); pe.set_defaults(func=cmd_personal)
