@@ -37,6 +37,7 @@ const yandexCatalog = createYandexCatalog({
   baseUrl: config.baseUrl,
   defaultQuery: config.defaultSearchQuery,
   language: config.language,
+  queryFile: path.join(config.cacheDir, 'search-query.txt'),
 });
 
 // Playback subsystem: WiiM controller + server queue + state + SSE.
@@ -46,7 +47,7 @@ const queue = createQueue({ cacheDir: config.cacheDir, events, log });
 const state = createPlaybackState({ controller, queue, events, log, pollMs: config.pollIntervalMs });
 const player = createPlayer({ controller, queue, state, events, config });
 
-const api = createApi({ yandexClient, controller, queue, player, state, events, config });
+const api = createApi({ yandexClient, yandexCatalog, controller, queue, player, state, events, config });
 const staticHandler = createStaticHandler({ root: path.join(PROJECT_ROOT, 'frontend', 'dist'), log });
 
 const admin = createAdmin({

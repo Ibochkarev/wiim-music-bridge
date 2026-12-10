@@ -103,7 +103,7 @@ export function loadConfig(argv = process.argv.slice(2)) {
     cacheDir: path.resolve(getArg('--cache-dir', process.env.WMB_CACHE_DIR || './.cache')),
     serverName: `WiiM-Music-Bridge/${version} UPnP/1.0 DLNADOC/1.50`,
     yandexEnabled: Boolean(process.env.YANDEX_MUSIC_TOKEN),
-    defaultSearchQuery: process.env.YANDEX_DEFAULT_QUERY ?? 'Miyagi',
+    defaultSearchQuery: process.env.YANDEX_DEFAULT_QUERY ?? '',
     pythonBin: getArg('--python', process.env.YANDEX_PYTHON || defaultPythonBin()),
     adapterPath: path.join(PROJECT_ROOT, 'scripts', 'yandex_adapter.py'),
     logLevel: process.env.WMB_LOG_LEVEL || 'info',

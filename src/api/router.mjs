@@ -6,9 +6,9 @@ import { ErrorCode, MusicKind, ProviderId } from './enums.mjs';
  * All routes require auth (enforced by the HTTP server) except SSE is also
  * handled there.
  *
- * @param {{ yandexClient: any, controller: any, queue: any, player: any, state: any, events: any, config: any }} deps
+ * @param {{ yandexClient: any, yandexCatalog?: any, controller: any, queue: any, player: any, state: any, events: any, config: any }} deps
  */
-export function createApi({ yandexClient, controller, queue, player, state, events, config }) {
+export function createApi({ yandexClient, yandexCatalog, controller, queue, player, state, events, config }) {
   /**
    * @param {import('node:http').ServerResponse} res
    * @param {number} status
@@ -247,6 +247,8 @@ export function createApi({ yandexClient, controller, queue, player, state, even
         if (!q) return fail(res, 400, ErrorCode.MISSING_QUERY, 'q is required'), true;
         const type = url.searchParams.get('type') || 'track';
         const { offset, limit } = pageArgs(url);
+        // Keep the WiiM Home "Search: <query>" folder in sync with the last search.
+        if (yandexCatalog) yandexCatalog.setQuery(q);
         const data = await yandexClient.search(q, Math.min(offset + limit, 100));
         const key = { track: 'tracks', album: 'albums', artist: 'artists', playlist: 'playlists' }[type] || 'tracks';
         const mapItem = { tracks: trackItem, albums: albumItem, artists: artistItem, playlists: playlistItem }[key];

@@ -1,3 +1,5 @@
+import fs from 'node:fs';
+import path from 'node:path';
 import {
   didlContainer,
   didlMusicAlbum,
@@ -27,11 +29,36 @@ const MAX_PAGE_SIZE = 500;
  *   yandex:playlist:<ownerUid>:<kind>
  *   yandex:search                tracks for the current search query
  *
- * @param {{ client: ReturnType<typeof import('../providers/yandex/adapter-client.mjs').createYandexClient>, baseUrl: string, defaultQuery: string, language?: string }} deps
+ * @param {{ client: ReturnType<typeof import('../providers/yandex/adapter-client.mjs').createYandexClient>, baseUrl: string, defaultQuery: string, language?: string, queryFile?: string }} deps
  */
-export function createYandexCatalog({ client, baseUrl, defaultQuery, language = 'en' }) {
-  /** Current query used by the "Search: ..." container. @type {string} */
+export function createYandexCatalog({ client, baseUrl, defaultQuery, language = 'en', queryFile }) {
+  /**
+   * Current query used by the "Search: ..." container. Persisted to disk so a
+   * server restart does not resurrect an old default.
+   * @type {string}
+   */
   let lastQuery = defaultQuery || '';
+  if (queryFile) {
+    try {
+      lastQuery = fs.readFileSync(queryFile, 'utf8').trim();
+    } catch {}
+  }
+  /**
+   * Updates the active query and persists it.
+   * @param {string} q
+   */
+  function applyQuery(q) {
+    lastQuery = q;
+    persistQuery(q);
+  }
+  /** @param {string} q */
+  function persistQuery(q) {
+    if (!queryFile) return;
+    try {
+      fs.mkdirSync(path.dirname(queryFile), { recursive: true });
+      fs.writeFileSync(queryFile, q);
+    } catch {}
+  }
   const L = getLabels(language);
   const enabled = client.enabled;
 
@@ -157,7 +184,7 @@ export function createYandexCatalog({ client, baseUrl, defaultQuery, language = 
         staticPage([
           didlContainer('yandex:collection', 'yandex:root', L.myCollection, 6),
           didlContainer('yandex:discovery', 'yandex:root', L.discovery, 4),
-          didlContainer('yandex:search', 'yandex:root', `${L.search}: ${lastQuery}`, null),
+          ...(lastQuery ? [didlContainer('yandex:search', 'yandex:root', `${L.search}: ${lastQuery}`, null)] : []),
         ]),
       'yandex:collection': () =>
         staticPage([
@@ -246,7 +273,7 @@ export function createYandexCatalog({ client, baseUrl, defaultQuery, language = 
    * @returns {Promise<{ items: string[], total: number, query: string }>}
    */
   async function searchTracks(query, parentID = 'yandex:search') {
-    lastQuery = query;
+    applyQuery(query);
     const data = await client.search(query, 25);
     const items = trackItems(data.tracks, parentID);
     return { items, total: items.length, query };
@@ -267,7 +294,7 @@ export function createYandexCatalog({ client, baseUrl, defaultQuery, language = 
     },
     /** @param {string} q */
     setQuery(q) {
-      lastQuery = q;
+      applyQuery(q);
     },
   };
 }
