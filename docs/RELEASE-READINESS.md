@@ -10,7 +10,7 @@ Recommended version: **NOT READY для 1.0.0**, следующий разумн
 | Проверка | Результат |
 |---|---|
 | GitHub Actions | PASS (последние прогоны зелёные) |
-| Backend tests | **75/75 PASS** |
+| Backend tests | **84/84 PASS** |
 | Frontend tests | **10/10 PASS** |
 | Typecheck (root + web) | PASS |
 | Production build | PASS |

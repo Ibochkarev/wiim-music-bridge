@@ -22,6 +22,7 @@ versioning follows [Semantic Versioning](https://semver.org/).
 - Skeleton loaders for Radio Record stations/podcasts, Lossless, PromoDJ and episodes.
 - Inline station editing and inline stream-check errors on the Lossless page.
 - `LOSSLESS-WIIM-COMPATIBILITY.md`: real WiiM Pro format/HTTP matrix.
+- Unit coverage for `describeStream`/`streamInfoLabel` (9 backend tests).
 
 ### Changed
 - ContentDirectory accepts multiple provider catalogs; radio resolvers may be async.

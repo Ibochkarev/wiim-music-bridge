@@ -17,7 +17,7 @@
 | 4. Provider Interface | ✅ PASS | Реестр провайдеров (`src/providers/registry.mjs`), единый `/stream/<provider>/<id>`, 4 провайдера, integration-тесты | `src/providers/*`, `PROVIDERS-IMPLEMENTATION-REPORT.md` | — |
 | 5. Admin UI / Web UI | ✅ PASS | Vue 3 SPA: 11 экранов, темы, en/ru, скелетоны, inline-ошибки, редактирование станций, параметры потока в «Сейчас играет», адаптив 1920→390 | `frontend/**`, `docs/admin-ui/*` | — |
 | 6. Безопасность | ⚠️ PARTIAL | Basic auth, CSRF Origin-check, allowlist, валидация, rate limiting, HTTPS, `.env` 600, CSP | `src/http-server.mjs`, `SECURITY-REVIEW.md` | Полный аудит, CSRF-токены; TLS для DLNA-порта невозможен по природе |
-| 7. Тестирование и QA | ⚠️ PARTIAL | **75 backend + 10 frontend** тестов, стресс, 10k каталог, Docker, чистая установка, браузерный UI-свип | `tests/**`, `docs/development/TEST-REPORT.md` | Длительные прогоны на устройстве |
+| 7. Тестирование и QA | ⚠️ PARTIAL | **84 backend + 10 frontend** тестов, стресс, 10k каталог, Docker, чистая установка, браузерный UI-свип | `tests/**`, `docs/development/TEST-REPORT.md` | Длительные прогоны на устройстве |
 | 8. Deployment и упаковка | ⚠️ PARTIAL | Native/systemd, Docker image + compose, ARM64-образ в VM | `deploy/*`, `docs/installation.md`, `ARM64-VALIDATION.md` | Реальное ARM-железо, SSDP в Docker на Linux |
 | 9. Open Source подготовка | ✅ PASS | README EN/RU, Apache-2.0, CONTRIBUTING/SECURITY/CoC/CHANGELOG, CI, релизы v0.1.0/v0.2.0 | корень репозитория, GitHub Releases | Теги следующих версий |
 | 10. Release Readiness | ⚠️ PARTIAL | Отчёт готовности, матрица совместимости WiiM | `docs/RELEASE-READINESS.md`, `LOSSLESS-WIIM-COMPATIBILITY.md` | Закрыть блокеры ниже |
@@ -61,7 +61,7 @@
 - HTTPS для Web UI (`:8443`) с доверенным mkcert-сертификатом; DLNA/медиа остаются на HTTP (`:8899`).
 - Docker: образ собирается; контейнер отдаёт `/healthz`, SPA, admin API и реальный поиск.
 - Чистая установка из `git archive`: `npm ci`, venv + pip, frontend build, запуск без токена.
-- Тесты: **75 backend** (`node:test`), **10 frontend** (`vitest`); `tsc`/`vue-tsc` clean; CI зелёный.
+- Тесты: **84 backend** (`node:test`), **10 frontend** (`vitest`); `tsc`/`vue-tsc` clean; CI зелёный.
 - Релизы: `v0.1.0` (PoC) и `v0.2.0` (Web UI/Player, WiiM Controller).
 
 ## E. Блокеры до 1.0
