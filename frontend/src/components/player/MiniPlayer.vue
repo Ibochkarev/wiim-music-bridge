@@ -64,7 +64,9 @@ const offline = computed(() => !isOnline.value);
   padding: var(--space-2) var(--space-4);
   border-top: 1px solid var(--color-border);
   background: var(--color-surface);
+  box-shadow: 0 -0.25rem 1rem rgb(0 0 0 / 0.06);
   min-height: var(--mini-player-height);
+  z-index: 15;
 }
 .info {
   display: flex;
@@ -115,6 +117,9 @@ const offline = computed(() => !isOnline.value);
 }
 .progress-wrap .progress {
   flex: 1;
+}
+.progress > span {
+  transition: width 400ms var(--ease-standard);
 }
 .time {
   font-size: var(--text-xs);

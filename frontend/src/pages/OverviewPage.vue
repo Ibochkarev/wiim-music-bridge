@@ -111,6 +111,9 @@ const playbackTone = computed(() => (playback.value?.transport?.state === 'PLAYI
   flex-direction: column;
   gap: var(--space-1);
   min-width: 0;
+  padding: var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-secondary);
 }
 .label {
   font-size: var(--text-xs);

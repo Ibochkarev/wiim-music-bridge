@@ -100,7 +100,7 @@ onMounted(async () => {
   border: none;
   background: var(--color-surface);
   padding: 0.375rem 0.875rem;
-  min-height: 2.25rem;
+  min-height: 2.5rem;
   color: var(--color-text-secondary);
 }
 .seg + .seg {

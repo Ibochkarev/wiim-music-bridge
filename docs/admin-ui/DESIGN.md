@@ -269,13 +269,13 @@ UI components
 --color-border: #e2e2ea;
 --color-text-primary: #17171c;
 --color-text-secondary: #55555f;
---color-text-muted: #8a8a96;
+--color-text-muted: #6f6f7a;
 --color-accent: #6d5df6;
 --color-accent-hover: #5b4be0;
 --color-accent-contrast: #ffffff;
---color-success: #0e9f6e;
---color-warning: #b7791f;
---color-danger: #d64545;
+--color-success: #0b7d57;
+--color-warning: #8f6414;
+--color-danger: #c53030;
 --color-info: #2b6cb0;
 ```
 
@@ -289,7 +289,7 @@ UI components
 --color-border: #2c2c38;
 --color-text-primary: #f2f2f7;
 --color-text-secondary: #b3b3c0;
---color-text-muted: #7a7a88;
+--color-text-muted: #8a8a98;
 --color-accent: #9b8cff;
 --color-accent-hover: #b0a4ff;
 --color-accent-contrast: #14121f;
@@ -299,7 +299,7 @@ UI components
 --color-info: #60a5fa;
 ```
 
-Контраст: основной текст ≥ 4.5:1 на surface; статусные цвета используются в паре с текстом/иконкой, не только цветом.
+Контраст проверен в браузере: light 4.62–17.86, dark 5.24–15.99 для всех текстовых/статусных пар; основной текст ≥ 4.5:1 на surface; статусные цвета используются в паре с текстом/иконкой, не только цветом.
 
 ### 7.3 Типографика
 

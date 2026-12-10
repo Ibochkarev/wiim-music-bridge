@@ -35,6 +35,7 @@ const items: Array<{ to: string; icon: any; key: MessageKey }> = [
   padding: var(--space-3);
 }
 .nav-link {
+  position: relative;
   display: flex;
   align-items: center;
   gap: var(--space-3);
@@ -43,6 +44,7 @@ const items: Array<{ to: string; icon: any; key: MessageKey }> = [
   color: var(--color-text-secondary);
   font-weight: 500;
   min-height: 2.5rem;
+  transition: background var(--motion-fast) var(--ease-standard), color var(--motion-fast) var(--ease-standard);
 }
 .nav-link:hover {
   background: var(--color-surface-hover);
@@ -51,5 +53,15 @@ const items: Array<{ to: string; icon: any; key: MessageKey }> = [
 .nav-link.active {
   background: var(--color-surface-secondary);
   color: var(--color-text-primary);
+}
+.nav-link.active::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 25%;
+  bottom: 25%;
+  width: 3px;
+  border-radius: var(--radius-full);
+  background: var(--color-accent);
 }
 </style>
