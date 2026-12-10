@@ -29,6 +29,7 @@ const pythonLabel = computed(() => {
   return full ? full.split('/').slice(-2).join('/') : '—';
 });
 const quality = computed(() => qualityFromCodec(lastStream.value?.codec, lastStream.value?.bitrate));
+const livePlayback = computed(() => Boolean(playback.value?.track) && !(Number(playback.value?.durationSec) || Number(playback.value?.track?.durationSec) || 0));
 const transportLabel = computed(() => (playback.value?.transport?.state ? t(transportStateKey(playback.value.transport.state)) : t('common.unknown')));
 const playbackTone = computed(() => (playback.value?.transport?.state === 'PLAYING' ? 'ok' : playback.value?.device ? 'info' : 'unknown'));
 </script>
@@ -61,7 +62,8 @@ const playbackTone = computed(() => (playback.value?.transport?.state === 'PLAYI
         </ul>
         <p v-if="playback?.track" class="now muted">
           {{ playback.track.artist }} — {{ playback.track.title }}
-          <span v-if="playback.positionSec"> · {{ formatTime(playback.positionSec) }} / {{ formatTime(playback.durationSec) }}</span>
+          <span v-if="livePlayback"> · {{ t('player.liveShort') }}</span>
+          <span v-else-if="playback.positionSec"> · {{ formatTime(playback.positionSec) }} / {{ formatTime(playback.durationSec) }}</span>
         </p>
       </section>
 
