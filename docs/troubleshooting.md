@@ -29,6 +29,26 @@
 - DLNA `Search` из UI WiiM Home может отсутствовать в вашей версии приложения;
   в логах видно, отправляет ли WiiM `Search` и с какими criteria.
 
+## Yandex Music: ошибки каталога при включённом VPN
+
+Симптом тот же: API-запросы падают, хотя токен валиден. Проверка:
+
+```bash
+curl -s -o /dev/null -w '%{http_code}\n' https://api.music.yandex.net/
+curl --interface en0 -s -o /dev/null -w '%{http_code}\n' https://api.music.yandex.net/
+```
+
+Если через VPN `000`, а через `en0` ответ (404 для корня API — норма), добавьте
+в split-tunnel/direct-исключения:
+
+- `*.music.yandex.net` — API каталога, `get-file-info`, подписанные ссылки на аудио;
+- `music.yandex.ru` — веб-страницы сервиса;
+- `avatars.mds.yandex.net` — обложки;
+- `oauth.yandex.ru` — обновление токена, если используется.
+
+Важно исключить эти домены и из VPN-DNS: локальный резолвер `127.0.0.1` может
+возвращать fake-IP, из-за которого соединение рвётся даже при правильном маршруте.
+
 ## Radio Record: `fetch failed` при включённом VPN
 
 Если каталог Radio Record показывает `fetch failed`, а `curl --interface en0 https://www.radiorecord.ru/`
