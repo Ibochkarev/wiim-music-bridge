@@ -22,6 +22,7 @@ export function createHttpServer({ config, udn, localCatalog, yandexClient, yand
     localCatalog,
     yandexCatalog,
     friendlyName: config.friendlyName,
+    searchCaps: config.searchCaps,
   });
 
   function sendXml(res, status, body) {
@@ -56,19 +57,44 @@ export function createHttpServer({ config, udn, localCatalog, yandexClient, yand
     });
   }
 
-  async function handleSoapControl(kind, body) {
+  /**
+   * Node header values may be arrays; SOAP needs a single string.
+   * @param {string|string[]|undefined} v
+   * @returns {string}
+   */
+  function headerValue(v) {
+    return Array.isArray(v) ? v[0] || '' : v || '';
+  }
+
+  /**
+   * Action name from the SOAPACTION header, with a body-based fallback.
+   * Matching substrings in the body is unreliable (e.g. GetSearchCapabilities
+   * contains "Search"), so the header is preferred.
+   * @param {string} soapAction
+   * @param {string} body
+   * @returns {string}
+   */
+  function actionName(soapAction, body) {
+    const m = /#([A-Za-z0-9]+)\s*"?\s*$/.exec(soapAction || '');
+    if (m) return m[1];
+    const names = ['GetSearchCapabilities', 'GetSortCapabilities', 'GetSystemUpdateID', 'GetCurrentConnectionIDs', 'GetCurrentConnectionInfo', 'GetProtocolInfo', 'Browse', 'Search'];
+    return names.find((n) => body.includes(n)) || '';
+  }
+
+  async function handleSoapControl(kind, body, soapAction = '') {
     const args = parseSoapArgs(body);
+    const action = actionName(soapAction, body);
     if (kind === 'cd') {
-      if (body.includes('Browse')) return await contentDirectory.browse(args, config.baseUrl);
-      if (body.includes('Search')) return await contentDirectory.search(args);
-      if (body.includes('GetSearchCapabilities')) return contentDirectory.searchCaps();
-      if (body.includes('GetSortCapabilities')) return contentDirectory.sortCaps();
-      if (body.includes('GetSystemUpdateID')) return contentDirectory.systemUpdateId();
+      if (action === 'Browse') return await contentDirectory.browse(args, config.baseUrl);
+      if (action === 'Search') return await contentDirectory.search(args);
+      if (action === 'GetSearchCapabilities') return contentDirectory.searchCaps();
+      if (action === 'GetSortCapabilities') return contentDirectory.sortCaps();
+      if (action === 'GetSystemUpdateID') return contentDirectory.systemUpdateId();
     }
     if (kind === 'cm') {
-      if (body.includes('GetProtocolInfo')) return cmProtocolInfoResponse();
-      if (body.includes('GetCurrentConnectionIDs')) return cmCurrentIdsResponse();
-      if (body.includes('GetCurrentConnectionInfo')) return cmCurrentConnResponse();
+      if (action === 'GetProtocolInfo') return cmProtocolInfoResponse();
+      if (action === 'GetCurrentConnectionIDs') return cmCurrentIdsResponse();
+      if (action === 'GetCurrentConnectionInfo') return cmCurrentConnResponse();
     }
     warn('Unknown SOAP action, returning fault-safe response');
     return (
@@ -94,12 +120,12 @@ export function createHttpServer({ config, udn, localCatalog, yandexClient, yand
       if (req.method === 'POST' && url.pathname === '/contentdirectory/control') {
         const body = await readBody(req);
         log(`[SOAP] action=${req.headers['soapaction'] || ''}`);
-        return sendXml(res, 200, await handleSoapControl('cd', body));
+        return sendXml(res, 200, await handleSoapControl('cd', body, headerValue(req.headers['soapaction'])));
       }
       if (req.method === 'POST' && url.pathname === '/connectionmanager/control') {
         const body = await readBody(req);
         log(`[SOAP] action=${req.headers['soapaction'] || ''}`);
-        return sendXml(res, 200, await handleSoapControl('cm', body));
+        return sendXml(res, 200, await handleSoapControl('cm', body, headerValue(req.headers['soapaction'])));
       }
       if ((req.method === 'SUBSCRIBE' || req.method === 'UNSUBSCRIBE') && url.pathname.endsWith('/event')) {
         res.writeHead(200, { SID: `uuid:${randomUUID()}`, TIMEOUT: 'Second-1800', Server: config.serverName });

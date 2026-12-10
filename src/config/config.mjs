@@ -107,6 +107,8 @@ export function loadConfig(argv = process.argv.slice(2)) {
     pythonBin: getArg('--python', process.env.YANDEX_PYTHON || defaultPythonBin()),
     adapterPath: path.join(PROJECT_ROOT, 'scripts', 'yandex_adapter.py'),
     logLevel: process.env.WMB_LOG_LEVEL || 'info',
+    // Advertised ContentDirectory search capabilities (empty string disables).
+    searchCaps: process.env.WMB_SEARCH_CAPS ?? 'dc:title,upnp:artist,upnp:album',
   };
 }
 

@@ -110,8 +110,12 @@ export function createYandexCatalog({ client, baseUrl, defaultQuery }) {
    */
   function metadata(objectId) {
     const staticMeta = {
-      'yandex:root': ['0', 'Yandex Music', 2],
-      'yandex:collection': ['yandex:root', 'My Collection', 5],
+      'yandex:root': ['0', 'Yandex Music', 3],
+      'yandex:collection': ['yandex:root', 'My Collection', 6],
+      'yandex:discovery': ['yandex:root', 'Discovery', 2],
+      'yandex:history': ['yandex:collection', 'Listening History', null],
+      'yandex:new-releases': ['yandex:discovery', 'New Releases', null],
+      'yandex:chart': ['yandex:discovery', 'Chart', null],
       'yandex:liked': ['yandex:collection', 'Liked Tracks', null],
       'yandex:liked:albums': ['yandex:collection', 'Liked Albums', null],
       'yandex:liked:artists': ['yandex:collection', 'Liked Artists', null],
@@ -149,7 +153,8 @@ export function createYandexCatalog({ client, baseUrl, defaultQuery }) {
     const staticContainers = {
       'yandex:root': () =>
         staticPage([
-          didlContainer('yandex:collection', 'yandex:root', 'My Collection', 5),
+          didlContainer('yandex:collection', 'yandex:root', 'My Collection', 6),
+          didlContainer('yandex:discovery', 'yandex:root', 'Discovery', 2),
           didlContainer('yandex:search', 'yandex:root', `Search: ${lastQuery}`, null),
         ]),
       'yandex:collection': () =>
@@ -159,6 +164,12 @@ export function createYandexCatalog({ client, baseUrl, defaultQuery }) {
           didlContainer('yandex:liked:artists', 'yandex:collection', 'Liked Artists', null),
           didlContainer('yandex:liked:playlists', 'yandex:collection', 'Liked Playlists', null),
           didlContainer('yandex:playlists', 'yandex:collection', 'My Playlists', null),
+          didlContainer('yandex:history', 'yandex:collection', 'Listening History', null),
+        ]),
+      'yandex:discovery': () =>
+        staticPage([
+          didlContainer('yandex:new-releases', 'yandex:discovery', 'New Releases', null),
+          didlContainer('yandex:chart', 'yandex:discovery', 'Chart', null),
         ]),
     };
     if (staticContainers[objectId]) return staticContainers[objectId]();
@@ -194,6 +205,16 @@ export function createYandexCatalog({ client, baseUrl, defaultQuery }) {
 
     const playlist = /^yandex:playlist:(\d+):(\d+)$/.exec(objectId);
     if (playlist) return tracksPage(await client.playlist(`${playlist[1]}:${playlist[2]}`, offset, count), objectId);
+
+    if (objectId === 'yandex:history') return tracksPage(await client.history(offset, count), objectId);
+
+    if (objectId === 'yandex:new-releases') {
+      const data = await client.newReleases(offset, count);
+      const items = albumItems(data.albums, objectId);
+      return { items, total: Number(data.total ?? items.length), alreadyPaged: true };
+    }
+
+    if (objectId === 'yandex:chart') return tracksPage(await client.chart(offset, count), objectId);
 
     if (objectId === 'yandex:search') {
       const data = await client.search(lastQuery, 25);

@@ -314,6 +314,49 @@ def cmd_artist(args):
     tracks = [track_to_dict(t) for t in (data.tracks or []) if t]
     print(json.dumps({'tracks': tracks, 'total': len(tracks)}, ensure_ascii=False))
 
+def cmd_history(args):
+    client = get_client()
+    h = client.music_history()
+    ids, seen = [], set()
+    for tab in (getattr(h, 'history_tabs', None) or []):
+        for group in (getattr(tab, 'items', None) or []):
+            for it in (getattr(group, 'tracks', None) or []):
+                d = getattr(it, 'data', None)
+                iid = getattr(d, 'item_id', None) if d else None
+                if isinstance(iid, dict):
+                    tid, aid = iid.get('track_id'), iid.get('album_id')
+                else:
+                    tid, aid = getattr(iid, 'track_id', None), getattr(iid, 'album_id', None)
+                if not tid:
+                    continue
+                key = f"{tid}:{aid}" if aid else str(tid)
+                if key not in seen:
+                    seen.add(key)
+                    ids.append(key)
+    offset, limit = page_bounds(args)
+    page = ids[offset:offset + limit]
+    tracks = [track_to_dict(t) for t in client.tracks(page) if t] if page else []
+    print(json.dumps({'tracks': tracks, 'total': len(ids)}, ensure_ascii=False))
+
+def cmd_new_releases(args):
+    client = get_client()
+    nr = client.new_releases()
+    ids = list(getattr(nr, 'new_releases', None) or []) if nr else []
+    offset, limit = page_bounds(args)
+    page = [str(i) for i in ids[offset:offset + limit]]
+    albums = client.albums(page) if page else []
+    cards = [album_card(a) for a in albums if a]
+    print(json.dumps({'albums': cards, 'total': len(ids)}, ensure_ascii=False))
+
+def cmd_chart(args):
+    client = get_client()
+    ch = client.chart()
+    pl = getattr(ch, 'chart', None)
+    shorts = list(pl.fetch_tracks()) if pl is not None and hasattr(pl, 'fetch_tracks') else []
+    offset, limit = page_bounds(args)
+    tracks = fetch_page_tracks(client, shorts, offset, limit)
+    print(json.dumps({'tracks': tracks, 'total': len(shorts)}, ensure_ascii=False))
+
 def main():
     p = argparse.ArgumentParser()
     sub = p.add_subparsers(dest='cmd', required=True)
@@ -327,6 +370,9 @@ def main():
     pl = sub.add_parser('playlist'); pl.add_argument('playlist'); pl.add_argument('--limit', type=int, default=100); pl.add_argument('--offset', type=int, default=0); pl.set_defaults(func=cmd_playlist)
     al = sub.add_parser('album'); al.add_argument('album'); al.add_argument('--limit', type=int, default=100); al.add_argument('--offset', type=int, default=0); al.set_defaults(func=cmd_album)
     ar = sub.add_parser('artist'); ar.add_argument('artist'); ar.add_argument('--limit', type=int, default=50); ar.add_argument('--offset', type=int, default=0); ar.set_defaults(func=cmd_artist)
+    hi = sub.add_parser('history'); hi.add_argument('--limit', type=int, default=50); hi.add_argument('--offset', type=int, default=0); hi.set_defaults(func=cmd_history)
+    nr = sub.add_parser('new-releases'); nr.add_argument('--limit', type=int, default=50); nr.add_argument('--offset', type=int, default=0); nr.set_defaults(func=cmd_new_releases)
+    ch = sub.add_parser('chart'); ch.add_argument('--limit', type=int, default=50); ch.add_argument('--offset', type=int, default=0); ch.set_defaults(func=cmd_chart)
     args = p.parse_args()
     args.func(args)
 

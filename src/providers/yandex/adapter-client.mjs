@@ -142,6 +142,18 @@ export function createYandexClient(config) {
     return cachedList(`playlists:${offset}:${limit}`, () => run(['playlists', '--offset', String(offset), '--limit', String(limit)]));
   }
 
+  function history(offset = 0, limit = 50) {
+    return cachedList(`history:${offset}:${limit}`, () => run(['history', '--offset', String(offset), '--limit', String(limit)]));
+  }
+
+  function newReleases(offset = 0, limit = 50) {
+    return cachedList(`new-releases:${offset}:${limit}`, () => run(['new-releases', '--offset', String(offset), '--limit', String(limit)]));
+  }
+
+  function chart(offset = 0, limit = 50) {
+    return cachedList(`chart:${offset}:${limit}`, () => run(['chart', '--offset', String(offset), '--limit', String(limit)]));
+  }
+
   function playlist(id, offset = 0, limit = 100) {
     return cachedList(`playlist:${id}:${offset}:${limit}`, () => run(['playlist', id, '--offset', String(offset), '--limit', String(limit)]));
   }
@@ -209,5 +221,5 @@ export function createYandexClient(config) {
     activeChildren.clear();
   }
 
-  return { enabled, search, liked, likedAlbums, likedArtists, likedPlaylists, playlists, playlist, album, artist, resolve, invalidate, stats, shutdown };
+  return { enabled, search, liked, likedAlbums, likedArtists, likedPlaylists, playlists, playlist, album, artist, history, newReleases, chart, resolve, invalidate, stats, shutdown };
 }

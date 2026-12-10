@@ -7,9 +7,9 @@ import { log, warn } from '../utils/log.mjs';
 // the Yandex Music catalog.
 /**
  * ContentDirectory service (Browse/Search).
- * @param {{ localCatalog: any, yandexCatalog: any, friendlyName: string }} deps
+ * @param {{ localCatalog: any, yandexCatalog: any, friendlyName: string, searchCaps?: string }} deps
  */
-export function createContentDirectory({ localCatalog, yandexCatalog, friendlyName }) {
+export function createContentDirectory({ localCatalog, yandexCatalog, friendlyName, searchCaps: advertisedSearchCaps = '' }) {
   async function browseResult(baseUrl, objectId, browseFlag, startingIndex, requestedCount) {
     const tracks = localCatalog.list();
     const flag = browseFlag || 'BrowseDirectChildren';
@@ -115,8 +115,10 @@ export function createContentDirectory({ localCatalog, yandexCatalog, friendlyNa
   }
 
   function searchCaps() {
+    // Advertising capabilities lets control points offer a search UI; the
+    // actual SearchCriteria sent by WiiM Home is logged and parsed.
     return soapEnvelope(
-      `<u:GetSearchCapabilitiesResponse xmlns:u="urn:schemas-upnp-org:service:ContentDirectory:1"><SearchCaps></SearchCaps></u:GetSearchCapabilitiesResponse>`
+      `<u:GetSearchCapabilitiesResponse xmlns:u="urn:schemas-upnp-org:service:ContentDirectory:1"><SearchCaps>${xmlEscape(advertisedSearchCaps)}</SearchCaps></u:GetSearchCapabilitiesResponse>`
     );
   }
 

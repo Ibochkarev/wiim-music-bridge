@@ -28,9 +28,11 @@
 | Search | Albums/Artists/Playlists/Podcasts in Search | `search(type_=...)` | DEFERRED | Сначала DLNA Search capabilities протокол |
 | Artists | Discography / albums | `artists_direct_albums` | DEFERRED | |
 | Albums | Album metadata / similar | `albums_with_tracks`, `albums_similar_entities` | DEFERRED | |
-| Discovery | Landing / feed / new releases / chart / genres | `landing`, `feed`, `new_releases`, `chart`, `genres` | INVESTIGATING | `genres` вернул 36 жанров (с schema-warning библиотеки) |
+| Discovery | New Releases | `new_releases` | IMPLEMENTED | 100 альбомов; открываются как `yandex:album:<id>` |
+| Discovery | Chart | `chart` | IMPLEMENTED | Плейлист чарта, 100 треков |
+| Discovery | Landing / feed / genres | `landing`, `feed`, `genres` | INVESTIGATING | `genres` вернул 36 жанров (с schema-warning библиотеки) |
 | My Wave | Rotor stations / sessions / feedback | `rotor_*` методы | INVESTIGATING | Полноценная волна требует проверки session/feedback semantics |
-| History | Recently played | `music_history` | NOT_TESTED | Вложенная структура `MusicHistoryTab -> MusicHistoryGroup -> tracks[]` |
+| History | Recently played | `music_history` | IMPLEMENTED | 211 записей у тестового аккаунта; вложенная структура `MusicHistoryTab -> MusicHistoryGroup -> tracks[]`, треки добираются batch-запросом |
 | Podcasts | Catalog/episodes | `podcasts` | DEFERRED | P2 |
 | Audiobooks | Catalog/chapters/progress | библиотека | DEFERRED | P2 |
 | Lyrics | Text | `tracks_lyrics` | NOT_SUPPORTED_BY_DLNA | Нет представления в DLNA-каталоге |
