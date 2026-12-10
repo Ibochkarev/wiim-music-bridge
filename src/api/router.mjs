@@ -6,9 +6,9 @@ import { ErrorCode, MusicKind, ProviderId } from './enums.mjs';
  * All routes require auth (enforced by the HTTP server) except SSE is also
  * handled there.
  *
- * @param {{ yandexClient: any, yandexCatalog?: any, lossless?: any, stationStore?: any, controller: any, queue: any, player: any, state: any, events: any, config: any }} deps
+ * @param {{ yandexClient: any, yandexCatalog?: any, lossless?: any, stationStore?: any, radioRecord?: any, controller: any, queue: any, player: any, state: any, events: any, config: any }} deps
  */
-export function createApi({ yandexClient, yandexCatalog, lossless, stationStore, controller, queue, player, state, events, config }) {
+export function createApi({ yandexClient, yandexCatalog, lossless, stationStore, radioRecord, controller, queue, player, state, events, config }) {
   /**
    * @param {import('node:http').ServerResponse} res
    * @param {number} status
@@ -198,6 +198,44 @@ export function createApi({ yandexClient, yandexCatalog, lossless, stationStore,
           if (!device) return fail(res, 404, ErrorCode.DEVICE_NOT_FOUND, 'Unknown device'), true;
           return ok(res, { device }), true;
         }
+      }
+
+      // ---- Radio Record ----
+      if (radioRecord && req.method === 'GET' && pathname === '/api/radiorecord/stations') {
+        const category = url.searchParams.get('category') || '';
+        const all = await radioRecord.stations();
+        const filtered = category ? all.filter((st) => (st.categories || []).some((c) => c.id === category)) : all;
+        const { offset, limit } = pageArgs(url);
+        const items = filtered.slice(offset, offset + limit).map((st) => ({
+          id: st.id,
+          name: st.name,
+          slug: st.slug,
+          cover: st.coverUrl,
+          categories: st.categories || [],
+          playable: Boolean(radioRecord.bestStream(st)),
+          stream: `/stream/radiorecord/station:${st.id}`,
+        }));
+        return ok(res, { items, total: filtered.length, offset, limit, categories: await radioRecord.categories() }), true;
+      }
+      if (radioRecord && req.method === 'GET' && pathname === '/api/radiorecord/podcasts') {
+        const podcasts = await radioRecord.podcasts();
+        return ok(res, {
+          items: podcasts.map((p) => ({ id: String(p.id), name: p.name, description: p.description || '', cover: p.cover_vertical || p.cover_horizontal || null, talkShow: Boolean(p.talk_show) })),
+          total: podcasts.length,
+        }), true;
+      }
+      const rrPodcastMatch = /^\/api\/radiorecord\/podcast\/(\d+)$/.exec(pathname);
+      if (radioRecord && rrPodcastMatch && req.method === 'GET') {
+        const episodes = await radioRecord.podcastEpisodes(rrPodcastMatch[1]);
+        return ok(res, {
+          podcastId: rrPodcastMatch[1],
+          items: episodes.map((e) => ({ id: e.id, podcastId: e.podcastId, title: e.title, artist: e.artist, cover: e.cover, createdAt: e.createdAt, stream: `/stream/radiorecord/episode:${e.podcastId}:${e.id}` })),
+          total: episodes.length,
+        }), true;
+      }
+      if (radioRecord && req.method === 'POST' && pathname === '/api/radiorecord/refresh') {
+        const stations = await radioRecord.stations({ refresh: true });
+        return ok(res, { total: stations.length }), true;
       }
 
       // ---- Lossless Radio ----

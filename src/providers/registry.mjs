@@ -18,7 +18,7 @@ export function createProviderRegistry() {
 
   /**
    * @param {string} id
-   * @param {(itemId: string) => { url: string, mime: string, title: string }} resolver
+   * @param {(itemId: string) => ({ url: string, mime: string, title: string, infinite?: boolean } | Promise<{ url: string, mime: string, title: string, infinite?: boolean }>)} resolver
    */
   function registerRadioResolver(id, resolver) {
     radioResolvers.set(id, resolver);
@@ -39,6 +39,7 @@ export function createProviderRegistry() {
    * never supplies the URL itself.
    * @param {string} providerId
    * @param {string} itemId
+   * @returns {Promise<{ url: string, mime: string, title: string, infinite?: boolean }>}
    */
   function resolveRadio(providerId, itemId) {
     const resolver = radioResolvers.get(providerId);

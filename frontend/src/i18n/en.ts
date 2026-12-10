@@ -216,6 +216,10 @@ const en = {
   'lossless.wiimIncompatible': 'WiiM incompatible',
   'lossless.curated': 'Curated',
   'lossless.note': 'Lossless Verified describes the transmitted stream, not the original master.',
+  'nav.radiorecord': 'Radio Record',
+  'radiorecord.stations': 'Stations',
+  'radiorecord.podcasts': 'Podcasts',
+  'radiorecord.hlsOnly': 'HLS stream only - not playable on WiiM',
 };
 
 export default en;

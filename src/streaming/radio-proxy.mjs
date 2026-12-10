@@ -27,7 +27,7 @@ const FORWARD_HEADERS = ['content-type', 'content-length', 'content-range', 'acc
 export async function serveRadioStream(req, res, providerId, itemId, { registry, serverName }) {
   let station;
   try {
-    station = registry.resolveRadio(providerId, itemId);
+    station = await registry.resolveRadio(providerId, itemId);
   } catch (e) {
     res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' });
     return res.end('station not found');
@@ -110,6 +110,8 @@ export async function serveRadioStream(req, res, providerId, itemId, { registry,
     }
 
     if (clientClosed) break;
+    // Finite resources (podcast episodes, mixes) must not replay on reconnect.
+    if (station.infinite === false) break;
     reconnects++;
     if (reconnects > MAX_RECONNECTS) break;
     log(`[RADIO] reconnecting ${providerId}/${itemId} (${reconnects}/${MAX_RECONNECTS})`);

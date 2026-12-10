@@ -18,6 +18,8 @@ import { createYandexCatalog } from './catalog/yandex.mjs';
 import { createLosslessCatalog } from './catalog/lossless.mjs';
 import { createStationStore } from './providers/lossless/station-store.mjs';
 import { createLosslessRadio } from './providers/lossless/lossless-radio.mjs';
+import { createRadioRecord } from './providers/radiorecord/radio-record.mjs';
+import { createRadioRecordCatalog } from './catalog/radiorecord.mjs';
 import { createProviderRegistry } from './providers/registry.mjs';
 import { createAdmin } from './admin/admin.mjs';
 import { createApi } from './api/router.mjs';
@@ -54,12 +56,16 @@ const yandexCatalog = createYandexCatalog({
 const stationStore = createStationStore({ dataDir: config.dataDir, log });
 const lossless = createLosslessRadio({ store: stationStore, log });
 const losslessCatalog = createLosslessCatalog({ radio: lossless, baseUrl: config.baseUrl, language: config.language });
+const radioRecord = createRadioRecord({ log });
+const radioRecordCatalog = createRadioRecordCatalog({ provider: radioRecord, baseUrl: config.baseUrl, language: config.language });
 
 // Provider registry: one catalog per source, shared by DLNA and the Web API.
 const registry = createProviderRegistry();
 registry.registerCatalog('yandex', yandexCatalog);
 registry.registerCatalog('lossless', losslessCatalog);
+registry.registerCatalog('radiorecord', radioRecordCatalog);
 registry.registerRadioResolver('lossless', (id) => lossless.resolve(id));
+registry.registerRadioResolver('radiorecord', (id) => radioRecord.resolve(id));
 
 // Playback subsystem: WiiM controller + server queue + state + SSE.
 const events = createEventHub();
@@ -105,7 +111,7 @@ handleTrackEnd = async () => {
   }
 };
 
-const api = createApi({ yandexClient, yandexCatalog, lossless, stationStore, controller, queue, player, state, events, config });
+const api = createApi({ yandexClient, yandexCatalog, lossless, stationStore, radioRecord, controller, queue, player, state, events, config });
 const staticHandler = createStaticHandler({ root: path.join(PROJECT_ROOT, 'frontend', 'dist'), log });
 
 const admin = createAdmin({

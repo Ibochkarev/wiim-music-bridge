@@ -121,6 +121,12 @@ export const api = {
   likeTrack: (id: string) => request('/admin/yandex/like?id=' + encodeURIComponent(id), { method: 'POST' }),
   unlikeTrack: (id: string) => request('/admin/yandex/unlike?id=' + encodeURIComponent(id), { method: 'POST' }),
 
+  // Radio Record
+  radiorecordStations: (category = '') => request<any>('/api/radiorecord/stations' + (category ? '?category=' + encodeURIComponent(category) : '')),
+  radiorecordPodcasts: () => request<any>('/api/radiorecord/podcasts'),
+  radiorecordPodcast: (id: string) => request<any>('/api/radiorecord/podcast/' + encodeURIComponent(id)),
+  radiorecordRefresh: () => request<any>('/api/radiorecord/refresh', { method: 'POST' }),
+
   // Lossless Radio
   losslessSummary: () => request<any>('/api/lossless/summary'),
   losslessStations: (category = '') => request<{ ok: boolean; items: any[]; total: number }>('/api/lossless/stations' + (category ? '?category=' + encodeURIComponent(category) : '')),

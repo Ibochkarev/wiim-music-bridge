@@ -72,14 +72,16 @@ export function didlItem(track, baseUrl) {
  * @param {string} parentID
  * @param {string} title
  * @param {number|null} [childCount]
+ * @param {string|null} [artUrl]
  * @returns {string}
  */
-export function didlContainer(id, parentID, title, childCount) {
+export function didlContainer(id, parentID, title, childCount, artUrl) {
   const count = childCount === null || childCount === undefined ? '' : ` childCount="${childCount}"`;
   return (
     `\n<container id="${xmlEscape(id)}" parentID="${xmlEscape(parentID)}" restricted="1" searchable="1"${count}>` +
     `\n  <dc:title>${xmlEscape(title)}</dc:title>` +
     `\n  <upnp:class>object.container.storageFolder</upnp:class>` +
+    (artUrl ? `\n  <upnp:albumArtURI>${xmlEscape(artUrl)}</upnp:albumArtURI>` : '') +
     `\n</container>`
   );
 }
@@ -191,6 +193,25 @@ export function didlRadioItem({ id, parentID, title, url, mime, artUrl }) {
     `\n  <upnp:class>object.item.audioItem.audioBroadcast</upnp:class>` +
     (artUrl ? `\n  <upnp:albumArtURI>${xmlEscape(artUrl)}</upnp:albumArtURI>` : '') +
     `\n  <res protocolInfo="http-get:*:${xmlEscape(mime)}:*">${xmlEscape(url)}</res>` +
+    `\n</item>`
+  );
+}
+
+/**
+ * Finite audio item (podcast episode, mix) as DIDL-Lite.
+ * @param {{ id: string, parentID: string, title: string, url: string, mime: string, artist?: string, album?: string, artUrl?: string|null, durationSec?: number|null }} item
+ * @returns {string}
+ */
+export function didlAudioItem({ id, parentID, title, url, mime, artist, album, artUrl, durationSec }) {
+  const duration = durationSec ? ` duration="${formatDuration(durationSec)}"` : '';
+  return (
+    `\n<item id="${xmlEscape(id)}" parentID="${xmlEscape(parentID)}" restricted="1">` +
+    `\n  <dc:title>${xmlEscape(title)}</dc:title>` +
+    `\n  <upnp:class>object.item.audioItem.musicTrack</upnp:class>` +
+    (artist ? `\n  <upnp:artist>${xmlEscape(artist)}</upnp:artist>` : '') +
+    (album ? `\n  <upnp:album>${xmlEscape(album)}</upnp:album>` : '') +
+    (artUrl ? `\n  <upnp:albumArtURI>${xmlEscape(artUrl)}</upnp:albumArtURI>` : '') +
+    `\n  <res protocolInfo="http-get:*:${xmlEscape(mime)}:*"${duration}>${xmlEscape(url)}</res>` +
     `\n</item>`
   );
 }

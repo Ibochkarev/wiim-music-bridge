@@ -217,6 +217,10 @@ const ru: Record<MessageKey, string> = {
   'lossless.wiimIncompatible': 'WiiM несовместим',
   'lossless.curated': 'Каталог',
   'lossless.note': 'Lossless Verified описывает передаваемый поток, а не исходный мастеринг.',
+  'nav.radiorecord': 'Radio Record',
+  'radiorecord.stations': 'Станции',
+  'radiorecord.podcasts': 'Подкасты',
+  'radiorecord.hlsOnly': 'Только HLS-поток — не воспроизводится на WiiM',
 };
 
 export default ru;

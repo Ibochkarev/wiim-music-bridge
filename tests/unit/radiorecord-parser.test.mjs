@@ -46,7 +46,7 @@ test('bestDirectStream prefers the highest AAC bitrate and never HLS', () => {
   assert.equal(best.mime, 'audio/aac');
 
   assert.equal(
-    bestDirectStream({ id: '1', slug: 'x', name: 'X', pageUrl: '', coverUrl: '', streams: [{ url: 'https://hls/x.m3u8', type: 'hls' }] }),
+    bestDirectStream({ id: '1', slug: 'x', name: 'X', pageUrl: '', coverUrl: '', streams: [{ url: 'https://hls/x.m3u8', type: 'hls' }], categories: [] }),
     null
   );
 });

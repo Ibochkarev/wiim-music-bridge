@@ -2,7 +2,7 @@
 // The data is a JSON array serialized inside a JS string (escaped quotes), so we
 // unescape quotes first and then match station records.
 
-const RECORD_RE = /\[(\d+),"([a-z0-9-]+)","([^"]+)",\d+,(?:true|false),(?:\[\[.*?\]\]|\[\]|null),"https:\/\/radiorecord\.ru\/station\/([^"]+)",\[\[(.*?)\]\],"([a-z0-9-]+)","([^"]+)"/g;
+const RECORD_RE = /\[(\d+),"([a-z0-9-]+)","([^"]+)",\d+,(?:true|false),(?:\[\[(.*?)\]\]|\[\]|null),"https:\/\/radiorecord\.ru\/station\/([^"]+)",\[\[(.*?)\]\],"([a-z0-9-]+)","([^"]+)"/g;
 
 /**
  * @typedef {Object} Station
@@ -12,6 +12,7 @@ const RECORD_RE = /\[(\d+),"([a-z0-9-]+)","([^"]+)",\d+,(?:true|false),(?:\[\[.*
  * @property {string} pageUrl
  * @property {string} coverUrl
  * @property {{ url: string, type: 'hls'|'aac' }[]} streams
+ * @property {{ id: string, name: string }[]} categories
  */
 
 /**
@@ -26,7 +27,7 @@ export function parseStationCatalog(html) {
   RECORD_RE.lastIndex = 0;
   let match;
   while ((match = RECORD_RE.exec(text))) {
-    const [, id, slug, name, pagePath, streamsRaw, sslug, cover] = match;
+    const [, id, slug, name, categoriesRaw, pagePath, streamsRaw, sslug, cover] = match;
     if (seen.has(id)) continue;
     seen.add(id);
     /** @type {{ url: string, type: 'hls'|'aac' }[]} */
@@ -36,6 +37,12 @@ export function parseStationCatalog(html) {
     while ((streamMatch = streamRe.exec(streamsRaw))) {
       streams.push({ url: streamMatch[1], type: /** @type {'hls'|'aac'} */ (streamMatch[2]) });
     }
+    const categories = [];
+    const categoryRe = /(\d+),\"([^\"]+)\"/g;
+    let categoryMatch;
+    while ((categoryMatch = categoryRe.exec(categoriesRaw || ''))) {
+      categories.push({ id: categoryMatch[1], name: categoryMatch[2] });
+    }
     stations.push({
       id,
       slug: sslug || slug,
@@ -43,6 +50,7 @@ export function parseStationCatalog(html) {
       pageUrl: `https://radiorecord.ru/station/${pagePath}`,
       coverUrl: cover,
       streams,
+      categories,
     });
   }
   return stations;
