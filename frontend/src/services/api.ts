@@ -121,6 +121,10 @@ export const api = {
   likeTrack: (id: string) => request('/admin/yandex/like?id=' + encodeURIComponent(id), { method: 'POST' }),
   unlikeTrack: (id: string) => request('/admin/yandex/unlike?id=' + encodeURIComponent(id), { method: 'POST' }),
 
+  // PromoDJ
+  promodjTop100: (offset = 0, limit = 25, period = '1y') => request<any>(`/api/promodj/top100?offset=${offset}&limit=${limit}&period=${period}`),
+  promodjMix: (id: string) => request<any>('/api/promodj/mix/' + encodeURIComponent(id)),
+
   // Radio Record
   radiorecordStations: (category = '') => request<any>('/api/radiorecord/stations' + (category ? '?category=' + encodeURIComponent(category) : '')),
   radiorecordPodcasts: () => request<any>('/api/radiorecord/podcasts'),

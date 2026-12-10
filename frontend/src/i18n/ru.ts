@@ -222,6 +222,13 @@ const ru: Record<MessageKey, string> = {
   'radiorecord.stations': 'Станции',
   'radiorecord.podcasts': 'Подкасты',
   'radiorecord.hlsOnly': 'Только HLS-поток — не воспроизводится на WiiM',
+  'nav.promodj': 'PromoDJ',
+  'promodj.top100': 'Top 100 миксов',
+  'promodj.styles': 'Стили',
+  'promodj.wav': 'WAV-источник',
+  'promodj.position': '#',
+  'promodj.year': 'Год',
+  'promodj.month': 'Месяц',
 };
 
 export default ru;

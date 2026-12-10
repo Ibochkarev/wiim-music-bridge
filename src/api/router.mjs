@@ -6,9 +6,9 @@ import { ErrorCode, MusicKind, ProviderId } from './enums.mjs';
  * All routes require auth (enforced by the HTTP server) except SSE is also
  * handled there.
  *
- * @param {{ yandexClient: any, yandexCatalog?: any, lossless?: any, stationStore?: any, radioRecord?: any, controller: any, queue: any, player: any, state: any, events: any, config: any }} deps
+ * @param {{ yandexClient: any, yandexCatalog?: any, lossless?: any, stationStore?: any, radioRecord?: any, promoDJ?: any, controller: any, queue: any, player: any, state: any, events: any, config: any }} deps
  */
-export function createApi({ yandexClient, yandexCatalog, lossless, stationStore, radioRecord, controller, queue, player, state, events, config }) {
+export function createApi({ yandexClient, yandexCatalog, lossless, stationStore, radioRecord, promoDJ, controller, queue, player, state, events, config }) {
   /**
    * @param {import('node:http').ServerResponse} res
    * @param {number} status
@@ -200,6 +200,33 @@ export function createApi({ yandexClient, yandexCatalog, lossless, stationStore,
         }
       }
 
+      // ---- PromoDJ ----
+      if (promoDJ && req.method === 'GET' && pathname === '/api/promodj/top100') {
+        const period = (url.searchParams.get('period') || '1y').slice(0, 10);
+        const mixes = await promoDJ.top100({ period });
+        const { offset, limit } = pageArgs(url);
+        const items = mixes.slice(offset, offset + limit).map((m) => ({
+          id: m.id,
+          position: m.position,
+          title: m.title,
+          author: m.author,
+          durationSec: m.durationSec,
+          styles: m.styles,
+          lossless: Boolean(m.losslessUrl),
+          stream: `/stream/promodj/${m.id}`,
+          pageUrl: m.pageUrl,
+        }));
+        return ok(res, { items, total: mixes.length, offset, limit, period }), true;
+      }
+      const pdjMixMatch = /^\/api\/promodj\/mix\/(\d+)$/.exec(pathname);
+      if (promoDJ && pdjMixMatch && req.method === 'GET') {
+        const mix = await promoDJ.mix(pdjMixMatch[1]);
+        if (!mix) return fail(res, 404, ErrorCode.NOT_FOUND, 'Mix not found'), true;
+        return ok(res, {
+          mix: { id: mix.id, position: mix.position, title: mix.title, author: mix.author, durationSec: mix.durationSec, styles: mix.styles, lossless: Boolean(mix.losslessUrl), stream: `/stream/promodj/${mix.id}`, pageUrl: mix.pageUrl },
+        }), true;
+      }
+
       // ---- Radio Record ----
       if (radioRecord && req.method === 'GET' && pathname === '/api/radiorecord/stations') {
         const category = url.searchParams.get('category') || '';
@@ -211,6 +238,7 @@ export function createApi({ yandexClient, yandexCatalog, lossless, stationStore,
           name: st.name,
           slug: st.slug,
           cover: st.coverUrl,
+          icon: st.iconUrl || null,
           categories: st.categories || [],
           playable: Boolean(radioRecord.bestStream(st)),
           stream: `/stream/radiorecord/station:${st.id}`,

@@ -221,6 +221,13 @@ const en = {
   'radiorecord.stations': 'Stations',
   'radiorecord.podcasts': 'Podcasts',
   'radiorecord.hlsOnly': 'HLS stream only - not playable on WiiM',
+  'nav.promodj': 'PromoDJ',
+  'promodj.top100': 'Top 100 Mixes',
+  'promodj.styles': 'Styles',
+  'promodj.wav': 'WAV source',
+  'promodj.position': '#',
+  'promodj.year': 'Year',
+  'promodj.month': 'Month',
 };
 
 export default en;

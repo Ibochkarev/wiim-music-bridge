@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { RouterLink } from 'vue-router';
-import { House, Music, Disc3, Radio, RadioTower, Search, ListMusic, Speaker, Activity, Settings } from 'lucide-vue-next';
+import { House, Music, Disc3, Radio, RadioTower, AudioLines, Search, ListMusic, Speaker, Activity, Settings } from 'lucide-vue-next';
 import { useI18n } from '../../i18n';
 import type { MessageKey } from '../../i18n/en';
 
@@ -13,6 +13,7 @@ const items: Array<{ to: string; icon: any; key: MessageKey }> = [
   { to: '/now-playing', icon: Disc3, key: 'nav.nowPlaying' },
   { to: '/lossless', icon: Radio, key: 'nav.lossless' },
   { to: '/radiorecord', icon: RadioTower, key: 'nav.radiorecord' },
+  { to: '/promodj', icon: AudioLines, key: 'nav.promodj' },
   { to: '/search', icon: Search, key: 'nav.search' },
   { to: '/queue', icon: ListMusic, key: 'nav.queue' },
   { to: '/devices', icon: Speaker, key: 'nav.devices' },

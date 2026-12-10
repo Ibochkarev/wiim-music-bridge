@@ -13,6 +13,7 @@ interface Station {
   id: string;
   name: string;
   cover: string | null;
+  icon: string | null;
   categories: Array<{ id: string; name: string }>;
   playable: boolean;
 }
@@ -109,7 +110,7 @@ onMounted(loadStations);
       <EmptyState v-if="!loading && !stations.length" :message="t('music.emptySection')" />
       <div class="grid">
         <article v-for="station in stations" :key="station.id" class="card station">
-          <CoverArt :src="station.cover" :alt="station.name" />
+          <CoverArt :src="station.icon || station.cover" :alt="station.name" />
           <div class="meta">
             <span class="name">{{ station.name }}</span>
             <span class="muted small">{{ station.categories.map((c) => c.name).slice(0, 2).join(' · ') || 'AAC' }}</span>

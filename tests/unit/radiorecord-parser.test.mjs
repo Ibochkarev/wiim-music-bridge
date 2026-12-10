@@ -10,7 +10,7 @@ const ambient = [
   '["https://radiorecord.hostingradio.ru/ambient96.aacp","aac"],',
   '["https://radiorecord.hostingradio.ru/ambient64.aacp","aac"]],',
   '"ambient","https://www.radiorecord.ru/upload/iblock/094/ambient.jpeg",',
-  '"https://www.radiorecord.ru/upload/stations_images/ambient_image600_gray_outline.png?a=1",null]',
+  '"https://www.radiorecord.ru/upload/stations_images/ambient_image600_gray_outline.png?a=1","https://www.radiorecord.ru/upload/stations_images/ambient_image600_white_fill.png?a=1",null]',
 ].join('');
 const record = [
   '[15016,"record","Record",59,false,[[276,"CHILL"]],',
@@ -18,7 +18,7 @@ const record = [
   '[["https://radiorecord.hostingradio.ru/rr_main96.aacp","aac"],',
   '["https://radiorecord.hostingradio.ru/rr_main64.aacp","aac"]],',
   '"record","https://www.radiorecord.ru/upload/iblock/fd8/record_new.jpeg",',
-  '"https://www.radiorecord.ru/upload/stations_images/record_image600_gray_outline.png?a=2",null]',
+  '"https://www.radiorecord.ru/upload/stations_images/record_image600_gray_outline.png?a=2","https://www.radiorecord.ru/upload/stations_images/record_image600_white_fill.png?a=2",null]',
 ].join('');
 // The catalog is embedded in a JS string, so quotes are escaped in the HTML.
 const HTML = `<script>self.__next_f.push([1,"...[[${ambient},${record}]..."])</script>`.replace(/"/g, '\\"');
@@ -31,6 +31,7 @@ test('parses stations, streams and covers from the official HTML', () => {
   assert.equal(rec.id, '15016');
   assert.equal(rec.name, 'Record');
   assert.equal(rec.coverUrl, 'https://www.radiorecord.ru/upload/iblock/fd8/record_new.jpeg');
+  assert.match(rec.iconUrl, /record_image600_gray_outline/);
   assert.equal(rec.streams.length, 2);
 
   const amb = stations.find((s) => s.slug === 'ambient');
@@ -46,7 +47,7 @@ test('bestDirectStream prefers the highest AAC bitrate and never HLS', () => {
   assert.equal(best.mime, 'audio/aac');
 
   assert.equal(
-    bestDirectStream({ id: '1', slug: 'x', name: 'X', pageUrl: '', coverUrl: '', streams: [{ url: 'https://hls/x.m3u8', type: 'hls' }], categories: [] }),
+    bestDirectStream({ id: '1', slug: 'x', name: 'X', pageUrl: '', coverUrl: '', iconUrl: null, streams: [{ url: 'https://hls/x.m3u8', type: 'hls' }], categories: [] }),
     null
   );
 });

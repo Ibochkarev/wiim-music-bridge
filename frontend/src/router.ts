@@ -17,6 +17,7 @@ export const router = createRouter({
     { path: '/music/album/:id', name: 'album', component: () => import('./pages/CollectionPage.vue'), props: (r) => ({ kind: 'album', id: r.params.id }), meta: { titleKey: 'music.likedAlbums' } },
     { path: '/music/artist/:id', name: 'artist', component: () => import('./pages/CollectionPage.vue'), props: (r) => ({ kind: 'artist', id: r.params.id }), meta: { titleKey: 'music.likedArtists' } },
     { path: '/music/playlist/:owner/:kind', name: 'playlist', component: () => import('./pages/CollectionPage.vue'), props: (r) => ({ kind: 'playlist', owner: r.params.owner, playlistKind: r.params.kind }), meta: { titleKey: 'music.myPlaylists' } },
+    { path: '/promodj', name: 'promodj', component: () => import('./pages/PromoDJPage.vue'), meta: { titleKey: 'nav.promodj' } },
     { path: '/radiorecord', name: 'radiorecord', component: () => import('./pages/RadioRecordPage.vue'), meta: { titleKey: 'nav.radiorecord' } },
     { path: '/radiorecord/podcast/:id', name: 'radiorecord-podcast', component: () => import('./pages/RadioRecordPodcastPage.vue'), meta: { titleKey: 'radiorecord.podcasts' } },
     { path: '/lossless', name: 'lossless', component: () => import('./pages/LosslessRadioPage.vue'), meta: { titleKey: 'nav.lossless' } },
