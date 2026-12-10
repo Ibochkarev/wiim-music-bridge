@@ -141,7 +141,7 @@ const offline = computed(() => !isOnline.value);
   font-size: var(--text-xs);
   font-variant-numeric: tabular-nums;
 }
-@media (max-width: 47.9375rem) {
+@media (max-width: 39.9375rem) {
   .mini {
     grid-template-columns: minmax(0, 1fr) auto;
     padding-bottom: calc(var(--bottom-tabs-height) + var(--space-2));

@@ -162,6 +162,7 @@ async function clearLogs(): Promise<void> {
   padding: var(--space-3);
   height: 20rem;
   overflow-y: auto;
+  overflow-x: hidden;
   font-size: var(--text-xs);
 }
 .logline {
@@ -169,9 +170,11 @@ async function clearLogs(): Promise<void> {
   gap: var(--space-2);
   padding: 0.125rem 0;
   align-items: baseline;
+  min-width: 0;
 }
 .lvl {
   min-width: 3rem;
+  flex: 0 0 auto;
   text-transform: uppercase;
 }
 .lvl.error {
@@ -181,6 +184,8 @@ async function clearLogs(): Promise<void> {
   color: var(--color-warning);
 }
 .msg {
+  min-width: 0;
+  overflow-wrap: anywhere;
   word-break: break-word;
 }
 @media (max-width: 39.9375rem) {
