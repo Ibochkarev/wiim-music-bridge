@@ -2,7 +2,9 @@
  * Application entrypoint: wires configuration, catalog, provider, DLNA server
  * and SSDP together, and handles graceful shutdown.
  */
-import { loadConfig, ensureDeviceUuid } from './config/config.mjs';
+import fs from 'node:fs';
+import path from 'node:path';
+import { loadConfig, ensureDeviceUuid, PROJECT_ROOT } from './config/config.mjs';
 import { createLocalCatalog } from './catalog/local.mjs';
 import { createYandexClient } from './providers/yandex/adapter-client.mjs';
 import { createYandexCatalog } from './catalog/yandex.mjs';
@@ -13,6 +15,12 @@ import { log, warn } from './utils/log.mjs';
 
 const config = loadConfig();
 const udn = `uuid:${ensureDeviceUuid(config.cacheDir)}`;
+
+// Warn when the secrets file is readable by other users.
+try {
+  const envStat = fs.statSync(path.join(PROJECT_ROOT, '.env'));
+  if (envStat.mode & 0o077) warn('.env is group/world accessible; run: chmod 600 .env');
+} catch {}
 
 const localCatalog = createLocalCatalog({ mediaDir: config.mediaDir });
 const yandexClient = createYandexClient(config);

@@ -1,4 +1,5 @@
 import http from 'node:http';
+import { timingSafeEqual } from 'node:crypto';
 import { randomUUID } from 'node:crypto';
 import { deviceDescriptionXml, contentDirectoryScpd, connectionManagerScpd } from './dlna/device.mjs';
 import {
@@ -54,6 +55,37 @@ export function createHttpServer({ config, udn, localCatalog, yandexClient, yand
       req.on('end', () => resolve(data));
       req.on('error', reject);
     });
+  }
+
+  /**
+   * Constant-time string comparison for credentials.
+   * @param {string} a
+   * @param {string} b
+   * @returns {boolean}
+   */
+  function safeEqual(a, b) {
+    const ba = Buffer.from(String(a));
+    const bb = Buffer.from(String(b));
+    if (ba.length !== bb.length) return false;
+    return timingSafeEqual(ba, bb);
+  }
+
+  /**
+   * HTTP Basic auth for admin endpoints. Returns true when the request may
+   * proceed (also when no admin password is configured).
+   * @param {import('node:http').IncomingMessage} req
+   * @returns {boolean}
+   */
+  function isAuthorized(req) {
+    if (!config.adminPassword) return true;
+    const header = headerValue(req.headers.authorization);
+    if (!header.startsWith('Basic ')) return false;
+    const decoded = Buffer.from(header.slice(6), 'base64').toString('utf8');
+    const idx = decoded.indexOf(':');
+    if (idx === -1) return false;
+    const user = decoded.slice(0, idx);
+    const pass = decoded.slice(idx + 1);
+    return safeEqual(user, config.adminUser) && safeEqual(pass, config.adminPassword);
   }
 
   /**
@@ -136,7 +168,13 @@ export function createHttpServer({ config, udn, localCatalog, yandexClient, yand
       if ((req.method === 'GET' || req.method === 'HEAD') && url.pathname.startsWith('/yandex/stream/')) {
         return await serveYandexStream(req, res, url.pathname, { client: yandexClient, serverName: config.serverName });
       }
-      if (await admin.handle(req, res, url)) return;
+      if (url.pathname === '/admin' || url.pathname.startsWith('/admin/')) {
+        if (!isAuthorized(req)) {
+          res.writeHead(401, { 'WWW-Authenticate': 'Basic realm="WiiM Music Bridge"' });
+          return res.end('unauthorized');
+        }
+        if (await admin.handle(req, res, url)) return;
+      }
       sendText(res, 404, 'not found');
     } catch (e) {
       warn('HTTP error', e.message);

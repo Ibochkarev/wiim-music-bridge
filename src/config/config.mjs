@@ -109,6 +109,9 @@ export function loadConfig(argv = process.argv.slice(2)) {
     logLevel: process.env.WMB_LOG_LEVEL || 'info',
     // Language of catalog titles served to WiiM Home (en|ru).
     language: process.env.WMB_LANGUAGE || 'en',
+    // Admin endpoints are unprotected only when no password is configured (LAN use).
+    adminUser: process.env.WMB_ADMIN_USER || 'admin',
+    adminPassword: process.env.WMB_ADMIN_PASSWORD || '',
     // Advertised ContentDirectory search capabilities (empty string disables).
     searchCaps: process.env.WMB_SEARCH_CAPS ?? 'dc:title,upnp:artist,upnp:album',
   };

@@ -50,6 +50,11 @@ export async function serveYandexStream(req, res, urlPath, { client, serverName 
     return res.end('not found');
   }
   const trackId = decodeURIComponent(m[1]);
+  // Only provider track IDs are accepted; the proxy never fetches arbitrary URLs.
+  if (!/^[A-Za-z0-9:_-]{1,64}$/.test(trackId)) {
+    res.writeHead(400, { 'Content-Type': 'text/plain; charset=utf-8' });
+    return res.end('bad track id');
+  }
   log(`[YAX] ${req.method} track=${trackId} range=${JSON.stringify(req.headers.range || '')} ua=${JSON.stringify(req.headers['user-agent'] || '')}`);
 
   const controller = new AbortController();

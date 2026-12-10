@@ -17,9 +17,9 @@ export function createAdmin({ client, yandexCatalog, localCatalog, config }) {
 async function handle(req, res, url) {
     if (req.method === 'GET' && url.pathname === '/admin/yandex/resolve') {
       const id = (url.searchParams.get('id') || '').trim();
-      if (!id) {
+      if (!/^[A-Za-z0-9:_-]{1,64}$/.test(id)) {
         res.writeHead(400, { 'Content-Type': 'text/plain; charset=utf-8' });
-        res.end('missing id');
+        res.end('missing or invalid id');
         return true;
       }
       try {
@@ -49,9 +49,9 @@ async function handle(req, res, url) {
 
     if (req.method === 'POST' && (url.pathname === '/admin/yandex/like' || url.pathname === '/admin/yandex/unlike')) {
       const id = (url.searchParams.get('id') || '').trim();
-      if (!id) {
+      if (!/^[A-Za-z0-9:_-]{1,64}$/.test(id)) {
         res.writeHead(400, { 'Content-Type': 'text/plain; charset=utf-8' });
-        res.end('missing id');
+        res.end('missing or invalid id');
         return true;
       }
       try {
@@ -66,7 +66,7 @@ async function handle(req, res, url) {
     }
 
     if (req.method === 'GET' && url.pathname === '/admin/yandex/search') {
-      const q = (url.searchParams.get('q') || '').trim();
+      const q = (url.searchParams.get('q') || '').trim().slice(0, 200);
       if (!q) {
         res.writeHead(400, { 'Content-Type': 'text/plain; charset=utf-8' });
         res.end('missing q');
