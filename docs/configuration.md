@@ -61,5 +61,13 @@ WMB_TLS_KEY=.cache/tls/key.pem
 
 После включения: `http://<ip>:8899/` редиректит браузер на `https://<ip>:8443/`, а
 `/device.xml`, `/media/*`, `/yandex/stream/*` остаются на HTTP для WiiM.
-Самоподписанный сертификат вызывает предупреждение браузера; для доверенного используйте
-`mkcert` или reverse proxy с настоящим сертификатом.
+Самоподписанный сертификат вызывает предупреждение браузера. Для доверенного локального
+сертификата (без предупреждения) используйте `mkcert`:
+
+```bash
+brew install mkcert   # если ещё нет
+mkcert -install       # один раз: добавить локальный CA в trust store
+mkcert -cert-file .cache/tls/cert.pem -key-file .cache/tls/key.pem <LAN-IP> localhost 127.0.0.1
+```
+
+Либо reverse proxy (Caddy/nginx) с настоящим сертификатом.
