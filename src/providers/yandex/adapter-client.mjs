@@ -80,7 +80,15 @@ export function createYandexClient(config) {
       });
       child.on('close', (code) => {
         cleanup();
-        if (code !== 0) return reject(new Error((err || out || `exit ${code}`).slice(0, 500)));
+        if (code !== 0) {
+          // The adapter prints {"error": "..."} to stdout for expected failures.
+          let message = err || out || `exit ${code}`;
+          try {
+            const parsed = JSON.parse(out);
+            if (parsed && parsed.error) message = String(parsed.error);
+          } catch {}
+          return reject(new Error(message.slice(0, 500)));
+        }
         try {
           resolve(JSON.parse(out));
         } catch {
