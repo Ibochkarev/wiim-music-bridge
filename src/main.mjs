@@ -2,16 +2,22 @@
  * Application entrypoint: wires configuration, catalog, provider, DLNA server,
  * WiiM controller, playback state/queue and the web API together, and handles
  * graceful shutdown.
+ *
+ * Two listeners are possible:
+ *   HTTP  : DLNA/UPnP + media streaming (+ web UI when TLS is off)
+ *   HTTPS : web UI/API/admin only (when WMB_TLS_CERT/WMB_TLS_KEY are set)
  */
 import fs from 'node:fs';
 import path from 'node:path';
+import http from 'node:http';
+import https from 'node:https';
 import { loadConfig, ensureDeviceUuid, PROJECT_ROOT } from './config/config.mjs';
 import { createLocalCatalog } from './catalog/local.mjs';
 import { createYandexClient } from './providers/yandex/adapter-client.mjs';
 import { createYandexCatalog } from './catalog/yandex.mjs';
 import { createAdmin } from './admin/admin.mjs';
 import { createApi } from './api/router.mjs';
-import { createHttpServer } from './http-server.mjs';
+import { createRequestHandler } from './http-server.mjs';
 import { createSsdp } from './dlna/ssdp.mjs';
 import { createWiimController } from './wiim/controller.mjs';
 import { createEventHub } from './playback/events.mjs';
@@ -45,7 +51,7 @@ const events = createEventHub();
 const controller = createWiimController({ config, log, warn });
 const queue = createQueue({ cacheDir: config.cacheDir, events, log });
 const state = createPlaybackState({ controller, queue, events, log, pollMs: config.pollIntervalMs });
-const player = createPlayer({ controller, queue, state, events, config });
+const player = createPlayer({ controller, queue, state, config });
 
 const api = createApi({ yandexClient, yandexCatalog, controller, queue, player, state, events, config });
 const staticHandler = createStaticHandler({ root: path.join(PROJECT_ROOT, 'frontend', 'dist'), log });
@@ -57,7 +63,19 @@ const admin = createAdmin({
   getRuntime: () => ({ ssdp: ssdp.stats() }),
 });
 
-const server = createHttpServer({ config, udn, localCatalog, yandexClient, yandexCatalog, admin, api, staticHandler });
+const handler = createRequestHandler({ config, udn, localCatalog, yandexClient, yandexCatalog, admin, api, staticHandler });
+const server = http.createServer(handler);
+
+/** @type {import('node:https').Server|null} */
+let webServer = null;
+if (config.tlsEnabled) {
+  try {
+    webServer = https.createServer({ cert: fs.readFileSync(config.tlsCert), key: fs.readFileSync(config.tlsKey) }, handler);
+  } catch (e) {
+    warn(`TLS disabled: cannot read certificate/key (${e.message})`);
+  }
+}
+
 const ssdp = createSsdp({
   host: config.host,
   port: config.port,
@@ -72,7 +90,13 @@ server.listen(config.port, config.bindHost, async () => {
   log(`Device UUID: ${udn}`);
   log(`Media dir: ${config.mediaDir}`);
   log(`Yandex Music: ${yandexClient.enabled ? 'enabled' : 'disabled (no YANDEX_MUSIC_TOKEN)'}`);
-  log(`Web UI: ${config.baseUrl}/ · Admin API: ${config.baseUrl}/admin`);
+  if (webServer) {
+    webServer.listen(config.webPort, config.bindHost, () => {
+      log(`Web UI (HTTPS): ${config.webUrl}/ · DLNA stays on ${config.baseUrl}`);
+    });
+  } else {
+    log(`Web UI: ${config.baseUrl}/ · Admin API: ${config.baseUrl}/admin`);
+  }
   ssdp.start();
 
   try {
@@ -103,6 +127,10 @@ function shutdown(signal) {
   try {
     yandexClient.shutdown();
   } catch {}
+  if (webServer) {
+    webServer.close();
+    if (typeof webServer.closeAllConnections === 'function') webServer.closeAllConnections();
+  }
   server.close(() => process.exit(0));
   if (typeof server.closeAllConnections === 'function') server.closeAllConnections();
   // Fallback if close never completes.

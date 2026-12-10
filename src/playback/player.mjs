@@ -5,7 +5,7 @@ import { formatSec } from './state.mjs';
  * Playback orchestration: builds the stream URI + DIDL metadata for the WiiM
  * renderer, sends AVTransport commands and advances the server queue.
  *
- * @param {{ controller: any, queue: any, state: any, events: any, config: any }} deps
+ * @param {{ controller: any, queue: any, state: any, config: any }} deps
  */
 export function createPlayer({ controller, queue, state, config }) {
   /**

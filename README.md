@@ -107,6 +107,9 @@ node src/main.mjs --port 8899 --name "WiiM Music Bridge"
 
 Development UI: `npm run dev:web` (Vite on :5173 with a proxy to the bridge on :8899).
 
+Optional HTTPS for the Web UI/API (DLNA stays on HTTP): `scripts/gen-self-signed-cert.sh`
+then set `WMB_TLS_CERT` / `WMB_TLS_KEY` in `.env` (Web UI on `https://<ip>:8443`).
+
 The server prints its LAN URL, e.g. `http://192.168.1.10:8899`. If a VPN is active and the
 wrong interface is detected, set `WMB_ADVERTISE_IP`.
 

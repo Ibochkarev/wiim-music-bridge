@@ -18,7 +18,17 @@ import { log, warn } from './utils/log.mjs';
  * @param {{ config: any, udn: string, localCatalog: any, yandexClient: any, yandexCatalog: any, admin: any, api: any, staticHandler?: any }} deps
  * @returns {import('node:http').Server}
  */
-export function createHttpServer({ config, udn, localCatalog, yandexClient, yandexCatalog, admin, api, staticHandler }) {
+export function createHttpServer(deps) {
+  return http.createServer(createRequestHandler(deps));
+}
+
+/**
+ * Builds the request handler shared by the HTTP (DLNA) and optional HTTPS
+ * (web UI) servers.
+ * @param {{ config: any, udn: string, localCatalog: any, yandexClient: any, yandexCatalog: any, admin: any, api: any, staticHandler?: any }} deps
+ * @returns {(req: import('node:http').IncomingMessage, res: import('node:http').ServerResponse) => Promise<any>}
+ */
+export function createRequestHandler({ config, udn, localCatalog, yandexClient, yandexCatalog, admin, api, staticHandler }) {
   const contentDirectory = createContentDirectory({
     yandexCatalog,
     friendlyName: config.friendlyName,
@@ -174,9 +184,15 @@ export function createHttpServer({ config, udn, localCatalog, yandexClient, yand
     );
   }
 
-  const server = http.createServer(async (req, res) => {
+  return async (req, res) => {
     const url = new URL(req.url || '/', config.baseUrl);
     log(`[HTTP] ${req.method} ${url.pathname} from=${req.socket.remoteAddress} ua=${JSON.stringify(req.headers['user-agent'] || '')}`);
+    // With TLS enabled, browsers are pushed to HTTPS while DLNA/streaming
+    // endpoints (WiiM) stay on plain HTTP.
+    if (config.tlsEnabled && !(/** @type {any} */ (req.socket).encrypted) && !isPublicPath(url.pathname)) {
+      res.writeHead(302, { Location: `https://${config.host}:${config.webPort}${req.url || '/'}` });
+      return res.end();
+    }
     try {
       if (req.method === 'GET' && url.pathname === '/device.xml') {
         return sendXml(res, 200, deviceDescriptionXml({ friendlyName: config.friendlyName, udn, version: config.version }));
@@ -239,7 +255,5 @@ export function createHttpServer({ config, udn, localCatalog, yandexClient, yand
         } catch {}
       }
     }
-  });
-
-  return server;
+  };
 }

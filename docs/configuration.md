@@ -18,7 +18,12 @@
 | `WMB_LOG_LEVEL` | — | `info` | `error` / `warn` / `info` / `debug` |
 | `WMB_SEARCH_CAPS` | — | `dc:title,upnp:artist,upnp:album` | Реклама ContentDirectory Search; пусто — отключить |
 | `WMB_ADMIN_USER` | — | `admin` | Логин admin-панели |
-| `WMB_ADMIN_PASSWORD` | — | пусто | Пароль Basic-auth для `/admin*`; пусто = без защиты (только LAN) |
+| `WMB_ADMIN_PASSWORD` | — | пусто | Пароль Basic-auth для `/admin*` и `/api/*`; пусто = без защиты (только LAN) |
+| `WMB_TLS_CERT` | `--tls-cert` | пусто | Путь к сертификату; вместе с ключом включает HTTPS для Web UI/API |
+| `WMB_TLS_KEY` | `--tls-key` | пусто | Путь к ключу |
+| `WMB_WEB_PORT` | `--web-port` | `8443` | HTTPS-порт Web UI (DLNA остаётся на `WMB_PORT`) |
+| `WMB_WIIM_DEVICE` | `--wiim` | пусто | IP/URL WiiM-рендерера; пусто = discovery/сохранённый выбор |
+| `WMB_POLL_INTERVAL_MS` | — | `2000` | Интервал опроса состояния WiiM |
 
 `.env` должен иметь права `600`: `chmod 600 .env`. Сервер предупреждает при старте, если права слабее.
 
@@ -41,3 +46,20 @@ YANDEX_MUSIC_TOKEN=...
 WMB_LANGUAGE=ru
 WMB_ADMIN_PASSWORD=<длинный случайный пароль>
 ```
+
+## HTTPS
+
+DLNA/UPnP и медиапоток для WiiM всегда работают по HTTP (рендереры не должны ходить в HTTPS).
+Web UI, API и admin можно перевести на HTTPS отдельным портом:
+
+```bash
+scripts/gen-self-signed-cert.sh <LAN-IP>
+# .env:
+WMB_TLS_CERT=.cache/tls/cert.pem
+WMB_TLS_KEY=.cache/tls/key.pem
+```
+
+После включения: `http://<ip>:8899/` редиректит браузер на `https://<ip>:8443/`, а
+`/device.xml`, `/media/*`, `/yandex/stream/*` остаются на HTTP для WiiM.
+Самоподписанный сертификат вызывает предупреждение браузера; для доверенного используйте
+`mkcert` или reverse proxy с настоящим сертификатом.

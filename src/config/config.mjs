@@ -87,6 +87,12 @@ export function loadConfig(argv = process.argv.slice(2)) {
   const advertiseIp = getArg('--advertise-ip', process.env.WMB_ADVERTISE_IP || '');
   const host = advertiseIp || (bindHost === '0.0.0.0' ? detectLanIp() : bindHost);
   const port = Number(getArg('--port', process.env.WMB_PORT || '8899'));
+  const webPort = Number(getArg('--web-port', process.env.WMB_WEB_PORT || '8443'));
+  const tlsCertRaw = getArg('--tls-cert', process.env.WMB_TLS_CERT || '');
+  const tlsKeyRaw = getArg('--tls-key', process.env.WMB_TLS_KEY || '');
+  const tlsCert = tlsCertRaw ? path.resolve(PROJECT_ROOT, tlsCertRaw) : '';
+  const tlsKey = tlsKeyRaw ? path.resolve(PROJECT_ROOT, tlsKeyRaw) : '';
+  const tlsEnabled = Boolean(tlsCert && tlsKey);
   const version = readAppVersion();
 
   return {
@@ -97,7 +103,14 @@ export function loadConfig(argv = process.argv.slice(2)) {
     bindHost,
     host,
     port,
+    // DLNA and media URLs must stay HTTP for WiiM renderers.
     baseUrl: `http://${host}:${port}`,
+    webPort,
+    tlsCert,
+    tlsKey,
+    tlsEnabled,
+    // Browser UI is HTTPS when TLS is configured, otherwise the HTTP server.
+    webUrl: tlsEnabled ? `https://${host}:${webPort}` : `http://${host}:${port}`,
     friendlyName: getArg('--name', process.env.WMB_NAME || 'WiiM Music Bridge'),
     mediaDir: path.resolve(getArg('--media-dir', process.env.WMB_MEDIA_DIR || './assets')),
     cacheDir: path.resolve(getArg('--cache-dir', process.env.WMB_CACHE_DIR || './.cache')),

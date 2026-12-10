@@ -53,12 +53,13 @@ function fakeCatalog() {
  * @returns {Promise<{ base: string, server: import('node:http').Server, close: () => Promise<void> }>}
  */
 /**
- * @param {{ client?: any }} [overrides]
+ * @param {{ client?: any, config?: any }} [overrides]
  */
 async function startServer(overrides = {}) {
   const mediaDir = fs.mkdtempSync(path.join(os.tmpdir(), 'wmb-media-'));
   fs.writeFileSync(path.join(mediaDir, 't.mp3'), Buffer.alloc(100, 1));
   const config = {
+    ...(overrides.config || {}),
     version: '0.0.0-test',
     friendlyName: 'WiiM Music Bridge Test',
     baseUrl: '',
@@ -236,5 +237,23 @@ test('expired upstream URL is refreshed once on 401', async () => {
   } finally {
     await close();
     globalThis.fetch = originalFetch;
+  }
+});
+
+test('web paths redirect to HTTPS when TLS is enabled, DLNA does not', async () => {
+  const { base, close } = await startServer({ config: { tlsEnabled: true, webPort: 8443, host: '192.0.2.10' } });
+  try {
+    const page = await fetch(`${base}/`, { redirect: 'manual' });
+    assert.equal(page.status, 302);
+    assert.equal(page.headers.get('location'), 'https://192.0.2.10:8443/');
+
+    const api = await fetch(`${base}/api/playback/state`, { redirect: 'manual' });
+    assert.equal(api.status, 302);
+
+    // DLNA endpoints must never be redirected to HTTPS (WiiM renderer).
+    const device = await fetch(`${base}/device.xml`, { redirect: 'manual' });
+    assert.equal(device.status, 200);
+  } finally {
+    await close();
   }
 });
