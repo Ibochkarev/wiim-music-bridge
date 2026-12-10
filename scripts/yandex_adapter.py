@@ -417,6 +417,40 @@ def cmd_personal(args):
     limit = max(1, args.limit or 20)
     print(json.dumps({'playlists': out[:limit], 'total': len(out)}, ensure_ascii=False))
 
+def cmd_discovery(args):
+    """One process for the whole Discovery tab (avoids three adapter runs)."""
+    client = get_client()
+    out = {"new_releases": [], "chart": [], "personal": []}
+    try:
+        nr = client.new_releases()
+        ids = [str(i) for i in (getattr(nr, 'new_releases', None) or [])[:args.limit]]
+        albums = client.albums(ids) if ids else []
+        out["new_releases"] = [album_card(a) for a in albums if a]
+    except Exception:
+        pass
+    try:
+        ch = client.chart()
+        pl = getattr(ch, 'chart', None)
+        shorts = list(pl.fetch_tracks()) if pl is not None and hasattr(pl, 'fetch_tracks') else []
+        page = shorts[:args.limit]
+        ids = [i for i in (short_id(s) for s in page) if i]
+        out["chart"] = [track_to_dict(t) for t in client.tracks(ids) if t] if ids else []
+    except Exception:
+        pass
+    try:
+        land = client.landing(['personalplaylists'])
+        pls = []
+        for block in (land or []):
+            for entity in (getattr(block, 'entities', None) or []):
+                generated = getattr(entity, 'data', None)
+                pl = getattr(generated, 'data', None) if generated is not None else None
+                if pl is not None and getattr(pl, 'kind', None) is not None:
+                    pls.append(playlist_card(pl, owner=getattr(getattr(pl, 'owner', None), 'uid', None)))
+        out["personal"] = pls[:args.limit]
+    except Exception:
+        pass
+    print(json.dumps(out, ensure_ascii=False))
+
 def main():
     p = argparse.ArgumentParser()
     sub = p.add_subparsers(dest='cmd', required=True)
@@ -433,6 +467,7 @@ def main():
     hi = sub.add_parser('history'); hi.add_argument('--limit', type=int, default=50); hi.add_argument('--offset', type=int, default=0); hi.set_defaults(func=cmd_history)
     nr = sub.add_parser('new-releases'); nr.add_argument('--limit', type=int, default=50); nr.add_argument('--offset', type=int, default=0); nr.set_defaults(func=cmd_new_releases)
     ch = sub.add_parser('chart'); ch.add_argument('--limit', type=int, default=50); ch.add_argument('--offset', type=int, default=0); ch.set_defaults(func=cmd_chart)
+    di = sub.add_parser('discovery'); di.add_argument('--limit', type=int, default=20); di.set_defaults(func=cmd_discovery)
     w = sub.add_parser('wave'); w.add_argument('--station', default='user:onyourwave'); w.add_argument('--limit', type=int, default=10); w.set_defaults(func=cmd_wave)
     lk = sub.add_parser('like'); lk.add_argument('track'); lk.set_defaults(func=cmd_like)
     ul = sub.add_parser('unlike'); ul.add_argument('track'); ul.set_defaults(func=cmd_unlike)

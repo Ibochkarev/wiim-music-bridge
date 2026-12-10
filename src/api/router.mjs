@@ -283,15 +283,12 @@ export function createApi({ yandexClient, controller, queue, player, state, even
       }
 
       if (req.method === 'GET' && pathname === '/api/music/discovery') {
-        const [nr, chart, personal] = await Promise.all([
-          yandexClient.newReleases(0, 20),
-          yandexClient.chart(0, 20),
-          yandexClient.personal(20),
-        ]);
+        // One adapter process for all Discovery sections (see Yandex-API limits).
+        const data = await yandexClient.discovery(20);
         return ok(res, {
-          newReleases: (nr.albums || []).map(albumItem),
-          chart: (chart.tracks || []).map(trackItem),
-          personal: (personal.playlists || []).map(playlistItem),
+          newReleases: (data.new_releases || []).map(albumItem),
+          chart: (data.chart || []).map(trackItem),
+          personal: (data.personal || []).map(playlistItem),
         }), true;
       }
 

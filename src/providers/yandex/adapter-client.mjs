@@ -140,13 +140,22 @@ export function createYandexClient(config) {
    * @param {() => Promise<any>} fn
    * @returns {Promise<any>}
    */
+  /** @type {Map<string, Promise<any>>} */
+  const inflightLists = new Map();
+
   function cachedList(key, fn) {
     const hit = cache.lists.get(key);
     if (hit && Date.now() - hit.at < LIST_CACHE_TTL_MS) return Promise.resolve(hit.data);
-    return fn().then((data) => {
-      cache.lists.set(key, { at: Date.now(), data });
-      return data;
-    });
+    // Concurrent requests for the same list share one adapter run.
+    if (inflightLists.has(key)) return inflightLists.get(key);
+    const promise = fn()
+      .then((data) => {
+        cache.lists.set(key, { at: Date.now(), data });
+        return data;
+      })
+      .finally(() => inflightLists.delete(key));
+    inflightLists.set(key, promise);
+    return promise;
   }
 
   function liked(offset = 0, limit = 50) {
@@ -181,6 +190,10 @@ export function createYandexClient(config) {
       waveCache = { at: Date.now(), data };
       return data;
     });
+  }
+
+  function discovery(limit = 20) {
+    return cachedList(`discovery:${limit}`, () => run(['discovery', '--limit', String(limit)]));
   }
 
   function personal(limit = 20) {
@@ -306,5 +319,5 @@ export function createYandexClient(config) {
     activeChildren.clear();
   }
 
-  return { enabled, search, liked, likedAlbums, likedArtists, likedPlaylists, playlists, playlist, album, artist, history, newReleases, chart, wave, personal, like, unlike, resolve, invalidate, stats, shutdown };
+  return { enabled, search, liked, likedAlbums, likedArtists, likedPlaylists, playlists, playlist, album, artist, history, newReleases, chart, wave, personal, discovery, like, unlike, resolve, invalidate, stats, shutdown };
 }

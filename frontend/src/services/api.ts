@@ -30,9 +30,9 @@ const DEFAULT_TIMEOUT_MS = 10_000;
  * @param {RequestInit} [options]
  * @returns {Promise<T>}
  */
-async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
+async function request<T>(path: string, options: RequestInit = {}, timeoutMs = DEFAULT_TIMEOUT_MS): Promise<T> {
   const controller = new AbortController();
-  const timer = window.setTimeout(() => controller.abort(), DEFAULT_TIMEOUT_MS);
+  const timer = window.setTimeout(() => controller.abort(), timeoutMs);
   try {
     const res = await fetch(path, {
       ...options,
@@ -87,7 +87,8 @@ export const api = {
   playlists: (offset = 0, limit = 25) => list('/api/music/playlists', offset, limit),
   history: (offset = 0, limit = 25) => list('/api/music/history', offset, limit),
   wave: (limit = 25) => request<MusicList>(`/api/music/wave?limit=${limit}`),
-  discovery: () => request<DiscoveryResponse>('/api/music/discovery'),
+  // Discovery is heavier on the provider side: allow more time.
+  discovery: () => request<DiscoveryResponse>('/api/music/discovery', {}, 30_000),
   album: (id: string, offset = 0, limit = 50) => list(`/api/music/album/${id}`, offset, limit),
   artist: (id: string, offset = 0, limit = 50) => list(`/api/music/artist/${id}`, offset, limit),
   playlist: (owner: string, kind: string, offset = 0, limit = 50) =>
