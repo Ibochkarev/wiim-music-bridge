@@ -2,8 +2,9 @@
 # Multi-stage build: Vue SPA -> static assets, Python adapter in a venv,
 # Node runtime. See docs/deployment/DEPLOYMENT-OPTIONS.md.
 
-# --- 1. Frontend build ---
-FROM node:24-bookworm AS web
+# --- 1. Frontend build (always on the build host, not the target arch) ---
+ARG BUILDPLATFORM
+FROM --platform=$BUILDPLATFORM node:24-bookworm AS web
 WORKDIR /app
 COPY package.json package-lock.json ./
 COPY frontend/package.json frontend/
