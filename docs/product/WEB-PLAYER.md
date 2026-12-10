@@ -95,9 +95,20 @@ queue:    EMPTY | READY
 - `Renderer reported` показывается как `Unavailable` (WiiM не отдаёт `actualQuality`).
 - `Lossless Verified` запрещён без инструментального подтверждения.
 
-## 8. Acceptance criteria
+## 8. Мультиязычность
+
+- Языки v1: English (fallback) и Русский.
+- Определение: сохранённый выбор → язык браузера → English.
+- Переключение в Settings; выбор сохраняется.
+- Переводятся все строки UI (навигация, состояния, кнопки, уведомления, ошибки по коду).
+- Не переводятся: названия треков/альбомов/исполнителей, trackId, URI, коды ошибок.
+- Даты, время и числа форматируются через `Intl` с текущей локалью.
+- Названия контейнеров в WiiM Home управляются отдельно (`WMB_LANGUAGE`).
+
+## 9. Acceptance criteria
 
 - Web UI открывается на desktop/tablet/mobile в light/dark/system.
+- Переключение языка en/ru работает и сохраняется.
 - Поиск и каталог работают; Play Now и Add to Queue работают.
 - Play/Pause/Next/Previous/Seek подтверждаются реальным WiiM Pro.
 - Состояние WiiM Home и Web UI согласуется настолько, насколько позволяет polling.

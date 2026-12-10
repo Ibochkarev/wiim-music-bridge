@@ -8,6 +8,7 @@
 - Same-origin: SPA и API на одном Node-сервере.
 - Авторизация: HTTP Basic (как сейчас) для `/admin/*` и `/api/*`, если задан `WMB_ADMIN_PASSWORD`.
 - Ошибки: `{ "ok": false, "error": { "code": "wiim_offline", "message": "..." } }`.
+  `code` стабилен и локализуется клиентом; `message` — английский технический fallback.
 - HTTP-коды: 400 (валидация), 401 (auth), 404 (нет объекта), 409 (конфликт состояния),
   502 (ошибка WiiM/провайдера), 504 (таймаут).
 - POST: проверка `Origin`/`Sec-Fetch-Site` (CSRF). Тело ограничено.

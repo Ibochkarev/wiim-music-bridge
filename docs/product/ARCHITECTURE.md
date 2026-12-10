@@ -154,6 +154,16 @@ UNKNOWN -> OFFLINE -> ONLINE(IDLE) -> PLAYING/PAUSED/STOPPED -> ...
   `/now-playing`. API-пути имеют приоритет над SPA fallback.
 - Темы: CSS variables, light/dark/system, сохранение в localStorage.
 - API-клиент: единый модуль (timeout, AbortController, обработка 401/403/offline).
+- **Мультиязычность (i18n)**:
+  - языки v1: `en` (fallback), `ru`; расширение — добавлением словаря;
+  - определение: сохранённый выбор → `navigator.language` → `en`;
+  - переключение в Settings, сохранение в localStorage;
+  - собственный лёгкий слой (`src/i18n/{en,ru,index}.ts`) с типизированными ключами,
+    без тяжёлой i18n-библиотеки;
+  - `Intl.DateTimeFormat` / `Intl.NumberFormat` с текущей локалью для дат и чисел;
+  - технические идентификаторы (trackId, URI, коды ошибок) не переводятся;
+  - названия DLNA-контейнеров задаёт backend через `WMB_LANGUAGE` (независимо от языка UI);
+  - ошибки API: стабильный `error.code` локализуется клиентом, `error.message` — fallback.
 
 ## 9. Безопасность
 
