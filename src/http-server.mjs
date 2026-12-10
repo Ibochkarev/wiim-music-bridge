@@ -212,6 +212,8 @@ export function createRequestHandler({ config, udn, localCatalog, yandexClient, 
 
   return async (req, res) => {
     const url = new URL(req.url || '/', config.baseUrl);
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    res.setHeader('Referrer-Policy', 'no-referrer');
     log(`[HTTP] ${req.method} ${url.pathname} from=${req.socket.remoteAddress} ua=${JSON.stringify(req.headers['user-agent'] || '')}`);
     // With TLS enabled, browsers are pushed to HTTPS while DLNA/streaming
     // endpoints (WiiM) stay on plain HTTP.

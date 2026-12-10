@@ -72,12 +72,31 @@ export function createStaticHandler({ root, log }) {
 
     const ext = path.extname(filePath).toLowerCase();
     const isIndex = filePath === indexFile;
-    res.writeHead(200, {
+    /** @type {Record<string, string|number>} */
+    const headers = {
       'Content-Type': MIME[ext] || 'application/octet-stream',
       'Content-Length': stat.size,
       // Hashed build assets are immutable; the shell must always revalidate.
       'Cache-Control': isIndex ? 'no-cache' : 'public, max-age=31536000, immutable',
-    });
+    };
+    if (isIndex) {
+      // The SPA is a same-origin app: no inline scripts, no framing, no media
+      // element (audio never plays in the browser).
+      headers['X-Frame-Options'] = 'DENY';
+      headers['Content-Security-Policy'] = [
+        "default-src 'self'",
+        "script-src 'self'",
+        "style-src 'self' 'unsafe-inline'",
+        "img-src 'self' data: https:",
+        "connect-src 'self'",
+        "media-src 'none'",
+        "object-src 'none'",
+        "base-uri 'self'",
+        "form-action 'self'",
+        "frame-ancestors 'none'",
+      ].join('; ');
+    }
+    res.writeHead(200, headers);
     if (req.method === 'HEAD') {
       res.end();
       return true;
