@@ -74,6 +74,10 @@ export function createYandexClient(config) {
 
   // One adapter call at a time: parallel resolves during rapid track switching
   // made Yandex throttle us (12-15s responses, timeouts).
+  /**
+   * @param {string[]} args
+   * @param {{ timeoutMs?: number, retries?: number, shouldRun?: () => boolean }} [options]
+   */
   async function run(args, { timeoutMs = 30000, retries = 1, shouldRun } = {}) {
     if (!enabled) throw new Error('Yandex provider is not configured (YANDEX_MUSIC_TOKEN missing)');
     return enqueue(async () => {
@@ -144,6 +148,10 @@ export function createYandexClient(config) {
     return { promise: entry.promise, release };
   }
 
+  function invalidate(trackId) {
+    cache.track.delete(trackId);
+  }
+
   function stats() {
     return {
       enabled,
@@ -163,5 +171,5 @@ export function createYandexClient(config) {
     activeChildren.clear();
   }
 
-  return { enabled, search, liked, resolve, stats, shutdown };
+  return { enabled, search, liked, resolve, invalidate, stats, shutdown };
 }

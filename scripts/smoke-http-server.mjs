@@ -5,7 +5,7 @@
  * - Logs all requests (method, path, headers, range response).
  *
  * Usage:
- *   node scripts/smoke-http-server.mjs --file ./assets/test.mp3 --port 8787 --host 192.168.1.108
+ *   node scripts/smoke-http-server.mjs --file ./assets/test.mp3 --port 8787 --host 192.0.2.108
  */
 import fs from 'node:fs';
 import path from 'node:path';

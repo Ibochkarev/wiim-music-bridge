@@ -12,9 +12,9 @@
 Точка входа: `src/main.mjs` (Node.js, без внешних npm-зависимостей; модули в `src/`).
 
 Реализовано:
-- SSDP UDP socket (1900), multicast membership на LAN IP `192.168.1.108`
+- SSDP UDP socket (1900), multicast membership на LAN IP `192.0.2.108`
 - SSDP `NOTIFY alive` (периодически) + ответы на `M-SEARCH`
-- HTTP server (`192.168.1.108:8899`)
+- HTTP server (`192.0.2.108:8899`)
 - UPnP device description (`/device.xml`, `MediaServer:1`, `DMS-1.50`)
 - ContentDirectory SCPD + control (`Browse`, `Search` stub, caps, system update id)
 - ConnectionManager SCPD + control (GetProtocolInfo / GetCurrentConnectionIDs / GetCurrentConnectionInfo)
@@ -45,13 +45,13 @@
 
 Источник лога: `/tmp/wmb-dlna.log`
 
-- WiiM Home (iPhone, `192.168.1.188`, UA `WiiMHome/26111913 ... Darwin/27.3.0`) запросил `/device.xml` и `/contentdirectory.xml`.
+- WiiM Home (iPhone, `192.0.2.188`, UA `WiiMHome/26111913 ... Darwin/27.3.0`) запросил `/device.xml` и `/contentdirectory.xml`.
 - WiiM Home вызвал `ContentDirectory:Browse`:
   - `ObjectID="0" BrowseDirectChildren StartingIndex=0 RequestedCount=0 Filter="*"`
   - `ObjectID="0" BrowseDirectChildren StartingIndex=0 RequestedCount=500 Filter="*"` (дважды)
   - `ObjectID="music:1" BrowseDirectChildren StartingIndex=0 RequestedCount=500`
   - `ObjectID="album:1" BrowseDirectChildren StartingIndex=0 RequestedCount=500`
-- WiiM Pro (`192.168.1.183`, UA `Lavf/58.76.100`) запросил media:
+- WiiM Pro (`192.0.2.183`, UA `Lavf/58.76.100`) запросил media:
   - `GET /media/1/test-tone-440hz.mp3` с `Range bytes=0-289688/289689` (206)
   - повторный `GET` с тем же Range (206)
 - `Search` запросов не наблюдалось.
@@ -67,10 +67,10 @@
 
 ## Renderer-reported (WiiM Pro, UPnP AVTransport)
 
-Запрошено напрямую у WiiM Pro (`http://192.168.1.183:49152/upnp/control/rendertransport1`):
+Запрошено напрямую у WiiM Pro (`http://192.0.2.183:49152/upnp/control/rendertransport1`):
 
 - `GetTransportInfo` → `CurrentTransportState=PAUSED_PLAYBACK`, `CurrentTransportStatus=OK`.
-- `GetPositionInfo` → `TrackURI=http://192.168.1.108:8899/yandex/stream/23311184.mp3`, `TrackDuration=00:04:16`, `RelTime=00:00:00`.
+- `GetPositionInfo` → `TrackURI=http://192.0.2.108:8899/yandex/stream/23311184.mp3`, `TrackDuration=00:04:16`, `RelTime=00:00:00`.
 - `GetMediaInfo` → `CurrentURIMetaData` содержит `ytrack:23311184`, `dc:title=Invisible Sun`, `upnp:artist=The Prodigy`.
 - `song:actualQuality` в метаданных **пустой** — WiiM не сообщает фактический кодек/качество через UPnP.
 - HTTP API WiiM на порту 80 (`httpapi.asp`) в ходе проверки отвечал `connection refused` (порт закрыт), UPnP на 49152 работает.

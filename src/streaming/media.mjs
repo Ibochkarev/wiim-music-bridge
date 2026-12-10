@@ -1,5 +1,6 @@
 import fs from 'node:fs';
 import { log } from '../utils/log.mjs';
+import { parseByteRange } from './range.mjs';
 
 // Serves local test media with GET/HEAD/Range support.
 export function serveMedia(req, res, urlPath, { localCatalog, serverName }) {
@@ -22,25 +23,17 @@ export function serveMedia(req, res, urlPath, { localCatalog, serverName }) {
     return res.end();
   }
 
-  if (range) {
-    const m = /^bytes=(\d*)-(\d*)$/.exec(range);
-    if (!m) {
+  const parsed = parseByteRange(range, size);
+  if (parsed) {
+    if (parsed.malformed) {
       res.writeHead(400, { 'Content-Type': 'text/plain; charset=utf-8' });
       return res.end('bad range');
     }
-    let start = m[1] === '' ? NaN : Number(m[1]);
-    let end = m[2] === '' ? NaN : Number(m[2]);
-    if (Number.isNaN(start)) {
-      const suffix = end;
-      start = Math.max(0, size - suffix);
-      end = size - 1;
-    } else if (Number.isNaN(end) || end >= size) {
-      end = size - 1;
-    }
-    if (start < 0 || end < start || start >= size) {
+    if (parsed.unsatisfiable) {
       res.writeHead(416, { 'Content-Range': `bytes */${size}` });
       return res.end();
     }
+    const { start, end } = parsed;
     res.setHeader('Content-Range', `bytes ${start}-${end}/${size}`);
     res.setHeader('Content-Length', end - start + 1);
     res.writeHead(206);

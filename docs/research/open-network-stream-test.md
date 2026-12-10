@@ -11,14 +11,14 @@
 2. Запустить smoke HTTP сервер:
 
 ```bash
-node scripts/smoke-http-server.mjs --file ./assets/test.mp3 --port 8787 --host 192.168.1.108
+node scripts/smoke-http-server.mjs --file ./assets/test.mp3 --port 8787 --host 192.0.2.108
 ```
 
 3. Проверить локально:
 
 ```bash
-curl -I http://192.168.1.108:8787/test.mp3
-curl -H 'Range: bytes=0-1023' -I http://192.168.1.108:8787/test.mp3
+curl -I http://192.0.2.108:8787/test.mp3
+curl -H 'Range: bytes=0-1023' -I http://192.0.2.108:8787/test.mp3
 ```
 
 Ожидаемо: `200` на HEAD/GET, `Accept-Ranges: bytes`, `206` на Range.
@@ -28,7 +28,7 @@ curl -H 'Range: bytes=0-1023' -I http://192.168.1.108:8787/test.mp3
 1. iPhone и WiiM Pro должны быть в той же LAN.
 2. Открыть WiiM Home.
 3. Перейти в раздел воспроизведения URL / Open Network Stream (название пункта может отличаться в версии приложения).
-4. Добавить URL: `http://192.168.1.108:8787/test.mp3`
+4. Добавить URL: `http://192.0.2.108:8787/test.mp3`
 5. Нажать Test/Play (если есть) и затем воспроизвести на WiiM Pro.
 6. Проверить pause/resume/seek (если UI даёт).
 7. Остановить сервер на Mac и посмотреть поведение в приложении.

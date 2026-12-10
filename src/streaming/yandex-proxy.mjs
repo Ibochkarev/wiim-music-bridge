@@ -1,8 +1,34 @@
 import { log, warn } from '../utils/log.mjs';
+import { isAllowedUpstreamUrl } from './upstream.mjs';
+
+const UPSTREAM_HEADER_TIMEOUT_MS = 20_000;
+const UPSTREAM_READ_TIMEOUT_MS = 30_000;
+const MAX_URL_REFRESHES = 1;
+
+function readWithTimeout(reader, ms, controller) {
+  return new Promise((resolve, reject) => {
+    const timer = setTimeout(() => {
+      try {
+        controller.abort();
+      } catch {}
+      reject(new Error('upstream read timeout'));
+    }, ms);
+    reader.read().then(
+      (v) => {
+        clearTimeout(timer);
+        resolve(v);
+      },
+      (e) => {
+        clearTimeout(timer);
+        reject(e);
+      }
+    );
+  });
+}
 
 // Proxies the resolved Yandex Music stream to the renderer without transcoding.
 // Range/HEAD are forwarded upstream; the upstream connection is aborted when
-// the renderer disconnects (skip/stop).
+// the renderer disconnects (skip/stop). Expired signed URLs are refreshed once.
 export async function serveYandexStream(req, res, urlPath, { client, serverName }) {
   const m = /^\/yandex\/stream\/([^/?#]+?)(?:\.(?:mp3|flac|m4a|aac))?$/i.exec(urlPath);
   if (!m) {
@@ -12,38 +38,75 @@ export async function serveYandexStream(req, res, urlPath, { client, serverName 
   const trackId = decodeURIComponent(m[1]);
   log(`[YAX] ${req.method} track=${trackId} range=${JSON.stringify(req.headers.range || '')} ua=${JSON.stringify(req.headers['user-agent'] || '')}`);
 
-  const { promise: resolvePromise, release } = client.resolve(trackId);
-  res.on('close', release);
+  const controller = new AbortController();
+  let aborted = false;
+  res.on('close', () => {
+    aborted = true;
+    try {
+      controller.abort();
+    } catch {}
+  });
 
   try {
-    const info = await resolvePromise;
+    let { promise: resolvePromise, release } = client.resolve(trackId);
+    res.on('close', release);
+    let info = await resolvePromise;
     release();
-    const directUrl = info.direct_url;
-    if (!directUrl) {
+    if (aborted) return;
+    if (!info.direct_url) {
       res.writeHead(502, { 'Content-Type': 'text/plain; charset=utf-8' });
       return res.end('no direct url');
     }
-    const u = new URL(directUrl);
-    log(`[YAX] resolved track=${trackId} codec=${info.codec || '?'} bitrate=${info.bitrate_in_kbps || '?'} host=${u.host}`);
 
-    const headers = {};
-    if (req.headers.range) headers['Range'] = req.headers.range;
-    if (req.headers['user-agent']) headers['User-Agent'] = req.headers['user-agent'];
+    const requestHeaders = {};
+    if (req.headers.range) requestHeaders['Range'] = req.headers.range;
+    if (req.headers['user-agent']) requestHeaders['User-Agent'] = req.headers['user-agent'];
 
-    // Timeout so a dead upstream cannot hold the request forever.
-    const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), 20000);
     let upstream;
-    try {
-      upstream = await fetch(directUrl, {
-        method: req.method === 'HEAD' ? 'HEAD' : 'GET',
-        headers,
-        redirect: 'follow',
-        signal: controller.signal,
-      });
-    } finally {
-      clearTimeout(timeout);
+    for (let attempt = 0; ; attempt++) {
+      const headerTimer = setTimeout(() => {
+        try {
+          controller.abort();
+        } catch {}
+      }, UPSTREAM_HEADER_TIMEOUT_MS);
+      try {
+        upstream = await fetch(info.direct_url, {
+          method: req.method === 'HEAD' ? 'HEAD' : 'GET',
+          headers: requestHeaders,
+          redirect: 'follow',
+          signal: controller.signal,
+        });
+      } finally {
+        clearTimeout(headerTimer);
+      }
+
+      if (!isAllowedUpstreamUrl(upstream.url)) {
+        warn(`[YAX] blocked upstream host ${upstream.url}`);
+        try {
+          await upstream.body?.cancel();
+        } catch {}
+        res.writeHead(502, { 'Content-Type': 'text/plain; charset=utf-8' });
+        return res.end('upstream not allowed');
+      }
+
+      if ((upstream.status === 401 || upstream.status === 403) && attempt < MAX_URL_REFRESHES) {
+        log(`[YAX] upstream ${upstream.status} for track=${trackId}, refreshing signed URL`);
+        try {
+          await upstream.body?.cancel();
+        } catch {}
+        client.invalidate(trackId);
+        ({ promise: resolvePromise, release } = client.resolve(trackId));
+        res.on('close', release);
+        info = await resolvePromise;
+        release();
+        if (aborted) return;
+        continue;
+      }
+      break;
     }
+
+    const u = new URL(upstream.url);
+    log(`[YAX] resolved track=${trackId} codec=${info.codec || '?'} bitrate=${info.bitrate_in_kbps || '?'} host=${u.host} status=${upstream.status}`);
 
     const hop = ['content-type', 'content-length', 'content-range', 'accept-ranges', 'last-modified', 'etag'];
     for (const h of hop) {
@@ -74,16 +137,9 @@ export async function serveYandexStream(req, res, urlPath, { client, serverName 
     if (req.method === 'HEAD' || !upstream.body) return res.end();
 
     const reader = upstream.body.getReader();
-    let aborted = false;
-    res.on('close', () => {
-      aborted = true;
-      try {
-        reader.cancel();
-      } catch {}
-    });
     try {
       while (!aborted) {
-        const { done, value } = await reader.read();
+        const { done, value } = await readWithTimeout(reader, UPSTREAM_READ_TIMEOUT_MS, controller);
         if (done) break;
         if (!res.write(Buffer.from(value))) {
           // Wait for drain, but do not hang if the connection closes first.
@@ -97,6 +153,7 @@ export async function serveYandexStream(req, res, urlPath, { client, serverName 
       if (!aborted) res.end();
     }
   } catch (e) {
+    if (aborted) return;
     warn('Yandex stream error', e.message);
     if (!res.headersSent) {
       res.writeHead(502, { 'Content-Type': 'text/plain; charset=utf-8' });

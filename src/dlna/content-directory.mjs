@@ -1,5 +1,6 @@
 import { didlEnvelope, didlItem, didlContainer, didlMusicAlbum, xmlEscape } from './didl.mjs';
 import { soapEnvelope } from './soap.mjs';
+import { extractSearchTerm, paginate } from './search-criteria.mjs';
 import { log, warn } from '../utils/log.mjs';
 
 // ContentDirectory service: Browse/Search over the local test catalog and
@@ -84,15 +85,15 @@ export function createContentDirectory({ localCatalog, yandexCatalog, friendlyNa
     log(
       `[SOAP] Search ContainerID=${JSON.stringify(containerId)} Criteria=${JSON.stringify(criteria)} StartingIndex=${argsMap.StartingIndex || 0} RequestedCount=${argsMap.RequestedCount || 0}`
     );
-    const m = /"(.*?)"/.exec(criteria);
-    const query = m ? m[1] : '';
+    const query = extractSearchTerm(criteria);
     if (query && yandexCatalog && yandexCatalog.enabled) {
       try {
         const data = await yandexCatalog.searchTracks(query, containerId || 'yandex:search');
-        const didl = didlEnvelope(data.items.join(''));
+        const page = paginate(data.items, argsMap.StartingIndex, argsMap.RequestedCount);
+        const didl = didlEnvelope(page.items.join(''));
         const body =
           `<u:SearchResponse xmlns:u="urn:schemas-upnp-org:service:ContentDirectory:1">` +
-          `<Result>${xmlEscape(didl)}</Result><NumberReturned>${data.items.length}</NumberReturned><TotalMatches>${data.total}</TotalMatches><UpdateID>1</UpdateID>` +
+          `<Result>${xmlEscape(didl)}</Result><NumberReturned>${page.items.length}</NumberReturned><TotalMatches>${page.totalMatches}</TotalMatches><UpdateID>1</UpdateID>` +
           `</u:SearchResponse>`;
         return soapEnvelope(body);
       } catch (e) {

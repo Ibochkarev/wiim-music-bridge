@@ -22,8 +22,8 @@
 
 ### 2.2. Сеть
 
-- Mac LAN IP: `192.168.1.108` (`en0`, `192.168.1.0/24`).
-- Маршрут в `192.168.1.0/24` прямой через `en0`.
+- Mac LAN IP: `192.0.2.108` (`en0`, `192.0.2.0/24`).
+- Маршрут в `192.0.2.0/24` прямой через `en0`.
 - Default route уходит в `utun4` (`198.18.0.1`) — признак активного VPN/туннеля. Это риск для SSDP multicast/interface selection.
 - Состояние macOS Application Firewall не подтверждено (команда требует sudo-пароль).
 
@@ -33,16 +33,16 @@ SSDP M-SEARCH на `239.255.255.250:1900` с Mac получил ответы:
 
 | IP | Устройство | Признаки |
 |---|---|---|
-| 192.168.1.1 | TP-Link router | `MiniUPnPd/1.8`, `upnp:rootdevice` |
-| 192.168.1.233 | Synology DSM | `Synology/DSM/192.168.1.233`, `http://192.168.1.233:5000/ssdp/desc-DSM-eth0.xml` |
-| 192.168.1.183 | WiiM Pro (целевой) | `Linux`, `MediaRenderer:1`, `http://192.168.1.183:49152/description.xml` |
-| 192.168.1.248 | Hisense/SmartTV | `DMR-1.50`, renderer desc на 18400 |
+| 192.0.2.1 | TP-Link router | `MiniUPnPd/1.8`, `upnp:rootdevice` |
+| 192.0.2.233 | Synology DSM | `Synology/DSM/192.0.2.233`, `http://192.0.2.233:5000/ssdp/desc-DSM-eth0.xml` |
+| 192.0.2.183 | WiiM Pro (целевой) | `Linux`, `MediaRenderer:1`, `http://192.0.2.183:49152/description.xml` |
+| 192.0.2.248 | Hisense/SmartTV | `DMR-1.50`, renderer desc на 18400 |
 
 ### 2.4. WiiM Pro (целевое устройство)
 
 Подтверждено пользователем и по HTTP/UPnP описанию:
 
-- IP: `192.168.1.183` (онлайн).
+- IP: `192.0.2.183` (онлайн).
 - Friendly name: `Медиа комната`.
 - Manufacturer: `Linkplay Technology Inc.`
 - Model: `WiiM Pro Receiver`.
@@ -52,7 +52,7 @@ SSDP M-SEARCH на `239.255.255.250:1900` с Mac получил ответы:
   - `project=WiiM_Pro_with_gc4a`
   - `firmware=Linkplay.4.8.833748`
   - `Release=20261027`
-  - `ssid=WiiM Pro-4FDA`
+  - `ssid=<hidden>`
   - `group=0`, `wmrm_version=4.3` и др.
 - `getPlayerStatusEx` / `getMetaInfo` по текущему endpoint вернули пустой ответ (не подтверждено; нужен подбор команд по актуальному API).
 - Вывод: WiiM Pro — **DLNA renderer (DMR)**, подходящая цель воспроизведения. Гипотеза о совместимости с нашим **DMS** не доказана.
