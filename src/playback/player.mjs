@@ -128,14 +128,14 @@ export function createPlayer({ controller, queue, state, config }) {
   async function setVolume(volume) {
     const v = Math.max(0, Math.min(100, Math.round(Number(volume) || 0)));
     await controller.rc('SetVolume', { DesiredVolume: v });
-    await state.pollOnce();
+    await state.refreshVolume();
     return state.get();
   }
 
   /** @param {boolean} muted */
   async function setMute(muted) {
     await controller.rc('SetMute', { DesiredMute: muted ? 1 : 0 });
-    await state.pollOnce();
+    await state.refreshVolume();
     return state.get();
   }
 

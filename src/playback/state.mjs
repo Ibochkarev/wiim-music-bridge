@@ -130,6 +130,19 @@ export function createPlaybackState({ controller, queue, events, log, pollMs = 2
     }
   }
 
+  /** Reads volume/mute immediately after a command and publishes the result. */
+  async function refreshVolume() {
+    let volume = snapshot.volume;
+    let muted = snapshot.muted;
+    try {
+      volume = Number((await controller.rc('GetVolume')).CurrentVolume);
+    } catch {}
+    try {
+      muted = (await controller.rc('GetMute')).CurrentMute === '1';
+    } catch {}
+    update({ volume, muted });
+  }
+
   function schedule() {
     if (timer) clearTimeout(timer);
     // Faster polling while a browser is listening, slower when idle.
@@ -152,5 +165,5 @@ export function createPlaybackState({ controller, queue, events, log, pollMs = 2
     timer = null;
   }
 
-  return { start, stop, pollOnce, get: () => snapshot };
+  return { start, stop, pollOnce, refreshVolume, get: () => snapshot };
 }
