@@ -7,13 +7,21 @@
 ## Запуск (PoC)
 
 ```bash
+# 0. Один раз: зависимости
+python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
+cp .env.example .env   # и вписать YANDEX_MUSIC_TOKEN
+
 # 1. DLNA MediaServer + Yandex bridge
-node src/dlna-server.mjs --host 192.168.1.108 --port 8899 --name "WiiM Music Bridge" --media-dir ./assets
+npm start                                   # или:
+node src/main.mjs --port 8899 --name "WiiM Music Bridge" --media-dir ./assets
 
 # 2. Диагностика (браузер):
-#    http://192.168.1.108:8899/admin/yandex/resolve?id=158480148
-#    http://192.168.1.108:8899/admin/yandex/search?q=Miyagi
+#    http://<LAN-IP>:8899/admin/yandex/resolve?id=158480148
+#    http://<LAN-IP>:8899/admin/yandex/search?q=Miyagi
 ```
+
+LAN-адрес для DLNA определяется автоматически; при необходимости задайте `--advertise-ip`
+(или `WMB_ADVERTISE_IP`) вручную, например если включён VPN.
 
 Токен Яндекс Музыки хранится в `.env` (`YANDEX_MUSIC_TOKEN=...`), в чат/логи не выводится.
 

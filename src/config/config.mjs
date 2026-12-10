@@ -1,0 +1,103 @@
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { randomUUID } from 'node:crypto';
+import { fileURLToPath } from 'node:url';
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+
+export const PROJECT_ROOT = path.resolve(__dirname, '..', '..');
+
+export function readAppVersion() {
+  try {
+    const pkg = JSON.parse(fs.readFileSync(path.join(PROJECT_ROOT, 'package.json'), 'utf8'));
+    return pkg.version || '0.0.0';
+  } catch {
+    return '0.0.0';
+  }
+}
+
+// Load KEY=VALUE pairs from .env without overriding the real environment.
+export function loadDotEnv(envPath = path.join(PROJECT_ROOT, '.env')) {
+  if (!fs.existsSync(envPath)) return;
+  const lines = fs.readFileSync(envPath, 'utf8').split(/\r?\n/);
+  for (const line of lines) {
+    if (!line || line.trim().startsWith('#')) continue;
+    const idx = line.indexOf('=');
+    if (idx === -1) continue;
+    const key = line.slice(0, idx).trim();
+    let val = line.slice(idx + 1).trim();
+    if ((val.startsWith('"') && val.endsWith('"')) || (val.startsWith("'") && val.endsWith("'"))) {
+      val = val.slice(1, -1);
+    }
+    if (!(key in process.env)) process.env[key] = val;
+  }
+}
+
+function isVirtualInterface(name) {
+  return /^(utun|tun|tap|ipsec|ppp|awdl|llw|bridge|gif|stf)/i.test(name);
+}
+
+// Pick a LAN IPv4 address, ignoring VPN/tunnel interfaces when possible.
+export function detectLanIp() {
+  const candidates = [];
+  for (const [name, addrs] of Object.entries(os.networkInterfaces())) {
+    for (const a of addrs || []) {
+      if (a.family !== 'IPv4' || a.internal) continue;
+      candidates.push({ name, address: a.address });
+    }
+  }
+  const usable = candidates.filter((c) => !isVirtualInterface(c.name) && !c.address.startsWith('169.254.'));
+  const privateIp = usable.find((c) => /^192\.168\.|^10\.|^172\.(1[6-9]|2\d|3[01])\./.test(c.address));
+  return (privateIp || usable[0] || candidates[0] || { address: '127.0.0.1' }).address;
+}
+
+function defaultPythonBin() {
+  const venvPython = path.join(PROJECT_ROOT, '.venv', 'bin', 'python');
+  if (fs.existsSync(venvPython)) return venvPython;
+  return 'python3';
+}
+
+export function loadConfig(argv = process.argv.slice(2)) {
+  loadDotEnv();
+  const getArg = (name, fallback) => {
+    const i = argv.indexOf(name);
+    return i >= 0 && argv[i + 1] ? argv[i + 1] : fallback;
+  };
+
+  const bindHost = getArg('--host', process.env.WMB_HOST || '0.0.0.0');
+  const advertiseIp = getArg('--advertise-ip', process.env.WMB_ADVERTISE_IP || '');
+  const host = advertiseIp || (bindHost === '0.0.0.0' ? detectLanIp() : bindHost);
+  const port = Number(getArg('--port', process.env.WMB_PORT || '8899'));
+  const version = readAppVersion();
+
+  return {
+    version,
+    argv,
+    getArg,
+    projectRoot: PROJECT_ROOT,
+    bindHost,
+    host,
+    port,
+    baseUrl: `http://${host}:${port}`,
+    friendlyName: getArg('--name', process.env.WMB_NAME || 'WiiM Music Bridge'),
+    mediaDir: path.resolve(getArg('--media-dir', process.env.WMB_MEDIA_DIR || './assets')),
+    cacheDir: path.resolve(getArg('--cache-dir', process.env.WMB_CACHE_DIR || './.cache')),
+    serverName: `WiiM-Music-Bridge/${version} UPnP/1.0 DLNADOC/1.50`,
+    yandexEnabled: Boolean(process.env.YANDEX_MUSIC_TOKEN),
+    defaultSearchQuery: process.env.YANDEX_DEFAULT_QUERY ?? 'Miyagi',
+    pythonBin: getArg('--python', process.env.YANDEX_PYTHON || defaultPythonBin()),
+    adapterPath: path.join(PROJECT_ROOT, 'scripts', 'yandex_adapter.py'),
+    logLevel: process.env.WMB_LOG_LEVEL || 'info',
+  };
+}
+
+export function ensureDeviceUuid(cacheDir) {
+  fs.mkdirSync(cacheDir, { recursive: true });
+  const uuidFile = path.join(cacheDir, 'device-uuid.txt');
+  if (fs.existsSync(uuidFile)) return fs.readFileSync(uuidFile, 'utf8').trim();
+  const uuid = randomUUID();
+  fs.writeFileSync(uuidFile, uuid);
+  return uuid;
+}
