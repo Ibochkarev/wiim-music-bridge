@@ -1,0 +1,174 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import { soapCall, parseDeviceDescription, resolveServiceUrl } from './upnp.mjs';
+import { discoverRenderers } from './discovery.mjs';
+
+const AVT = 'urn:schemas-upnp-org:service:AVTransport:1';
+const RC = 'urn:schemas-upnp-org:service:RenderingControl:1';
+
+/**
+ * WiiM Controller: discovers renderers, remembers the selected device and
+ * forwards UPnP AVTransport / RenderingControl commands to it.
+ *
+ * @param {{ config: any, log: Function, warn: Function }} deps
+ */
+export function createWiimController({ config, log, warn }) {
+  /** @type {Map<string, any>} */
+  const devices = new Map();
+  const selectedFile = path.join(config.cacheDir, 'wiim-selected.json');
+  /** @type {string|null} */
+  let selectedId = null;
+
+  function loadSelection() {
+    try {
+      const data = JSON.parse(fs.readFileSync(selectedFile, 'utf8'));
+      if (data && data.id) selectedId = String(data.id);
+    } catch {}
+  }
+  function saveSelection() {
+    try {
+      fs.mkdirSync(path.dirname(selectedFile), { recursive: true });
+      fs.writeFileSync(selectedFile, JSON.stringify({ id: selectedId }));
+    } catch (e) {
+      warn('Could not persist WiiM selection:', e.message);
+    }
+  }
+
+  /**
+   * Registers a renderer from its description URL (or a bare IP).
+   * @param {string} ipOrLocation
+   * @returns {Promise<any>}
+   */
+  async function addDevice(ipOrLocation) {
+    const candidates = String(ipOrLocation).startsWith('http')
+      ? [String(ipOrLocation)]
+      : [`http://${ipOrLocation}:49152/description.xml`, `http://${ipOrLocation}:1400/description.xml`, `http://${ipOrLocation}/description.xml`];
+    let lastErr;
+    for (const location of candidates) {
+      try {
+        const res = await fetch(location, { signal: AbortSignal.timeout(4000) });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const xml = await res.text();
+        if (!/<deviceType>urn:schemas-upnp-org:device:MediaRenderer:1<\/deviceType>/.test(xml)) {
+          throw new Error('not a MediaRenderer');
+        }
+        const dev = parseDeviceDescription(xml, location);
+        dev.id = dev.udn || `wiim-${dev.ip}`;
+        dev.avEndpoint = dev.services.AVTransport ? resolveServiceUrl(location, dev.services.AVTransport.controlURL) : null;
+        dev.rcEndpoint = dev.services.RenderingControl ? resolveServiceUrl(location, dev.services.RenderingControl.controlURL) : null;
+        dev.online = true;
+        dev.lastSeenAt = new Date().toISOString();
+        devices.set(dev.id, dev);
+        if (!selectedId) {
+          selectedId = dev.id;
+          saveSelection();
+        }
+        log(`[WiiM] registered ${dev.friendlyName} (${dev.modelName}) at ${dev.ip}`);
+        return dev;
+      } catch (e) {
+        lastErr = e;
+      }
+    }
+    throw new Error(`Could not read device description for ${ipOrLocation}: ${lastErr ? lastErr.message : 'unknown error'}`);
+  }
+
+  /**
+   * Runs SSDP discovery and registers every MediaRenderer it can read.
+   * @returns {Promise<any[]>}
+   */
+  async function discover() {
+    const responses = await discoverRenderers({ host: config.host });
+    const added = [];
+    for (const r of responses) {
+      try {
+        added.push(await addDevice(r.location));
+      } catch {
+        // ignore non-MediaRenderer / unreachable responses
+      }
+    }
+    return added;
+  }
+
+  /** @returns {any[]} */
+  function list() {
+    return [...devices.values()].map((d) => ({
+      id: d.id,
+      ip: d.ip,
+      name: d.friendlyName,
+      model: d.modelName,
+      online: d.online,
+      selected: d.id === selectedId,
+      lastSeenAt: d.lastSeenAt,
+    }));
+  }
+
+  /** @returns {any|null} */
+  function selected() {
+    return selectedId ? devices.get(selectedId) || null : null;
+  }
+
+  /** @param {string} id */
+  function select(id) {
+    if (!devices.has(id)) throw new Error('Unknown device');
+    selectedId = id;
+    saveSelection();
+  }
+
+  /**
+   * Calls an AVTransport action on the selected device.
+   * @param {string} action
+   * @param {Record<string, any>} [args]
+   * @returns {Promise<Record<string, string>>}
+   */
+  async function av(action, args = {}) {
+    const dev = selected();
+    if (!dev) throw new Error('No WiiM device selected');
+    if (!dev.avEndpoint) throw new Error('Device has no AVTransport service');
+    try {
+      return await soapCall({ endpoint: dev.avEndpoint, serviceType: AVT, action, args: { InstanceID: 0, ...args } });
+    } catch (e) {
+      dev.online = false;
+      throw e;
+    }
+  }
+
+  /**
+   * Calls a RenderingControl action on the selected device.
+   * @param {string} action
+   * @param {Record<string, any>} [args]
+   * @returns {Promise<Record<string, string>>}
+   */
+  async function rc(action, args = {}) {
+    const dev = selected();
+    if (!dev) throw new Error('No WiiM device selected');
+    if (!dev.rcEndpoint) throw new Error('Device has no RenderingControl service');
+    return soapCall({ endpoint: dev.rcEndpoint, serviceType: RC, action, args: { InstanceID: 0, Channel: 'Master', ...args } });
+  }
+
+  /**
+   * Starts the controller: restores the saved device or the configured IP.
+   * @returns {Promise<void>}
+   */
+  async function start() {
+    loadSelection();
+    const configured = config.wiimDevice;
+    if (configured) {
+      try {
+        await addDevice(configured);
+      } catch (e) {
+        warn(`[WiiM] configured device ${configured} unavailable: ${e.message}`);
+      }
+    } else {
+      const prev = selected();
+      if (prev) {
+        try {
+          await addDevice(prev.location);
+        } catch (e) {
+          warn(`[WiiM] saved device unavailable: ${e.message}`);
+        }
+      }
+    }
+  }
+
+  return { start, discover, addDevice, list, selected, select, av, rc };
+}

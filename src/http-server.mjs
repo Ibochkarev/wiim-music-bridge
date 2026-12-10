@@ -15,10 +15,10 @@ import { log, warn } from './utils/log.mjs';
 
 /**
  * Builds the HTTP server with DLNA, streaming and admin routes.
- * @param {{ config: any, udn: string, localCatalog: any, yandexClient: any, yandexCatalog: any, admin: any }} deps
+ * @param {{ config: any, udn: string, localCatalog: any, yandexClient: any, yandexCatalog: any, admin: any, api: any, staticHandler?: any }} deps
  * @returns {import('node:http').Server}
  */
-export function createHttpServer({ config, udn, localCatalog, yandexClient, yandexCatalog, admin }) {
+export function createHttpServer({ config, udn, localCatalog, yandexClient, yandexCatalog, admin, api, staticHandler }) {
   const contentDirectory = createContentDirectory({
     yandexCatalog,
     friendlyName: config.friendlyName,
@@ -86,6 +86,45 @@ export function createHttpServer({ config, udn, localCatalog, yandexClient, yand
     const user = decoded.slice(0, idx);
     const pass = decoded.slice(idx + 1);
     return safeEqual(user, config.adminUser) && safeEqual(pass, config.adminPassword);
+  }
+
+  /**
+   * Endpoints that must stay reachable without admin credentials: DLNA,
+   * streaming and the health probe.
+   * @param {string} pathname
+   * @returns {boolean}
+   */
+  function isPublicPath(pathname) {
+    return (
+      pathname === '/healthz' ||
+      pathname === '/device.xml' ||
+      pathname === '/contentdirectory.xml' ||
+      pathname === '/connectionmanager.xml' ||
+      pathname === '/contentdirectory/control' ||
+      pathname === '/connectionmanager/control' ||
+      pathname === '/contentdirectory/event' ||
+      pathname === '/connectionmanager/event' ||
+      pathname.startsWith('/media/') ||
+      pathname.startsWith('/yandex/stream/')
+    );
+  }
+
+  /**
+   * Rejects cross-site state-changing requests (CSRF).
+   * @param {import('node:http').IncomingMessage} req
+   * @returns {boolean}
+   */
+  function isSameOriginRequest(req) {
+    const origin = headerValue(req.headers.origin);
+    if (origin) {
+      try {
+        return new URL(origin).host === headerValue(req.headers.host);
+      } catch {
+        return false;
+      }
+    }
+    const site = headerValue(req.headers['sec-fetch-site']);
+    return !site || site === 'same-origin' || site === 'none';
   }
 
   /**
@@ -168,13 +207,28 @@ export function createHttpServer({ config, udn, localCatalog, yandexClient, yand
       if ((req.method === 'GET' || req.method === 'HEAD') && url.pathname.startsWith('/yandex/stream/')) {
         return await serveYandexStream(req, res, url.pathname, { client: yandexClient, serverName: config.serverName });
       }
-      if (url.pathname === '/admin' || url.pathname.startsWith('/admin/')) {
+      if (req.method === 'GET' && url.pathname === '/healthz') {
+        res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' });
+        return res.end(JSON.stringify({ ok: true, version: config.version }));
+      }
+
+      if (!isPublicPath(url.pathname)) {
         if (!isAuthorized(req)) {
           res.writeHead(401, { 'WWW-Authenticate': 'Basic realm="WiiM Music Bridge"' });
           return res.end('unauthorized');
         }
+        if (['POST', 'PUT', 'DELETE'].includes(req.method || '') && !isSameOriginRequest(req)) {
+          return sendText(res, 403, 'cross-origin request rejected');
+        }
+      }
+
+      if (url.pathname === '/admin' || url.pathname.startsWith('/admin/')) {
         if (await admin.handle(req, res, url)) return;
       }
+      if (url.pathname.startsWith('/api/')) {
+        if (await api.handle(req, res, url)) return;
+      }
+      if (staticHandler && staticHandler.handle(req, res, url)) return;
       sendText(res, 404, 'not found');
     } catch (e) {
       warn('HTTP error', e.message);

@@ -150,12 +150,24 @@ def playlist_card(p, owner=None):
 
 def cmd_search(args):
     client = get_client()
-    res = client.search(args.query, type_='track', page=0)
-    tracks = []
-    if res and res.tracks and res.tracks.results:
-        for t in res.tracks.results[:args.limit]:
-            tracks.append(track_to_dict(t))
-    print(json.dumps({'tracks': tracks}, ensure_ascii=False))
+    kind = getattr(args, 'type', None) or 'track'
+    res = client.search(args.query, type_=kind, page=0)
+    limit = max(1, args.limit or 20)
+    if kind == 'album':
+        items = [album_card(a) for a in ((getattr(res, 'albums', None).results if res and getattr(res, 'albums', None) else []) or [])[:limit]]
+        key = 'albums'
+    elif kind == 'artist':
+        items = [artist_card(a) for a in ((getattr(res, 'artists', None).results if res and getattr(res, 'artists', None) else []) or [])[:limit]]
+        key = 'artists'
+    elif kind == 'playlist':
+        items = [playlist_card(pl) for pl in ((getattr(res, 'playlists', None).results if res and getattr(res, 'playlists', None) else []) or [])[:limit]]
+        key = 'playlists'
+    else:
+        items = [track_to_dict(t) for t in ((res.tracks.results if res and res.tracks else []) or [])[:limit]]
+        key = 'tracks'
+    result = getattr(res, key, None) if res else None
+    total = getattr(result, 'total', None) if result is not None else None
+    print(json.dumps({key: items, 'total': total if total is not None else len(items)}, ensure_ascii=False))
 
 def cmd_liked(args):
     client = get_client()
@@ -408,7 +420,7 @@ def cmd_personal(args):
 def main():
     p = argparse.ArgumentParser()
     sub = p.add_subparsers(dest='cmd', required=True)
-    s = sub.add_parser('search'); s.add_argument('query'); s.add_argument('--limit', type=int, default=20); s.set_defaults(func=cmd_search)
+    s = sub.add_parser('search'); s.add_argument('query'); s.add_argument('--limit', type=int, default=20); s.add_argument('--type', default='track'); s.set_defaults(func=cmd_search)
     l = sub.add_parser('liked'); l.add_argument('--limit', type=int, default=30); l.add_argument('--offset', type=int, default=0); l.set_defaults(func=cmd_liked)
     r = sub.add_parser('resolve'); r.add_argument('track'); r.set_defaults(func=cmd_resolve)
     la = sub.add_parser('liked-albums'); la.add_argument('--limit', type=int, default=50); la.add_argument('--offset', type=int, default=0); la.set_defaults(func=cmd_liked_albums)

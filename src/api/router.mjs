@@ -1,0 +1,330 @@
+import { log, warn } from '../utils/log.mjs';
+import { ErrorCode, MusicKind, ProviderId } from './enums.mjs';
+
+/**
+ * Web API for the SPA: music catalog, playback, devices and SSE events.
+ * All routes require auth (enforced by the HTTP server) except SSE is also
+ * handled there.
+ *
+ * @param {{ yandexClient: any, controller: any, queue: any, player: any, state: any, events: any, config: any }} deps
+ */
+export function createApi({ yandexClient, controller, queue, player, state, events, config }) {
+  /**
+   * @param {import('node:http').ServerResponse} res
+   * @param {number} status
+   * @param {any} data
+   */
+  function json(res, status, data) {
+    res.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8' });
+    res.end(JSON.stringify(data));
+  }
+
+  /** @param {import('node:http').ServerResponse} res @param {any} data */
+  function ok(res, data) {
+    json(res, 200, { ok: true, ...data });
+  }
+
+  /**
+   * @param {import('node:http').ServerResponse} res
+   * @param {number} status
+   * @param {string} code
+   * @param {string} message
+   */
+  function fail(res, status, code, message) {
+    json(res, status, { ok: false, error: { code, message } });
+  }
+
+  /**
+   * @param {import('node:http').IncomingMessage} req
+   * @returns {Promise<any>}
+   */
+  function readJson(req) {
+    return new Promise((resolve, reject) => {
+      let data = '';
+      req.setEncoding('utf8');
+      req.on('data', (c) => {
+        data += c;
+        if (data.length > 100_000) {
+          reject(new Error('body too large'));
+          req.destroy();
+        }
+      });
+      req.on('end', () => {
+        if (!data.trim()) return resolve({});
+        try {
+          resolve(JSON.parse(data));
+        } catch {
+          reject(new Error('invalid JSON'));
+        }
+      });
+      req.on('error', reject);
+    });
+  }
+
+  /** @param {any} t */
+  function trackItem(t) {
+    const id = String(t.track_id || t.id);
+    return {
+      id: `yandex:track:${id}`,
+      provider: ProviderId.YANDEX,
+      kind: MusicKind.TRACK,
+      trackId: id,
+      title: t.title || '',
+      artist: t.artist || '',
+      album: t.album || null,
+      cover: t.cover || null,
+      durationSec: t.duration_sec ?? null,
+    };
+  }
+
+  /** @param {any} a */
+  function albumItem(a) {
+    return {
+      id: `yandex:album:${a.id}`,
+      provider: ProviderId.YANDEX,
+      kind: MusicKind.ALBUM,
+      albumId: String(a.id),
+      title: a.title || '',
+      artist: a.artist || '',
+      cover: a.cover || null,
+      trackCount: a.track_count ?? null,
+    };
+  }
+
+  /** @param {any} a */
+  function artistItem(a) {
+    return {
+      id: `yandex:artist:${a.id}`,
+      provider: ProviderId.YANDEX,
+      kind: MusicKind.ARTIST,
+      artistId: String(a.id),
+      title: a.name || '',
+      cover: a.cover || null,
+    };
+  }
+
+  /** @param {any} p */
+  function playlistItem(p) {
+    return {
+      id: `yandex:playlist:${p.owner}:${p.kind}`,
+      provider: ProviderId.YANDEX,
+      kind: MusicKind.PLAYLIST,
+      owner: String(p.owner),
+      playlistKind: String(p.kind),
+      title: p.title || '',
+      cover: p.cover || null,
+      trackCount: p.track_count ?? null,
+    };
+  }
+
+  /**
+   * @param {number} offset
+   * @param {number} limit
+   * @param {URLSearchParams} params
+   */
+  function page(offset, limit, params) {
+    return {
+      offset,
+      limit,
+    };
+  }
+
+  /** @param {URL} url */
+  function pageArgs(url) {
+    const offset = Math.max(0, Number(url.searchParams.get('offset') || 0));
+    const limit = Math.min(100, Math.max(1, Number(url.searchParams.get('limit') || 25)));
+    return { offset, limit };
+  }
+
+  /**
+   * Maps a provider track page to the API list shape.
+   * @param {{ tracks?: any[], total?: number }} data
+   */
+  function trackPage(data) {
+    return { items: (data.tracks || []).map(trackItem), total: Number(data.total ?? (data.tracks || []).length) };
+  }
+
+  /**
+   * Handles one API request.
+   * @param {import('node:http').IncomingMessage} req
+   * @param {import('node:http').ServerResponse} res
+   * @param {URL} url
+   * @returns {Promise<boolean>} true when handled
+   */
+  async function handle(req, res, url) {
+    const pathname = url.pathname;
+    if (!pathname.startsWith('/api/')) return false;
+
+    try {
+      // ---- Events (SSE) ----
+      if (req.method === 'GET' && pathname === '/api/events') {
+        events.add(res);
+        return true;
+      }
+
+      // ---- Devices ----
+      if (req.method === 'GET' && pathname === '/api/devices') {
+        return ok(res, { devices: controller.list() }), true;
+      }
+      if (req.method === 'POST' && pathname === '/api/devices/discover') {
+        await controller.discover();
+        return ok(res, { devices: controller.list() }), true;
+      }
+      if (req.method === 'POST' && pathname === '/api/devices') {
+        const body = await readJson(req);
+        if (!body.ip) return fail(res, 400, ErrorCode.INVALID_IP, 'ip is required'), true;
+        const device = await controller.addDevice(String(body.ip));
+        return ok(res, { device }), true;
+      }
+      const deviceMatch = /^\/api\/devices\/([^/]+)(\/select)?$/.exec(pathname);
+      if (deviceMatch) {
+        const id = decodeURIComponent(deviceMatch[1]);
+        if (deviceMatch[2] && req.method === 'POST') {
+          controller.select(id);
+          return ok(res, { selected: id, devices: controller.list() }), true;
+        }
+        if (req.method === 'GET') {
+          const device = controller.list().find((d) => d.id === id);
+          if (!device) return fail(res, 404, ErrorCode.DEVICE_NOT_FOUND, 'Unknown device'), true;
+          return ok(res, { device }), true;
+        }
+      }
+
+      // ---- Playback ----
+      if (req.method === 'GET' && pathname === '/api/playback/state') {
+        return ok(res, { state: state.get() }), true;
+      }
+      if (req.method === 'GET' && pathname === '/api/playback/queue') {
+        return json(res, 200, queue.snapshot()), true;
+      }
+      if (req.method === 'POST' && pathname === '/api/playback/queue') {
+        const body = await readJson(req);
+        if (!body.trackId || !body.title) return fail(res, 400, ErrorCode.INVALID_ITEM, 'trackId and title are required'), true;
+        const item = queue.add(body);
+        return ok(res, { item }), true;
+      }
+      if (req.method === 'POST' && pathname === '/api/playback/queue/play') {
+        const body = await readJson(req);
+        const snapshot = await player.playNow(body);
+        return ok(res, { state: snapshot }), true;
+      }
+      if (req.method === 'POST' && pathname === '/api/playback/queue/clear') {
+        queue.clear();
+        return ok(res, {}), true;
+      }
+      if (req.method === 'POST' && pathname === '/api/playback/queue/move') {
+        const body = await readJson(req);
+        queue.move(String(body.id), Number(body.toIndex));
+        return ok(res, { queue: queue.snapshot() }), true;
+      }
+      const queueItemMatch = /^\/api\/playback\/queue\/([^/]+)$/.exec(pathname);
+      if (queueItemMatch && req.method === 'DELETE') {
+        queue.remove(decodeURIComponent(queueItemMatch[1]));
+        return ok(res, { queue: queue.snapshot() }), true;
+      }
+
+      const commands = {
+        '/api/playback/play': () => player.play(),
+        '/api/playback/pause': () => player.pause(),
+        '/api/playback/stop': () => player.stop(),
+        '/api/playback/next': () => player.next(),
+        '/api/playback/previous': () => player.previous(),
+        '/api/playback/seek': async (body) => player.seek(body.positionSec),
+        '/api/playback/volume': async (body) => player.setVolume(body.volume),
+        '/api/playback/mute': async (body) => player.setMute(body.muted),
+        '/api/playback/play-index': async (body) => player.playIndex(body.index),
+      };
+      if (commands[pathname]) {
+        if (req.method !== 'POST') return fail(res, 405, ErrorCode.METHOD_NOT_ALLOWED, 'POST required'), true;
+        const body = await readJson(req);
+        const snapshot = await commands[pathname](body);
+        return ok(res, { state: snapshot }), true;
+      }
+
+      // ---- Music ----
+      if (req.method === 'GET' && pathname === '/api/music/search') {
+        const q = (url.searchParams.get('q') || '').trim().slice(0, 200);
+        if (!q) return fail(res, 400, ErrorCode.MISSING_QUERY, 'q is required'), true;
+        const type = url.searchParams.get('type') || 'track';
+        const { offset, limit } = pageArgs(url);
+        const data = await yandexClient.search(q, Math.min(offset + limit, 100));
+        const key = { track: 'tracks', album: 'albums', artist: 'artists', playlist: 'playlists' }[type] || 'tracks';
+        const mapItem = { tracks: trackItem, albums: albumItem, artists: artistItem, playlists: playlistItem }[key];
+        const all = (data[key] || []).map(mapItem);
+        return ok(res, { items: all.slice(offset, offset + limit), total: Number(data.total ?? all.length), offset, limit }), true;
+      }
+
+      const listEndpoints = {
+        '/api/music/liked': () => yandexClient.liked,
+        '/api/music/albums': () => yandexClient.likedAlbums,
+        '/api/music/artists': () => yandexClient.likedArtists,
+        '/api/music/playlists': () => yandexClient.playlists,
+        '/api/music/history': () => yandexClient.history,
+      };
+      if (req.method === 'GET' && listEndpoints[pathname]) {
+        const { offset, limit } = pageArgs(url);
+        const data = await listEndpoints[pathname]()(offset, limit);
+        if (pathname === '/api/music/albums') {
+          return ok(res, { items: (data.albums || []).map(albumItem), total: Number(data.total ?? 0), offset, limit }), true;
+        }
+        if (pathname === '/api/music/artists') {
+          return ok(res, { items: (data.artists || []).map(artistItem), total: Number(data.total ?? 0), offset, limit }), true;
+        }
+        if (pathname === '/api/music/playlists') {
+          return ok(res, { items: (data.playlists || []).map(playlistItem), total: Number(data.total ?? 0), offset, limit }), true;
+        }
+        return ok(res, { ...trackPage(data), offset, limit }), true;
+      }
+
+      if (req.method === 'GET' && pathname === '/api/music/wave') {
+        const { limit } = pageArgs(url);
+        const data = await yandexClient.wave(Math.min(limit, 25));
+        return ok(res, { ...trackPage(data) }), true;
+      }
+
+      if (req.method === 'GET' && pathname === '/api/music/discovery') {
+        const [nr, chart, personal] = await Promise.all([
+          yandexClient.newReleases(0, 20),
+          yandexClient.chart(0, 20),
+          yandexClient.personal(20),
+        ]);
+        return ok(res, {
+          newReleases: (nr.albums || []).map(albumItem),
+          chart: (chart.tracks || []).map(trackItem),
+          personal: (personal.playlists || []).map(playlistItem),
+        }), true;
+      }
+
+      const albumMatch = /^\/api\/music\/album\/(\d+)$/.exec(pathname);
+      if (albumMatch && req.method === 'GET') {
+        const { offset, limit } = pageArgs(url);
+        const data = await yandexClient.album(albumMatch[1], offset, limit);
+        return ok(res, { title: data.title || '', cover: data.cover || null, ...trackPage(data), offset, limit }), true;
+      }
+      const artistMatch = /^\/api\/music\/artist\/(\d+)$/.exec(pathname);
+      if (artistMatch && req.method === 'GET') {
+        const { offset, limit } = pageArgs(url);
+        const data = await yandexClient.artist(artistMatch[1], offset, limit);
+        return ok(res, { ...trackPage(data), offset, limit }), true;
+      }
+      const playlistMatch = /^\/api\/music\/playlist\/(\d+)\/(\d+)$/.exec(pathname);
+      if (playlistMatch && req.method === 'GET') {
+        const { offset, limit } = pageArgs(url);
+        const data = await yandexClient.playlist(`${playlistMatch[1]}:${playlistMatch[2]}`, offset, limit);
+        return ok(res, { ...trackPage(data), offset, limit }), true;
+      }
+
+      return fail(res, 404, ErrorCode.NOT_FOUND, `Unknown API route: ${req.method} ${pathname}`), true;
+    } catch (e) {
+      const message = e instanceof Error ? e.message : String(e);
+      if (/No WiiM device selected/.test(message)) return fail(res, 409, ErrorCode.WIIM_NOT_SELECTED, message), true;
+      if (/End of queue|Start of queue|Invalid queue index/.test(message)) return fail(res, 409, ErrorCode.QUEUE_BOUNDARY, message), true;
+      if (/timeout/i.test(message)) return fail(res, 504, ErrorCode.TIMEOUT, message), true;
+      if (/UPnP/.test(message)) return fail(res, 502, ErrorCode.WIIM_ERROR, message), true;
+      warn('API error', message);
+      return fail(res, 502, ErrorCode.PROVIDER_ERROR, message), true;
+    }
+  }
+
+  return { handle };
+}

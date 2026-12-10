@@ -78,6 +78,7 @@ export async function serveYandexStream(req, res, urlPath, { client, serverName 
       return res.end('no direct url');
     }
 
+    /** @type {Record<string, string>} */
     const requestHeaders = {};
     if (req.headers.range) requestHeaders['Range'] = req.headers.range;
     if (req.headers['user-agent']) requestHeaders['User-Agent'] = req.headers['user-agent'];

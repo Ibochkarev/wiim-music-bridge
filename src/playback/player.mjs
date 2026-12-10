@@ -1,0 +1,143 @@
+import { xmlEscape } from '../dlna/didl.mjs';
+import { formatSec } from './state.mjs';
+
+/**
+ * Playback orchestration: builds the stream URI + DIDL metadata for the WiiM
+ * renderer, sends AVTransport commands and advances the server queue.
+ *
+ * @param {{ controller: any, queue: any, state: any, events: any, config: any }} deps
+ */
+export function createPlayer({ controller, queue, state, config }) {
+  /**
+   * @param {string} trackId
+   * @returns {string}
+   */
+  function streamUrl(trackId) {
+    return `${config.baseUrl}/yandex/stream/${encodeURIComponent(trackId)}`;
+  }
+
+  /**
+   * Minimal DIDL metadata for SetAVTransportURI.
+   * @param {any} item
+   * @returns {string}
+   */
+  function didlFor(item) {
+    const url = streamUrl(item.trackId);
+    return (
+      `<?xml version="1.0" encoding="UTF-8"?>` +
+      `<DIDL-Lite xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:upnp="urn:schemas-upnp-org:metadata-1-0/upnp/" xmlns="urn:schemas-upnp-org:metadata-1-0/DIDL-Lite/">` +
+      `<item id="${xmlEscape(item.id || item.trackId)}" parentID="0" restricted="1">` +
+      `<dc:title>${xmlEscape(item.title || '')}</dc:title>` +
+      `<upnp:class>object.item.audioItem.musicTrack</upnp:class>` +
+      (item.artist ? `<upnp:artist>${xmlEscape(item.artist)}</upnp:artist>` : '') +
+      (item.album ? `<upnp:album>${xmlEscape(item.album)}</upnp:album>` : '') +
+      `<res protocolInfo="http-get:*:audio/mpeg:*">${xmlEscape(url)}</res>` +
+      `</item></DIDL-Lite>`
+    );
+  }
+
+  /**
+   * @param {any} item
+   */
+  async function playItem(item) {
+    if (!item) throw new Error('Nothing to play');
+    await controller.av('SetAVTransportURI', {
+      CurrentURI: streamUrl(item.trackId),
+      CurrentURIMetaData: didlFor(item),
+    });
+    await controller.av('Play', { Speed: 1 });
+  }
+
+  async function play() {
+    await controller.av('Play', { Speed: 1 });
+    await state.pollOnce();
+    return state.get();
+  }
+
+  async function pause() {
+    await controller.av('Pause');
+    await state.pollOnce();
+    return state.get();
+  }
+
+  async function stop() {
+    await controller.av('Stop');
+    await state.pollOnce();
+    return state.get();
+  }
+
+  /**
+   * @param {number} positionSec
+   */
+  async function seek(positionSec) {
+    const sec = Math.max(0, Math.floor(Number(positionSec) || 0));
+    await controller.av('Seek', { Unit: 'REL_TIME', Target: formatSec(sec) });
+    await state.pollOnce();
+    return state.get();
+  }
+
+  async function next() {
+    const idx = queue.nextIndex();
+    if (idx === -1) throw new Error('End of queue');
+    queue.setCurrent(idx);
+    await playItem(queue.current());
+    await state.pollOnce();
+    return state.get();
+  }
+
+  async function previous() {
+    const idx = queue.prevIndex();
+    if (idx === -1) throw new Error('Start of queue');
+    queue.setCurrent(idx);
+    await playItem(queue.current());
+    await state.pollOnce();
+    return state.get();
+  }
+
+  /**
+   * Plays a queue item by its queue id, or adds+plays a catalog item.
+   * @param {any} item
+   */
+  async function playNow(item) {
+    const items = queue.snapshot().items;
+    let idx = item.id ? items.findIndex((x) => x.id === item.id) : -1;
+    if (idx === -1) {
+      const entry = queue.add(item);
+      idx = queue.snapshot().items.findIndex((x) => x.id === entry.id);
+    }
+    queue.setCurrent(idx);
+    await playItem(queue.current());
+    await state.pollOnce();
+    return state.get();
+  }
+
+  /**
+   * @param {number} index
+   */
+  async function playIndex(index) {
+    const items = queue.snapshot().items;
+    const idx = Number(index);
+    if (!Number.isInteger(idx) || idx < 0 || idx >= items.length) throw new Error('Invalid queue index');
+    queue.setCurrent(idx);
+    await playItem(queue.current());
+    await state.pollOnce();
+    return state.get();
+  }
+
+  /** @param {number} volume 0-100 */
+  async function setVolume(volume) {
+    const v = Math.max(0, Math.min(100, Math.round(Number(volume) || 0)));
+    await controller.rc('SetVolume', { DesiredVolume: v });
+    await state.pollOnce();
+    return state.get();
+  }
+
+  /** @param {boolean} muted */
+  async function setMute(muted) {
+    await controller.rc('SetMute', { DesiredMute: muted ? 1 : 0 });
+    await state.pollOnce();
+    return state.get();
+  }
+
+  return { play, pause, stop, seek, next, previous, playNow, playIndex, setVolume, setMute, streamUrl };
+}

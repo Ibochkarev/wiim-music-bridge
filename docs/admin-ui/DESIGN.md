@@ -317,6 +317,8 @@ UI components
 
 Заголовки страниц — `--text-2xl` (mobile `--text-xl`); секции `--text-lg`; body `--text-md`; метаданные `--text-sm`; технические значения — `--font-mono`.
 
+Правило единиц: все размеры в CSS задаются в `rem` (1rem = 16px); единственное исключение — hairline-границы `1px`.
+
 ### 7.4 Spacing / radius / elevation / motion
 
 ```css

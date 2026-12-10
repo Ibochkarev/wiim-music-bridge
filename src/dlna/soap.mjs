@@ -21,6 +21,7 @@ export function soapEnvelope(body) {
  * @returns {Record<string, string>}
  */
 export function parseSoapArgs(xml) {
+  /** @type {Record<string, string>} */
   const args = {};
   const tagRe = /<([A-Za-z0-9_]+)>([\s\S]*?)<\/\1>/g;
   let m;

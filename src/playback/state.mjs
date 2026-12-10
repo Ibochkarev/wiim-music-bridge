@@ -1,0 +1,156 @@
+import { unescapeXml } from '../wiim/upnp.mjs';
+
+/**
+ * Parses UPnP time "H:MM:SS" or "HH:MM:SS.mmm" into seconds.
+ * @param {string|undefined} value
+ * @returns {number}
+ */
+export function parseTimeToSec(value) {
+  const m = /^(\d+):(\d+):(\d+)/.exec(String(value || ''));
+  return m ? Number(m[1]) * 3600 + Number(m[2]) * 60 + Number(m[3]) : 0;
+}
+
+/**
+ * @param {number} sec
+ * @returns {string} H:MM:SS
+ */
+export function formatSec(sec) {
+  const s = Math.max(0, Math.floor(Number(sec) || 0));
+  const h = Math.floor(s / 3600);
+  const m = Math.floor((s % 3600) / 60);
+  const ss = s % 60;
+  return `${h}:${String(m).padStart(2, '0')}:${String(ss).padStart(2, '0')}`;
+}
+
+/**
+ * Reads a tag from a DIDL-Lite metadata string.
+ * @param {string} meta
+ * @param {string} tag
+ * @returns {string}
+ */
+function metaField(meta, tag) {
+  const m = new RegExp(`<${tag}[^>]*>([\\s\\S]*?)</${tag}>`).exec(meta || '');
+  return m ? unescapeXml(m[1]).trim() : '';
+}
+
+/**
+ * Polls the selected WiiM renderer and maintains a snapshot for the web UI.
+ * The device is the source of truth for what is playing; the queue is only
+ * kept in sync by track id.
+ *
+ * @param {{ controller: any, queue: any, events: any, log: Function, pollMs?: number }} deps
+ */
+export function createPlaybackState({ controller, queue, events, log, pollMs = 2000 }) {
+  /** @type {any} */
+  let snapshot = {
+    ok: true,
+    device: null,
+    transport: { state: 'UNKNOWN', status: 'not polled yet' },
+    track: null,
+    positionSec: 0,
+    durationSec: 0,
+    volume: null,
+    muted: null,
+    updatedAt: null,
+    stale: true,
+  };
+  /** @type {NodeJS.Timeout|null} */
+  let timer = null;
+  let polling = false;
+  let volumeTick = 0;
+
+  /** @param {any} patch */
+  function update(patch) {
+    snapshot = { ...snapshot, ...patch, updatedAt: new Date().toISOString() };
+    events.broadcast('state', snapshot);
+  }
+
+  function queueTitle(trackId) {
+    const item = queue.snapshot().items.find((x) => String(x.trackId) === String(trackId));
+    return item ? item.title : '';
+  }
+
+  async function pollOnce() {
+    if (polling) return;
+    polling = true;
+    try {
+      const dev = controller.selected();
+      if (!dev) {
+        update({ device: null, transport: { state: 'UNKNOWN', status: 'no device selected' }, stale: true });
+        return;
+      }
+      const ti = await controller.av('GetTransportInfo');
+      const pi = await controller.av('GetPositionInfo');
+      const uri = pi.TrackURI || '';
+      const streamMatch = /\/yandex\/stream\/([^/?#]+)/.exec(uri);
+      if (streamMatch) queue.syncFromUri(decodeURIComponent(streamMatch[1]));
+
+      const meta = pi.TrackMetaData || '';
+      const track = uri
+        ? {
+            uri,
+            title: metaField(meta, 'dc:title') || (streamMatch ? queueTitle(decodeURIComponent(streamMatch[1])) : ''),
+            artist: metaField(meta, 'upnp:artist'),
+            album: metaField(meta, 'upnp:album'),
+            durationSec: parseTimeToSec(pi.TrackDuration),
+          }
+        : null;
+
+      let volume = snapshot.volume;
+      let muted = snapshot.muted;
+      if (volumeTick++ % 5 === 0) {
+        try {
+          volume = Number((await controller.rc('GetVolume')).CurrentVolume);
+        } catch {}
+        try {
+          muted = (await controller.rc('GetMute')).CurrentMute === '1';
+        } catch {}
+      }
+
+      dev.online = true;
+      update({
+        device: { id: dev.id, name: dev.friendlyName, model: dev.modelName, ip: dev.ip, online: true },
+        transport: { state: ti.CurrentTransportState || 'UNKNOWN', status: ti.CurrentTransportStatus || '' },
+        track,
+        positionSec: parseTimeToSec(pi.RelTime),
+        durationSec: parseTimeToSec(pi.TrackDuration),
+        volume,
+        muted,
+        stale: false,
+      });
+    } catch (e) {
+      const dev = controller.selected();
+      update({
+        device: dev ? { id: dev.id, name: dev.friendlyName, model: dev.modelName, ip: dev.ip, online: false } : null,
+        transport: { state: 'UNKNOWN', status: e.message },
+        stale: true,
+      });
+    } finally {
+      polling = false;
+    }
+  }
+
+  function schedule() {
+    if (timer) clearTimeout(timer);
+    // Faster polling while a browser is listening, slower when idle.
+    const delay = events.count() > 0 ? pollMs : Math.max(pollMs, 5000);
+    timer = setTimeout(async () => {
+      await pollOnce();
+      schedule();
+    }, delay);
+    timer.unref?.();
+  }
+
+  function start() {
+    if (timer) return;
+    pollOnce();
+    schedule();
+  }
+
+  function stop() {
+    if (timer) clearTimeout(timer);
+    timer = null;
+  }
+
+  return { start, stop, pollOnce, get: () => snapshot };
+}

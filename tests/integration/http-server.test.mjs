@@ -70,7 +70,7 @@ async function startServer() {
   const localCatalog = createLocalCatalog({ mediaDir });
   const client = fakeClient();
   const catalog = fakeCatalog();
-  const admin = createAdmin({ client, yandexCatalog: catalog, localCatalog, config });
+  const admin = createAdmin({ client, yandexCatalog: catalog, config });
   const server = createHttpServer({
     config: { ...config, get baseUrl() { const a = server.address(); return typeof a === 'object' && a ? `http://127.0.0.1:${a.port}` : ''; } },
     udn: 'uuid:00000000-0000-0000-0000-000000000000',
@@ -78,6 +78,7 @@ async function startServer() {
     yandexClient: client,
     yandexCatalog: catalog,
     admin,
+    api: { handle: async () => false },
   });
   await new Promise((r) => server.listen({ port: 0, host: '127.0.0.1' }, () => r(undefined)));
   const addr = server.address();
