@@ -52,7 +52,10 @@ function fakeCatalog() {
  * Starts the DLNA server on an ephemeral port.
  * @returns {Promise<{ base: string, server: import('node:http').Server, close: () => Promise<void> }>}
  */
-async function startServer() {
+/**
+ * @param {{ client?: any }} [overrides]
+ */
+async function startServer(overrides = {}) {
   const mediaDir = fs.mkdtempSync(path.join(os.tmpdir(), 'wmb-media-'));
   fs.writeFileSync(path.join(mediaDir, 't.mp3'), Buffer.alloc(100, 1));
   const config = {
@@ -68,7 +71,7 @@ async function startServer() {
     language: 'en',
   };
   const localCatalog = createLocalCatalog({ mediaDir });
-  const client = fakeClient();
+  const client = overrides.client ?? fakeClient();
   const catalog = fakeCatalog();
   const admin = createAdmin({ client, yandexCatalog: catalog, config });
   const server = createHttpServer({
@@ -191,5 +194,47 @@ test('Yandex stream proxy rejects non-provider track ids', async () => {
     assert.equal(res.status, 400);
   } finally {
     await close();
+  }
+});
+
+test('expired upstream URL is refreshed once on 401', async () => {
+  const originalFetch = globalThis.fetch;
+  let fetchCount = 0;
+  let invalidated = 0;
+  let resolveCount = 0;
+  const client = {
+    ...fakeClient(),
+    resolve: () => {
+      resolveCount++;
+      return {
+        promise: Promise.resolve({ direct_url: `https://strm.test.yandex.net/${resolveCount}`, codec: 'mp3', bitrate_in_kbps: 320 }),
+        release() {},
+      };
+    },
+    invalidate: () => {
+      invalidated++;
+    },
+  };
+  globalThis.fetch = async (url, options) => {
+    // Only the upstream CDN is stubbed; the test client's own fetch stays real.
+    if (!String(url).includes('strm.test.yandex.net')) return originalFetch(url, options);
+    fetchCount++;
+    const resp =
+      fetchCount === 1
+        ? new Response('denied', { status: 401 })
+        : new Response(new Uint8Array(5), { status: 206, headers: { 'content-type': 'audio/mpeg', 'content-range': 'bytes 0-4/5' } });
+    Object.defineProperty(resp, 'url', { value: String(url) });
+    return resp;
+  };
+  const { base, close } = await startServer({ client });
+  try {
+    const res = await fetch(`${base}/yandex/stream/1`, { headers: { Range: 'bytes=0-4' } });
+    assert.equal(res.status, 206);
+    assert.equal(fetchCount, 2);
+    assert.equal(invalidated, 1);
+    assert.equal(resolveCount, 2);
+  } finally {
+    await close();
+    globalThis.fetch = originalFetch;
   }
 });

@@ -61,14 +61,17 @@ Root TypeScript снижен до 5.x (совместимость с vue-tsc). R
 
 ## 9. Результаты тестов
 
-- Root: `npm test` → **26/26 PASS**; `npm run typecheck` → PASS.
+- Root: `npm test` → **27/27 PASS**; `npm run typecheck` → PASS.
 - Frontend: `vitest` → **8/8 PASS**; `vue-tsc --noEmit` → PASS; `vite build` → PASS.
 - API smoke: `/healthz`, devices discover (WiiM Pro найден), `/api/playback/state` (PLAYING, track, volume 66),
   `/api/music/search` (total 3999), `/api/music/liked` (total 2787), queue, SPA `/`, `/queue`, assets, `/device.xml`.
+- URL expiry: integration test (upstream 401 → invalidate → re-resolve → 206).
 
 ## 10. Regression
 
-- DLSS discovery и `/device.xml` — OK после интеграции SPA.
+- DLNA discovery и `/device.xml` — OK после интеграции SPA.
+- Web Player Play Now подтверждён по логам: браузер → `POST /api/playback/queue/play` → WiiM запросил FLAC `/yandex/stream/158480148` → `206`.
+- Выбранное WiiM-устройство восстанавливается после рестарта (discovery fallback), исправлена утечка close-listener'ов.
 - ContentDirectory Browse/Search, media Range/416, stream proxy — покрыты integration-тестами, PASS.
 - Real WiiM playback после изменений не перепроверялся полностью (устройство было занято).
 
@@ -78,7 +81,7 @@ Root TypeScript снижен до 5.x (совместимость с vue-tsc). R
 
 ## 12. Что осталось / ограничения
 
-- **PARTIAL**: подтверждение команд WiiM из Web UI (Play/Pause/Next/Previous/Seek/Volume) на реальном устройстве.
+- **PARTIAL**: Play Now из Web UI подтверждён; Pause/Next/Previous/Seek/Volume ещё не проверены на устройстве.
 - **NOT TESTED**: Docker/compose (daemon недоступен); Linux ARM64; длительная стабильность; большие каталоги; URL expiry на устройстве.
 - **BLOCKED**: Khadas VIM2 Max (нет доступа к устройству).
 - **PARTIAL**: DLNA Search из UI WiiM Home (не наблюдался).

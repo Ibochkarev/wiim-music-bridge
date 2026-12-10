@@ -18,17 +18,23 @@ export function createWiimController({ config, log, warn }) {
   const selectedFile = path.join(config.cacheDir, 'wiim-selected.json');
   /** @type {string|null} */
   let selectedId = null;
+  /** @type {{ id: string|null, ip: string|null }|null} */
+  let savedSelection = null;
 
   function loadSelection() {
     try {
       const data = JSON.parse(fs.readFileSync(selectedFile, 'utf8'));
-      if (data && data.id) selectedId = String(data.id);
+      if (data) {
+        savedSelection = { id: data.id ? String(data.id) : null, ip: data.ip ? String(data.ip) : null };
+        if (savedSelection.id) selectedId = savedSelection.id;
+      }
     } catch {}
   }
   function saveSelection() {
     try {
       fs.mkdirSync(path.dirname(selectedFile), { recursive: true });
-      fs.writeFileSync(selectedFile, JSON.stringify({ id: selectedId }));
+      const ip = selectedId ? devices.get(selectedId)?.ip ?? null : null;
+      fs.writeFileSync(selectedFile, JSON.stringify({ id: selectedId, ip }));
     } catch (e) {
       warn('Could not persist WiiM selection:', e.message);
     }
@@ -151,22 +157,23 @@ export function createWiimController({ config, log, warn }) {
    */
   async function start() {
     loadSelection();
-    const configured = config.wiimDevice;
-    if (configured) {
+    const target = config.wiimDevice || savedSelection?.ip;
+    if (target) {
       try {
-        await addDevice(configured);
+        await addDevice(target);
       } catch (e) {
-        warn(`[WiiM] configured device ${configured} unavailable: ${e.message}`);
+        warn(`[WiiM] device ${target} unavailable: ${e.message}`);
       }
-    } else {
-      const prev = selected();
-      if (prev) {
-        try {
-          await addDevice(prev.location);
-        } catch (e) {
-          warn(`[WiiM] saved device unavailable: ${e.message}`);
-        }
-      }
+    } else if (savedSelection?.id) {
+      // We know the device by UDN but not its IP: one discovery round restores it.
+      try {
+        await discover();
+      } catch {}
+    }
+    // A saved UDN may no longer match (new IP/UDN): keep a valid selection.
+    if (!selected() && devices.size) {
+      selectedId = [...devices.keys()][0];
+      saveSelection();
     }
   }
 

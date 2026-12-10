@@ -34,6 +34,24 @@ function readWithTimeout(reader, ms, controller) {
   });
 }
 
+/**
+ * Waits for a drain event, but resolves on connection close too.
+ * Both listeners are removed, so repeated backpressure does not leak them.
+ * @param {import('node:http').ServerResponse} res
+ * @returns {Promise<void>}
+ */
+function waitDrainOrClose(res) {
+  return new Promise((resolve) => {
+    const done = () => {
+      res.off('drain', done);
+      res.off('close', done);
+      resolve();
+    };
+    res.once('drain', done);
+    res.once('close', done);
+  });
+}
+
 // Proxies the resolved Yandex Music stream to the renderer without transcoding.
 // Range/HEAD are forwarded upstream; the upstream connection is aborted when
 // the renderer disconnects (skip/stop). Expired signed URLs are refreshed once.
@@ -170,13 +188,7 @@ export async function serveYandexStream(req, res, urlPath, { client, serverName 
       while (!aborted) {
         const { done, value } = await readWithTimeout(reader, UPSTREAM_READ_TIMEOUT_MS, controller);
         if (done) break;
-        if (!res.write(Buffer.from(value))) {
-          // Wait for drain, but do not hang if the connection closes first.
-          await new Promise((r) => {
-            res.once('drain', r);
-            res.once('close', r);
-          });
-        }
+        if (!res.write(Buffer.from(value))) await waitDrainOrClose(res);
       }
     } finally {
       if (!aborted) res.end();

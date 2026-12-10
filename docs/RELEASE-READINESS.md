@@ -20,16 +20,16 @@
 | Next / Previous | PASS | hardware |
 | Pause / Resume | PASS | hardware |
 | Seek | PASS | hardware |
-| URL expiration | PARTIAL | реализовано + unit; на устройстве не воспроизведено |
+| URL expiration | PARTIAL | реализовано + integration-тест (401 → refresh → 206); на устройстве не воспроизведено |
 | Network errors | PARTIAL | таймауты/abort есть; стресс-тест не проводился |
-| Restart recovery | PARTIAL | UUID переживает рестарт; повторное обнаружение WiiM не тестировалось |
+| Restart recovery | PARTIAL | UUID и выбор WiiM переживают рестарт; повторное обнаружение WiiM Home не тестировалось |
 | Long-running stability | NOT TESTED | |
 | Large catalogs (1k/10k) | NOT TESTED | |
 | Linux x64 | PARTIAL | CI (ubuntu-latest) гоняет тесты; ручной установки не было |
 | Linux ARM64 / Khadas VIM2 Max | NOT TESTED | нет устройства |
 | Secrets | PASS | `.env` 600, не в git, не логируется |
-| Admin security | PARTIAL | Basic auth опционален; rate limit/CSRF нет |
-| Auto tests | PARTIAL | 26 тестов (unit + integration) |
+| Admin security | PARTIAL | Basic auth опционален, CSRF Origin-check есть; rate limit нет |
+| Auto tests | PARTIAL | 27 backend (unit + integration) + 8 frontend (vitest) |
 | Docs | PASS | README EN/RU, installation, configuration, security, troubleshooting |
 | CI | PASS | GitHub Actions green (Node 22/24, Python, secrets check) |
 | License | PASS | Apache-2.0 (`LICENSE`, `package.json`) |
