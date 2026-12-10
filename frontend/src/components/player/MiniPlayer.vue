@@ -26,7 +26,7 @@ const offline = computed(() => !isOnline.value);
 <template>
   <footer class="mini" aria-label="Mini player">
     <button type="button" class="info" :aria-label="t('player.openNowPlaying')" :title="t('player.openNowPlaying')" @click="router.push('/now-playing')">
-      <CoverArt :src="currentQueueItem?.cover" :alt="playback?.track?.album || title" class="art" />
+      <CoverArt :src="currentQueueItem?.cover ?? playback?.track?.cover" :alt="playback?.track?.album || title" class="art" />
       <span class="text">
         <span class="title">{{ title }}</span>
         <span class="artist muted">{{ artist }}</span>

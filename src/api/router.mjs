@@ -321,7 +321,7 @@ export function createApi({ yandexClient, yandexCatalog, lossless, stationStore,
       if (req.method === 'POST' && pathname === '/api/playback/radio') {
         const body = await readJson(req);
         if (!body.provider || !body.id) return fail(res, 400, ErrorCode.INVALID_ITEM, 'provider and id are required'), true;
-        const snapshot = await player.playRadio({ providerId: String(body.provider), itemId: String(body.id), title: body.title ? String(body.title) : undefined, mime: body.mime ? String(body.mime) : undefined });
+        const snapshot = await player.playRadio({ providerId: String(body.provider), itemId: String(body.id), title: body.title ? String(body.title) : undefined, mime: body.mime ? String(body.mime) : undefined, cover: body.cover ? String(body.cover) : undefined });
         return ok(res, { state: snapshot }), true;
       }
       if (req.method === 'GET' && pathname === '/api/playback/state') {

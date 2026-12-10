@@ -43,7 +43,7 @@ async function load(): Promise<void> {
 
 async function play(episode: Episode): Promise<void> {
   try {
-    await api.playRadio({ provider: 'radiorecord', id: `episode:${episode.podcastId}:${episode.id}`, title: episode.title, mime: 'audio/mpeg' });
+    await api.playRadio({ provider: 'radiorecord', id: `episode:${episode.podcastId}:${episode.id}`, title: episode.title, mime: 'audio/mpeg', cover: episode.cover });
     toast.success(episode.title);
   } catch (e: any) {
     toast.error(e?.message ?? 'error');

@@ -38,7 +38,7 @@ export function createPlayer({ controller, queue, state, config }) {
 
   /**
    * Minimal DIDL metadata for an infinite radio stream.
-   * @param {{ title: string, url: string, mime: string }} station
+   * @param {{ title: string, url: string, mime: string, cover?: string }} station
    * @returns {string}
    */
   function radioDidl(station) {
@@ -48,6 +48,7 @@ export function createPlayer({ controller, queue, state, config }) {
       `<item id="radio" parentID="0" restricted="1">` +
       `<dc:title>${xmlEscape(station.title || 'Radio')}</dc:title>` +
       `<upnp:class>object.item.audioItem.audioBroadcast</upnp:class>` +
+      (station.cover ? `<upnp:albumArtURI>${xmlEscape(station.cover)}</upnp:albumArtURI>` : '') +
       `<res protocolInfo="http-get:*:${xmlEscape(station.mime || 'audio/mpeg')}:*">${xmlEscape(station.url)}</res>` +
       `</item></DIDL-Lite>`
     );
@@ -55,11 +56,11 @@ export function createPlayer({ controller, queue, state, config }) {
 
   /**
    * Switches the renderer to a provider radio stream.
-   * @param {{ providerId: string, itemId: string, title?: string, mime?: string }} radio
+   * @param {{ providerId: string, itemId: string, title?: string, mime?: string, cover?: string }} radio
    */
-  async function playRadio({ providerId, itemId, title, mime }) {
+  async function playRadio({ providerId, itemId, title, mime, cover }) {
     const url = `${config.baseUrl}/stream/${providerId}/${encodeURIComponent(itemId)}`;
-    await controller.av('SetAVTransportURI', { CurrentURI: url, CurrentURIMetaData: radioDidl({ title: title || itemId, url, mime: mime || 'audio/mpeg' }) });
+    await controller.av('SetAVTransportURI', { CurrentURI: url, CurrentURIMetaData: radioDidl({ title: title || itemId, url, mime: mime || 'audio/mpeg', cover }) });
     await controller.av('Play', { Speed: 1 });
     await state.pollOnce();
     return state.get();

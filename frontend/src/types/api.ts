@@ -97,6 +97,7 @@ export interface PlaybackTrack {
   title: string;
   artist: string;
   album: string;
+  cover?: string;
   durationSec: number;
 }
 

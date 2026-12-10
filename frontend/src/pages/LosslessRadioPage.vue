@@ -112,7 +112,7 @@ async function favorite(station: LosslessStation): Promise<void> {
 
 async function play(station: LosslessStation): Promise<void> {
   try {
-    await api.playRadio({ provider: 'lossless', id: station.id, title: station.name, mime: station.probe?.mime || 'audio/mpeg' });
+    await api.playRadio({ provider: 'lossless', id: station.id, title: station.name, mime: station.probe?.mime || 'audio/mpeg', cover: station.logo });
     toast.success(station.name);
   } catch (e: any) {
     toast.error(e?.message ?? 'error');

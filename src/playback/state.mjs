@@ -93,6 +93,7 @@ export function createPlaybackState({ controller, queue, events, log, pollMs = 2
             title: metaField(meta, 'dc:title') || (trackId ? queueTitle(trackId) : ''),
             artist: metaField(meta, 'upnp:artist'),
             album: metaField(meta, 'upnp:album'),
+            cover: metaField(meta, 'upnp:albumArtURI'),
             durationSec: parseTimeToSec(pi.TrackDuration),
           }
         : null;

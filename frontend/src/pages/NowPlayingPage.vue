@@ -47,7 +47,7 @@ watch(
   },
   { immediate: true }
 );
-const coverSrc = computed(() => currentQueueItem.value?.cover ?? providerTrack.value?.cover ?? null);
+const coverSrc = computed(() => currentQueueItem.value?.cover ?? playback.value?.track?.cover ?? providerTrack.value?.cover ?? null);
 const title = computed(() => playback.value?.track?.title || providerTrack.value?.title || t('player.nothingPlaying'));
 const artist = computed(() => playback.value?.track?.artist || providerTrack.value?.artist || '');
 const album = computed(() => playback.value?.track?.album || providerTrack.value?.album || '');
@@ -102,7 +102,7 @@ async function likeCurrent(): Promise<void> {
     </section>
 
     <section class="card controls">
-      <div class="seek">
+      <div v-if="duration > 0" class="seek">
         <input
           class="range"
           type="range"
@@ -119,6 +119,11 @@ async function likeCurrent(): Promise<void> {
           <span>{{ formatTime(position) }}</span>
           <span>-{{ formatTime(remaining) }}</span>
         </div>
+      </div>
+
+      <div v-else class="row live">
+        <span class="live-badge">LIVE</span>
+        <span class="muted small">{{ t('player.liveStream') }}</span>
       </div>
 
       <div class="row buttons">
@@ -270,6 +275,19 @@ async function likeCurrent(): Promise<void> {
 .times {
   justify-content: space-between;
   font-variant-numeric: tabular-nums;
+}
+.live {
+  justify-content: center;
+  gap: var(--space-2);
+}
+.live-badge {
+  font-size: var(--text-xs);
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: var(--color-danger);
+  border: 1px solid var(--color-danger);
+  border-radius: var(--radius-full);
+  padding: 0.0625rem 0.5rem;
 }
 .buttons {
   justify-content: center;
