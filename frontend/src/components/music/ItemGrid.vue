@@ -4,7 +4,7 @@ import type { MusicItem } from '../../types/api';
 import CoverArt from '../ui/CoverArt.vue';
 import { useI18n } from '../../i18n';
 
-const props = defineProps<{ items: MusicItem[] }>();
+const props = defineProps<{ items: MusicItem[]; scroll?: boolean }>();
 const { t } = useI18n();
 
 /** Builds the detail route for a catalog container item. */
@@ -21,7 +21,7 @@ const visible = computed(() => props.items.filter((i) => i.kind !== 'track'));
 </script>
 
 <template>
-  <div class="grid">
+  <div class="grid" :class="{ hscroll: scroll }">
     <RouterLink
       v-for="(item, index) in visible"
       :key="item.id"
@@ -45,6 +45,17 @@ const visible = computed(() => props.items.filter((i) => i.kind !== 'track'));
   gap: var(--space-2);
   color: var(--color-text-primary);
   padding: var(--space-3);
+}
+.grid.hscroll {
+  display: flex;
+  overflow-x: auto;
+  gap: var(--space-3);
+  padding-bottom: var(--space-2);
+  scroll-snap-type: x proximity;
+}
+.grid.hscroll .item {
+  flex: 0 0 9rem;
+  scroll-snap-align: start;
 }
 .item {
   transition: background var(--motion-fast) var(--ease-standard), transform var(--motion-fast) var(--ease-standard);

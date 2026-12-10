@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue';
+import { Music as MusicIcon } from 'lucide-vue-next';
 import { api } from '../services/api';
 import type { DiscoveryResponse, MusicItem } from '../types/api';
 import { usePlayer } from '../composables/usePlayer';
@@ -33,7 +34,7 @@ const history = ref<MusicItem[]>([]);
 const discovery = ref<DiscoveryResponse | null>(null);
 const wave = ref<MusicItem[]>([]);
 const waveStation = ref<string | undefined>(undefined);
-const wavePresets = ref<Array<{ id: string; title: string }>>([]);
+const wavePresets = ref<Array<{ id: string; title: string; color?: string | null; icon?: string | null }>>([]);
 const shaking = ref(false);
 
 const hasMoreLiked = computed(() => liked.value.length < likedTotal.value);
@@ -152,17 +153,17 @@ onMounted(loadCollection);
       </section>
       <section>
         <h2 class="section-title">{{ t('music.likedAlbums') }}</h2>
-        <ItemGrid v-if="albums.length" :items="albums" />
+        <ItemGrid v-if="albums.length" :items="albums" scroll />
         <EmptyState v-else :message="t('music.emptySection')" />
       </section>
       <section>
         <h2 class="section-title">{{ t('music.likedArtists') }}</h2>
-        <ItemGrid v-if="artists.length" :items="artists" />
+        <ItemGrid v-if="artists.length" :items="artists" scroll />
         <EmptyState v-else :message="t('music.emptySection')" />
       </section>
       <section>
         <h2 class="section-title">{{ t('music.myPlaylists') }}</h2>
-        <ItemGrid v-if="playlists.length" :items="playlists" />
+        <ItemGrid v-if="playlists.length" :items="playlists" scroll />
         <EmptyState v-else :message="t('music.emptySection')" />
       </section>
       <section>
@@ -175,7 +176,7 @@ onMounted(loadCollection);
     <template v-if="tab === 'discovery' && !loading && discovery">
       <section>
         <h2 class="section-title">{{ t('music.madeForYou') }}</h2>
-        <ItemGrid v-if="discovery.personal.length" :items="discovery.personal" />
+        <ItemGrid v-if="discovery.personal.length" :items="discovery.personal" scroll />
         <EmptyState v-else :message="t('music.emptySection')" />
       </section>
       <section>
@@ -191,13 +192,31 @@ onMounted(loadCollection);
     </template>
 
     <template v-if="tab === 'wave' && !loading">
-      <div class="row wave-controls">
-        <label class="visually-hidden" for="wave-station">{{ t('music.wave') }}</label>
-        <select id="wave-station" class="input wave-select" :value="waveStation ?? ''" @change="selectStation((($event.target as HTMLSelectElement).value) || undefined)">
-          <option value="">{{ t('music.wave') }}</option>
-          <option v-for="preset in wavePresets" :key="preset.id" :value="preset.id">{{ preset.title }}</option>
-        </select>
-        <button type="button" class="btn sm" :disabled="shaking" @click="shake">{{ t('music.shake') }}</button>
+      <div class="wave-bar">
+        <div class="wave-strip" role="listbox" :aria-label="t('music.wave')">
+          <button type="button" class="wave-chip" :class="{ active: !waveStation }" role="option" :aria-selected="!waveStation" @click="selectStation(undefined)">
+            <span class="wave-avatar default" aria-hidden="true"><MusicIcon :size="16" /></span>
+            <span class="wave-name">{{ t('music.wave') }}</span>
+          </button>
+          <button
+            v-for="(preset, index) in wavePresets"
+            :key="preset.id"
+            type="button"
+            class="wave-chip"
+            :class="{ active: waveStation === preset.id }"
+            role="option"
+            :aria-selected="waveStation === preset.id"
+            :style="{ '--station-color': preset.color || 'var(--color-accent)' }"
+            @click="selectStation(preset.id)"
+          >
+            <span class="wave-avatar" aria-hidden="true">
+              <img v-if="preset.icon && index < 40" :src="preset.icon" alt="" loading="lazy" referrerpolicy="no-referrer" />
+              <span v-else class="wave-initial">{{ preset.title.slice(0, 1) }}</span>
+            </span>
+            <span class="wave-name">{{ preset.title }}</span>
+          </button>
+        </div>
+        <button type="button" class="btn sm shake" :disabled="shaking" @click="shake">{{ t('music.shake') }}</button>
       </div>
       <TrackList v-if="wave.length" :items="wave" @play="onPlay" @queue="onQueue" @like="onLike" />
       <EmptyState v-else :message="t('music.emptySection')" />
@@ -211,11 +230,70 @@ onMounted(loadCollection);
   gap: var(--space-2);
   flex-wrap: wrap;
 }
-.wave-controls {
+.wave-bar {
+  display: flex;
+  align-items: center;
   gap: var(--space-2);
 }
-.wave-select {
-  max-width: 22rem;
+.wave-strip {
+  display: flex;
+  gap: var(--space-2);
+  overflow-x: auto;
+  padding: var(--space-1) 0 var(--space-2);
+  flex: 1;
+  scroll-snap-type: x proximity;
+}
+.wave-chip {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-1) var(--space-3) var(--space-1) var(--space-1);
+  border-radius: var(--radius-full);
+  border: 1px solid var(--color-border);
+  background: var(--color-surface);
+  color: var(--color-text-secondary);
+  min-height: 2.75rem;
+  scroll-snap-align: start;
+}
+.wave-chip:hover {
+  background: var(--color-surface-hover);
+}
+.wave-chip.active {
+  border-color: var(--color-accent);
+  color: var(--color-text-primary);
+  background: var(--color-surface-secondary);
+}
+.wave-avatar {
+  width: 2rem;
+  height: 2rem;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  background: var(--station-color, var(--color-surface-secondary));
+  color: #fff;
+  flex: 0 0 auto;
+  font-size: var(--text-xs);
+  font-weight: 700;
+}
+.wave-avatar.default {
+  background: var(--color-accent);
+}
+.wave-avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.wave-chip.active .wave-avatar {
+  box-shadow: 0 0 0 2px var(--color-accent);
+}
+.wave-name {
+  white-space: nowrap;
+  font-size: var(--text-sm);
+}
+.shake {
+  flex: 0 0 auto;
 }
 .count {
   font-size: var(--text-sm);

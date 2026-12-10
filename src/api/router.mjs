@@ -306,7 +306,7 @@ export function createApi({ yandexClient, yandexCatalog, controller, queue, play
         const offset = Math.max(0, Number(url.searchParams.get('offset') || 0));
         const limit = Math.min(1000, Math.max(1, Number(url.searchParams.get('limit') || 100)));
         const data = await yandexClient.wavePresets(offset, limit);
-        return ok(res, { items: (data.presets || []).map((p) => ({ id: p.id, title: p.name, kind: 'wave' })), total: Number(data.total || 0), offset, limit }), true;
+        return ok(res, { items: (data.presets || []).map((p) => ({ id: p.id, title: p.name, kind: 'wave', color: p.color ?? null, icon: p.icon ?? null })), total: Number(data.total || 0), offset, limit }), true;
       }
       if (req.method === 'POST' && pathname === '/api/music/wave/shake') {
         const data = await yandexClient.waveShake();

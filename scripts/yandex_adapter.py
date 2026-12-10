@@ -497,18 +497,26 @@ def cmd_track_info(args):
         die('track not found')
     print(json.dumps({'track': track_to_dict(tracks[0])}, ensure_ascii=False))
 
+def icon_info(icon):
+    """(background color, image url) from a Yandex Icon model or dict."""
+    if icon is None:
+        return None, None
+    if isinstance(icon, dict):
+        return icon.get('background_color'), cover_url(icon.get('image_url'))
+    return getattr(icon, 'background_color', None), cover_url(getattr(icon, 'image_url', None))
+
 def wave_presets(client):
     """Selectable wave presets: context chips first, then the station catalog."""
     out, seen = [], set()
 
-    def add(typ, tag, name):
+    def add(typ, tag, name, color=None, icon=None):
         if not typ or not tag:
             return
         sid = f"{typ}:{tag}"
         if sid in seen:
             return
         seen.add(sid)
-        out.append({'id': sid, 'name': name or sid})
+        out.append({'id': sid, 'name': name or sid, 'color': color, 'icon': icon})
 
     try:
         ws = client.rotor_wave_settings()
@@ -517,9 +525,10 @@ def wave_presets(client):
             for it in items:
                 iid = it.get('id') if isinstance(it, dict) else getattr(it, 'id', None)
                 name = it.get('name') if isinstance(it, dict) else getattr(it, 'name', None)
+                icon = it.get('icon') if isinstance(it, dict) else getattr(it, 'icon', None)
                 typ = iid.get('type') if isinstance(iid, dict) else getattr(iid, 'type', None)
                 tag = iid.get('tag') if isinstance(iid, dict) else getattr(iid, 'tag', None)
-                add(typ, tag, name)
+                add(typ, tag, name, *icon_info(icon))
     except Exception:
         pass
     try:
@@ -528,7 +537,7 @@ def wave_presets(client):
             iid = getattr(inner, 'id', None) if inner is not None else None
             typ = iid.get('type') if isinstance(iid, dict) else getattr(iid, 'type', None)
             tag = iid.get('tag') if isinstance(iid, dict) else getattr(iid, 'tag', None)
-            add(typ, tag, getattr(inner, 'name', None) or getattr(st, 'rup_title', None))
+            add(typ, tag, getattr(inner, 'name', None) or getattr(st, 'rup_title', None), *icon_info(getattr(inner, 'icon', None)))
     except Exception:
         pass
     return out
