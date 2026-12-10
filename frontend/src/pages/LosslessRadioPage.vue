@@ -82,9 +82,11 @@ async function load(): Promise<void> {
 
 /** Resolution label, or an explicit "unknown" instead of a dash. */
 function resolution(station: LosslessStation): string {
-  const rate = Number(station.probe?.sampleRate || 0);
+  const khz = Number(station.probe?.sampleRate || 0) / 1000;
   const bits = Number(station.probe?.bitDepth || 0);
-  return rate ? `${bits || '?'}/${Math.round(rate / 1000)}` : t('quality.unknown');
+  if (!khz) return t('quality.unknown');
+  const rate = Number.isInteger(khz) ? String(khz) : khz.toFixed(1);
+  return `${bits || '?'}/${rate}`;
 }
 
 function wiimTone(station: LosslessStation): 'ok' | 'danger' | 'unknown' {

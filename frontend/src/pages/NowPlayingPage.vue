@@ -60,7 +60,10 @@ const streamParts = computed(() => {
   if (!info) return [];
   const parts = [];
   if (info.codec) parts.push(String(info.codec).toUpperCase());
-  if (info.sampleRate) parts.push(`${info.bitDepth || '?'}/${Math.round(info.sampleRate / 1000)}`);
+  if (info.sampleRate) {
+    const khz = info.sampleRate / 1000;
+    parts.push(`${info.bitDepth || '?'}/${Number.isInteger(khz) ? khz : khz.toFixed(1)}`);
+  }
   if (info.bitrateKbps) parts.push(`${info.bitrateKbps} kbps`);
   return parts;
 });

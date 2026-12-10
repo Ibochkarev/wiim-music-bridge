@@ -39,6 +39,7 @@ versioning follows [Semantic Versioning](https://semver.org/).
 - Live streams show LIVE instead of `0:00` in the mini player and queue.
 - Overview uses the localized transport state instead of the raw `PLAYING`.
 - Russian labels for Settings diagnostics and a relative SSDP notify time on Devices.
+- 44.1 kHz shown precisely (16/44.1) in Lossless and Now Playing.
 
 ## [0.2.0] - 2026-12-10
 
