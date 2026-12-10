@@ -202,6 +202,7 @@ async function likeCurrent(): Promise<void> {
   display: flex;
   gap: var(--space-5);
   align-items: center;
+  flex-wrap: wrap;
 }
 .hero-cover {
   width: min(15rem, 38vw);
@@ -212,7 +213,7 @@ async function likeCurrent(): Promise<void> {
 }
 .hero-meta {
   flex: 1;
-  min-width: 0;
+  min-width: 12rem;
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
@@ -339,8 +340,8 @@ async function likeCurrent(): Promise<void> {
   white-space: nowrap;
 }
 
-/* 7" landscape (e.g. 1024x600): put cover and controls side by side. */
-@media (min-width: 48rem) {
+/* Side-by-side only when there is room (7" landscape 1024x600 and up). */
+@media (min-width: 64rem) {
   .player {
     display: grid;
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);

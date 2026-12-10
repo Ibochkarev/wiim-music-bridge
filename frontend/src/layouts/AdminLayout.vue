@@ -18,11 +18,13 @@ const { t } = useI18n();
     <div class="main">
       <TopBar />
       <main id="main" class="content">
-        <router-view v-slot="{ Component }">
-          <transition name="page" mode="out-in">
-            <component :is="Component" />
-          </transition>
-        </router-view>
+        <div class="page">
+          <router-view v-slot="{ Component }">
+            <transition name="page" mode="out-in">
+              <component :is="Component" />
+            </transition>
+          </router-view>
+        </div>
       </main>
       <MiniPlayer />
       <BottomTabs />
@@ -57,6 +59,11 @@ const { t } = useI18n();
   overflow-y: auto;
   padding: var(--space-5);
   padding-bottom: var(--space-10);
+}
+.page {
+  width: 100%;
+  max-width: 90rem;
+  margin: 0 auto;
 }
 .skip {
   position: absolute;
