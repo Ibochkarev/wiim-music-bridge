@@ -29,6 +29,29 @@
 - DLNA `Search` из UI WiiM Home может отсутствовать в вашей версии приложения;
   в логах видно, отправляет ли WiiM `Search` и с какими criteria.
 
+## Radio Record: `fetch failed` при включённом VPN
+
+Если каталог Radio Record показывает `fetch failed`, а `curl --interface en0 https://www.radiorecord.ru/`
+возвращает 200 — проблема в маршрутизации VPN, а не в коде моста. Проверьте:
+
+```bash
+route -n get default            # интерфейс utun... = VPN
+curl -s -o /dev/null -w '%{http_code}\n' https://www.radiorecord.ru/
+curl --interface en0 -s -o /dev/null -w '%{http_code}\n' https://www.radiorecord.ru/
+```
+
+Решение — добавить в VPN split-tunnel/direct-исключения домены провайдера:
+
+- `*.radiorecord.ru` (каталог, API подкастов, эпизоды);
+- `radiorecord.hostingradio.ru` и `radiorecord.magonet.ru` (AAC-потоки станций).
+
+Мост кэширует последний успешно загруженный каталог в памяти и показывает его при
+неудачном обновлении, но после перезапуска кэш пуст. Другие провайдеры (Yandex,
+PromoDJ, Lossless Radio) в этом сбое не затронуты.
+
+Hi-Res-кандидаты независимо от VPN недоступны: `icecast.centaury.cl:7570`
+отвечает `Connection refused`, `motherearth.streamserver24.com` не резолвится.
+
 ## Порт занят
 
 ```bash
