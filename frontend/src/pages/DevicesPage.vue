@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref } from 'vue';
+import { computed, ref } from 'vue';
 import { api } from '../services/api';
 import type { ServerStatus } from '../types/api';
 import { usePolling } from '../composables/usePolling';
@@ -14,15 +14,27 @@ const { devices, discoverDevices, addDevice, selectDevice } = usePlayer();
 
 const status = ref<ServerStatus | null>(null);
 const ip = ref('');
+const adding = ref(false);
+
+/** Basic IPv4 validation before hitting the API. */
+const ipValid = computed(() => {
+  const parts = ip.value.trim().split('.');
+  return parts.length === 4 && parts.every((p) => /^\d{1,3}$/.test(p) && Number(p) <= 255);
+});
 const poll = usePolling(async () => {
   status.value = await api.status();
 }, 10_000);
 
 async function onAdd(): Promise<void> {
   const value = ip.value.trim();
-  if (!value) return;
-  await addDevice(value);
-  ip.value = '';
+  if (!ipValid.value || adding.value) return;
+  adding.value = true;
+  try {
+    await addDevice(value);
+    ip.value = '';
+  } finally {
+    adding.value = false;
+  }
 }
 </script>
 
@@ -52,7 +64,9 @@ async function onAdd(): Promise<void> {
       <form class="row add" @submit.prevent="onAdd">
         <label class="visually-hidden" for="device-ip">IP</label>
         <input id="device-ip" v-model="ip" class="input" :placeholder="t('devices.ipPlaceholder')" inputmode="numeric" />
-        <button type="submit" class="btn sm" :disabled="!ip.trim()">{{ t('devices.addIp') }}</button>
+        <button type="submit" class="btn sm" :disabled="!ipValid || adding">
+          {{ adding ? '…' : t('devices.addIp') }}
+        </button>
       </form>
 
       <EmptyState v-if="!devices.length" :message="t('devices.noDevices')" />

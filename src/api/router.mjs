@@ -129,6 +129,16 @@ export function createApi({ yandexClient, yandexCatalog, controller, queue, play
     };
   }
 
+  /**
+   * Validates a dotted IPv4 address.
+   * @param {string} ip
+   * @returns {boolean}
+   */
+  function isValidIpv4(ip) {
+    const parts = String(ip).split('.');
+    return parts.length === 4 && parts.every((p) => /^\d{1,3}$/.test(p) && Number(p) <= 255);
+  }
+
   /** @param {URL} url */
   function pageArgs(url) {
     const offset = Math.max(0, Number(url.searchParams.get('offset') || 0));
@@ -172,7 +182,7 @@ export function createApi({ yandexClient, yandexCatalog, controller, queue, play
       }
       if (req.method === 'POST' && pathname === '/api/devices') {
         const body = await readJson(req);
-        if (!body.ip) return fail(res, 400, ErrorCode.INVALID_IP, 'ip is required'), true;
+        if (!body.ip || !isValidIpv4(String(body.ip))) return fail(res, 400, ErrorCode.INVALID_IP, 'a valid IPv4 address is required'), true;
         const device = await controller.addDevice(String(body.ip));
         return ok(res, { device }), true;
       }
@@ -249,7 +259,7 @@ export function createApi({ yandexClient, yandexCatalog, controller, queue, play
         const { offset, limit } = pageArgs(url);
         // Keep the WiiM Home "Search: <query>" folder in sync with the last search.
         if (yandexCatalog) yandexCatalog.setQuery(q);
-        const data = await yandexClient.search(q, Math.min(offset + limit, 100));
+        const data = await yandexClient.search(q, Math.min(offset + limit, 100), type);
         const key = { track: 'tracks', album: 'albums', artist: 'artists', playlist: 'playlists' }[type] || 'tracks';
         const mapItem = { tracks: trackItem, albums: albumItem, artists: artistItem, playlists: playlistItem }[key];
         const all = (data[key] || []).map(mapItem);

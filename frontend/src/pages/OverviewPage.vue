@@ -110,6 +110,7 @@ const playbackTone = computed(() => (playback.value?.transport?.state === 'PLAYI
   display: flex;
   flex-direction: column;
   gap: var(--space-1);
+  min-width: 0;
 }
 .label {
   font-size: var(--text-xs);
@@ -120,6 +121,7 @@ const playbackTone = computed(() => (playback.value?.transport?.state === 'PLAYI
 .value {
   font-size: var(--text-lg);
   font-weight: 600;
+  overflow-wrap: anywhere;
 }
 .value.small,
 .small {
@@ -182,5 +184,6 @@ const playbackTone = computed(() => (playback.value?.transport?.state === 'PLAYI
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+  min-width: 0;
 }
 </style>

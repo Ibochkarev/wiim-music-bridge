@@ -41,7 +41,8 @@ export function useToast() {
     toasts,
     dismiss: dismissToast,
     success: (message: string) => push('success', message),
-    error: (message: string) => push('error', message),
+    // Errors stay longer: they often follow a slow request.
+    error: (message: string) => push('error', message, 8000),
     warning: (message: string) => push('warning', message),
     info: (message: string) => push('info', message),
   };

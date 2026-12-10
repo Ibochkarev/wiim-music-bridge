@@ -6,10 +6,12 @@ import CoverArt from '../ui/CoverArt.vue';
 const props = defineProps<{ items: MusicItem[] }>();
 
 /** Builds the detail route for a catalog container item. */
+/** Builds the detail route; the title is passed along so the header can show it. */
 function linkFor(item: MusicItem): string {
-  if (item.kind === 'album') return `/music/album/${item.albumId}`;
-  if (item.kind === 'artist') return `/music/artist/${item.artistId}`;
-  if (item.kind === 'playlist') return `/music/playlist/${item.owner}/${item.playlistKind}`;
+  const title = `?title=${encodeURIComponent(item.title)}`;
+  if (item.kind === 'album') return `/music/album/${item.albumId}${title}`;
+  if (item.kind === 'artist') return `/music/artist/${item.artistId}${title}`;
+  if (item.kind === 'playlist') return `/music/playlist/${item.owner}/${item.playlistKind}${title}`;
   return '/music';
 }
 

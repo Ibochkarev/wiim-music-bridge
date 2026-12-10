@@ -49,33 +49,36 @@ export function createWiimController({ config, log, warn }) {
     const candidates = String(ipOrLocation).startsWith('http')
       ? [String(ipOrLocation)]
       : [`http://${ipOrLocation}:49152/description.xml`, `http://${ipOrLocation}:1400/description.xml`, `http://${ipOrLocation}/description.xml`];
-    let lastErr;
-    for (const location of candidates) {
-      try {
+    // Try all candidate ports in parallel: a wrong IP fails in ~4s, not 12s.
+    const results = await Promise.allSettled(
+      candidates.map(async (location) => {
         const res = await fetch(location, { signal: AbortSignal.timeout(4000) });
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         const xml = await res.text();
         if (!/<deviceType>urn:schemas-upnp-org:device:MediaRenderer:1<\/deviceType>/.test(xml)) {
           throw new Error('not a MediaRenderer');
         }
-        const dev = parseDeviceDescription(xml, location);
-        dev.id = dev.udn || `wiim-${dev.ip}`;
-        dev.avEndpoint = dev.services.AVTransport ? resolveServiceUrl(location, dev.services.AVTransport.controlURL) : null;
-        dev.rcEndpoint = dev.services.RenderingControl ? resolveServiceUrl(location, dev.services.RenderingControl.controlURL) : null;
-        dev.online = true;
-        dev.lastSeenAt = new Date().toISOString();
-        devices.set(dev.id, dev);
-        if (!selectedId) {
-          selectedId = dev.id;
-          saveSelection();
-        }
-        log(`[WiiM] registered ${dev.friendlyName} (${dev.modelName}) at ${dev.ip}`);
-        return dev;
-      } catch (e) {
-        lastErr = e;
-      }
+        return parseDeviceDescription(xml, location);
+      })
+    );
+    const success = results.find((r) => r.status === 'fulfilled');
+    if (!success || success.status !== 'fulfilled') {
+      const reason = results.find((r) => r.status === 'rejected');
+      throw new Error(`Could not read device description for ${ipOrLocation}: ${reason && reason.status === 'rejected' ? reason.reason.message : 'unknown error'}`);
     }
-    throw new Error(`Could not read device description for ${ipOrLocation}: ${lastErr ? lastErr.message : 'unknown error'}`);
+    const dev = success.value;
+    dev.id = dev.udn || `wiim-${dev.ip}`;
+    dev.avEndpoint = dev.services.AVTransport ? resolveServiceUrl(dev.location, dev.services.AVTransport.controlURL) : null;
+    dev.rcEndpoint = dev.services.RenderingControl ? resolveServiceUrl(dev.location, dev.services.RenderingControl.controlURL) : null;
+    dev.online = true;
+    dev.lastSeenAt = new Date().toISOString();
+    devices.set(dev.id, dev);
+    if (!selectedId) {
+      selectedId = dev.id;
+      saveSelection();
+    }
+    log(`[WiiM] registered ${dev.friendlyName} (${dev.modelName}) at ${dev.ip}`);
+    return dev;
   }
 
   /**
