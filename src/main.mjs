@@ -50,8 +50,45 @@ const yandexCatalog = createYandexCatalog({
 const events = createEventHub();
 const controller = createWiimController({ config, log, warn });
 const queue = createQueue({ cacheDir: config.cacheDir, events, log });
-const state = createPlaybackState({ controller, queue, events, log, pollMs: config.pollIntervalMs });
+// Assigned below once the player exists; the state manager calls it when a
+// track ends naturally.
+let handleTrackEnd = async () => {};
+const state = createPlaybackState({ controller, queue, events, log, pollMs: config.pollIntervalMs, onTrackEnd: () => handleTrackEnd() });
 const player = createPlayer({ controller, queue, state, config });
+
+// Endless My Wave in the Web UI: when a wave track ends, append a fresh batch
+// and continue. The rotor feedback API is not used (see docs).
+let waveRefilling = false;
+handleTrackEnd = async () => {
+  if (waveRefilling) return;
+  const item = queue.current();
+  if (!item || !item.waveStation) return;
+  waveRefilling = true;
+  try {
+    const data = await yandexClient.wave(25, item.waveStation);
+    const known = new Set(queue.snapshot().items.map((i) => String(i.trackId)));
+    for (const tr of data.tracks || []) {
+      const id = String(tr.id);
+      if (known.has(id)) continue;
+      known.add(id);
+      queue.add({
+        trackId: id,
+        title: tr.title,
+        artist: tr.artist,
+        album: tr.album,
+        cover: tr.cover,
+        durationSec: tr.duration_sec,
+        waveStation: item.waveStation,
+      });
+    }
+    const nextIndex = queue.nextIndex();
+    if (nextIndex !== -1) await player.playIndex(nextIndex);
+  } catch (e) {
+    warn('Wave refill failed:', e.message);
+  } finally {
+    waveRefilling = false;
+  }
+};
 
 const api = createApi({ yandexClient, yandexCatalog, controller, queue, player, state, events, config });
 const staticHandler = createStaticHandler({ root: path.join(PROJECT_ROOT, 'frontend', 'dist'), log });

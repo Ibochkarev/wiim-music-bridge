@@ -39,7 +39,7 @@ export function createQueue({ cacheDir, events, log }) {
   }
 
   /**
-   * @param {{ provider?: string, trackId: string, title: string, artist?: string, album?: string, cover?: string|null, durationSec?: number|null }} item
+   * @param {{ provider?: string, trackId: string, title: string, artist?: string, album?: string, cover?: string|null, durationSec?: number|null, waveStation?: string }} item
    */
   function add(item) {
     const entry = { id: randomUUID().slice(0, 8), provider: item.provider || 'yandex', ...item };

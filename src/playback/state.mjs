@@ -38,9 +38,9 @@ function metaField(meta, tag) {
  * The device is the source of truth for what is playing; the queue is only
  * kept in sync by track id.
  *
- * @param {{ controller: any, queue: any, events: any, log: Function, pollMs?: number }} deps
+ * @param {{ controller: any, queue: any, events: any, log: Function, pollMs?: number, onTrackEnd?: () => Promise<void> }} deps
  */
-export function createPlaybackState({ controller, queue, events, log, pollMs = 2000 }) {
+export function createPlaybackState({ controller, queue, events, log, pollMs = 2000, onTrackEnd = async () => {} }) {
   /** @type {any} */
   let snapshot = {
     ok: true,
@@ -58,6 +58,7 @@ export function createPlaybackState({ controller, queue, events, log, pollMs = 2
   let timer = null;
   let polling = false;
   let volumeTick = 0;
+  let previousTransport = 'UNKNOWN';
 
   /** @param {any} patch */
   function update(patch) {
@@ -83,18 +84,25 @@ export function createPlaybackState({ controller, queue, events, log, pollMs = 2
       const pi = await controller.av('GetPositionInfo');
       const uri = pi.TrackURI || '';
       const streamMatch = /\/yandex\/stream\/([^/?#]+)/.exec(uri);
-      if (streamMatch) queue.syncFromUri(decodeURIComponent(streamMatch[1]));
+      const trackId = streamMatch ? decodeURIComponent(streamMatch[1]) : null;
 
       const meta = pi.TrackMetaData || '';
       const track = uri
         ? {
             uri,
-            title: metaField(meta, 'dc:title') || (streamMatch ? queueTitle(decodeURIComponent(streamMatch[1])) : ''),
+            title: metaField(meta, 'dc:title') || (trackId ? queueTitle(trackId) : ''),
             artist: metaField(meta, 'upnp:artist'),
             album: metaField(meta, 'upnp:album'),
             durationSec: parseTimeToSec(pi.TrackDuration),
           }
         : null;
+
+      // Track end (not a user Stop): the renderer stopped at the very end.
+      const transportState = ti.CurrentTransportState || 'UNKNOWN';
+      const positionSec = parseTimeToSec(pi.RelTime);
+      const durationSec = parseTimeToSec(pi.TrackDuration);
+      const ended = previousTransport === 'PLAYING' && transportState === 'STOPPED' && durationSec > 0 && positionSec >= durationSec - 2;
+      previousTransport = transportState;
 
       let volume = snapshot.volume;
       let muted = snapshot.muted;
@@ -110,14 +118,22 @@ export function createPlaybackState({ controller, queue, events, log, pollMs = 2
       dev.online = true;
       update({
         device: { id: dev.id, name: dev.friendlyName, model: dev.modelName, ip: dev.ip, online: true },
-        transport: { state: ti.CurrentTransportState || 'UNKNOWN', status: ti.CurrentTransportStatus || '' },
+        transport: { state: transportState, status: ti.CurrentTransportStatus || '' },
         track,
-        positionSec: parseTimeToSec(pi.RelTime),
-        durationSec: parseTimeToSec(pi.TrackDuration),
+        positionSec,
+        durationSec,
         volume,
         muted,
         stale: false,
       });
+
+      if (ended) {
+        try {
+          await onTrackEnd();
+        } catch (e) {
+          log('onTrackEnd failed:', e.message);
+        }
+      }
     } catch (e) {
       const dev = controller.selected();
       update({

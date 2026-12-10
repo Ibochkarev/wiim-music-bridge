@@ -21,7 +21,7 @@ const visible = computed(() => props.items.filter((i) => i.kind !== 'track'));
 </script>
 
 <template>
-  <div class="grid" :class="{ hscroll: scroll }">
+  <div class="grid" :class="{ hscroll: scroll, 'scroll-fade': scroll }">
     <RouterLink
       v-for="(item, index) in visible"
       :key="item.id"

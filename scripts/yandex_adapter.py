@@ -409,28 +409,105 @@ def cmd_chart(args):
     print(json.dumps({'tracks': tracks, 'total': len(shorts)}, ensure_ascii=False))
 
 def cmd_wave(args):
+    """Collects several rotor batches (one batch is only 5 tracks)."""
     client = get_client()
     station = args.station or 'user:onyourwave'
-    res = client.rotor_station_tracks(station)
-    tracks = []
-    for entry in (getattr(res, 'sequence', None) or []):
-        # The library returns Sequence models, but raw dicts are also possible.
-        if isinstance(entry, dict):
-            etype, t = entry.get('type'), entry.get('track')
-        else:
-            etype, t = getattr(entry, 'type', None), getattr(entry, 'track', None)
-        if etype != 'track' or not t:
-            continue
-        if isinstance(t, dict):
-            try:
-                t = Track.de_json(t, client)
-            except Exception:
-                t = None
-        if t is not None and getattr(t, 'id', None):
+    limit = max(1, args.limit or 10)
+    tracks, seen = [], set()
+    queue_token = None
+    # One rotor batch is 5 tracks. Passing queue=<last track id> advances the
+    # stream (with overlaps), so aggregate batches and deduplicate.
+    for _ in range(8):
+        res = client.rotor_station_tracks(station, queue=queue_token) if queue_token else client.rotor_station_tracks(station)
+        seq = getattr(res, 'sequence', None) or []
+        added = 0
+        last_id = None
+        for entry in seq:
+            etype = entry.get('type') if isinstance(entry, dict) else getattr(entry, 'type', None)
+            t = entry.get('track') if isinstance(entry, dict) else getattr(entry, 'track', None)
+            if etype != 'track' or not t:
+                continue
+            if isinstance(t, dict):
+                try:
+                    t = Track.de_json(t, client)
+                except Exception:
+                    t = None
+            tid = getattr(t, 'id', None)
+            if not tid:
+                continue
+            last_id = tid
+            if tid in seen:
+                continue
+            seen.add(tid)
             tracks.append(track_to_dict(t))
-        if len(tracks) >= args.limit:
+            added += 1
+            if len(tracks) >= limit:
+                break
+        queue_token = last_id or queue_token
+        if len(tracks) >= limit or not added:
             break
     print(json.dumps({'tracks': tracks, 'total': len(tracks), 'station': station}, ensure_ascii=False))
+
+def cmd_history(args):
+    client = get_client()
+    ids = history_ids(client)
+    offset, limit = page_bounds(args)
+    page = ids[offset:offset + limit]
+    tracks = [track_to_dict(t) for t in client.tracks(page) if t] if page else []
+    print(json.dumps({'tracks': tracks, 'total': len(ids)}, ensure_ascii=False))
+
+def cmd_collection(args):
+    """All Collection-tab sections in one process (one Client, fewer spawns)."""
+    client = get_client()
+    limit = max(1, args.limit or 25)
+    out = {}
+    try:
+        likes = client.users_likes_tracks()
+        shorts = list(likes)[:limit] if likes else []
+        out['liked'] = {'tracks': fetch_page_tracks(client, shorts, 0, limit), 'total': len(likes) if likes else 0}
+    except Exception:
+        out['liked'] = {'tracks': [], 'total': 0}
+    try:
+        albums = client.users_likes_albums() or []
+        out['albums'] = {'albums': [album_card(l.album) for l in albums[:limit] if getattr(l, 'album', None)], 'total': len(albums)}
+    except Exception:
+        out['albums'] = {'albums': [], 'total': 0}
+    try:
+        artists = client.users_likes_artists() or []
+        out['artists'] = {'artists': [artist_card(l.artist) for l in artists[:limit] if getattr(l, 'artist', None)], 'total': len(artists)}
+    except Exception:
+        out['artists'] = {'artists': [], 'total': 0}
+    try:
+        pls = client.users_playlists_list() or []
+        out['playlists'] = {'playlists': [playlist_card(p) for p in pls[:limit]], 'total': len(pls)}
+    except Exception:
+        out['playlists'] = {'playlists': [], 'total': 0}
+    try:
+        ids = history_ids(client)
+        page = ids[:limit]
+        out['history'] = {'tracks': [track_to_dict(t) for t in client.tracks(page) if t] if page else [], 'total': len(ids)}
+    except Exception:
+        out['history'] = {'tracks': [], 'total': 0}
+    print(json.dumps(out, ensure_ascii=False))
+
+def cmd_new_releases(args):
+    client = get_client()
+    nr = client.new_releases()
+    ids = list(getattr(nr, 'new_releases', None) or []) if nr else []
+    offset, limit = page_bounds(args)
+    page = [str(i) for i in ids[offset:offset + limit]]
+    albums = client.albums(page) if page else []
+    cards = [album_card(a) for a in albums if a]
+    print(json.dumps({'albums': cards, 'total': len(ids)}, ensure_ascii=False))
+
+def cmd_chart(args):
+    client = get_client()
+    ch = client.chart()
+    pl = getattr(ch, 'chart', None)
+    shorts = list(pl.fetch_tracks()) if pl is not None and hasattr(pl, 'fetch_tracks') else []
+    offset, limit = page_bounds(args)
+    tracks = fetch_page_tracks(client, shorts, offset, limit)
+    print(json.dumps({'tracks': tracks, 'total': len(shorts)}, ensure_ascii=False))
 
 def cmd_like(args):
     client = get_client()

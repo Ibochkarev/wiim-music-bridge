@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
+import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue';
 import { Heart, ListPlus, MoreVertical, Play } from 'lucide-vue-next';
 import type { MusicItem } from '../../types/api';
 import { formatTime } from '../../utils/format';
@@ -28,8 +28,24 @@ function isCurrent(item: MusicItem): boolean {
 
 // One open row menu at a time; closed by clicking anywhere else.
 const openMenu = ref<string | null>(null);
-function toggleMenu(id: string): void {
-  openMenu.value = openMenu.value === id ? null : id;
+const dropUp = ref(false);
+
+/**
+ * Opens/closes the row menu and flips it up when there is no room below.
+ * @param {string} id
+ * @param {MouseEvent} event
+ */
+async function toggleMenu(id: string, event: MouseEvent): Promise<void> {
+  if (openMenu.value === id) {
+    openMenu.value = null;
+    return;
+  }
+  openMenu.value = id;
+  dropUp.value = false;
+  await nextTick();
+  const wrap = (event.currentTarget as HTMLElement).closest('.menu-wrap');
+  const menu = wrap?.querySelector('.menu');
+  if (menu) dropUp.value = menu.getBoundingClientRect().bottom > window.innerHeight - 8;
 }
 function closeMenu(): void {
   openMenu.value = null;
@@ -73,11 +89,11 @@ onBeforeUnmount(() => document.removeEventListener('click', closeMenu));
           aria-haspopup="menu"
           :aria-expanded="openMenu === item.id"
           :aria-label="t('common.actions')"
-          @click.stop="toggleMenu(item.id)"
+          @click.stop="toggleMenu(item.id, $event)"
         >
           <MoreVertical :size="16" aria-hidden="true" />
         </button>
-        <div v-if="openMenu === item.id" class="menu" role="menu" @click.stop>
+        <div v-if="openMenu === item.id" class="menu" :class="{ up: dropUp }" role="menu" @click.stop>
           <button type="button" role="menuitem" @click="openMenu = null; $emit('play', item)">
             <Play :size="14" aria-hidden="true" /> {{ t('common.playNow') }}
           </button>
@@ -215,6 +231,10 @@ onBeforeUnmount(() => document.removeEventListener('click', closeMenu));
   font-size: var(--text-sm);
   color: var(--color-text-primary);
   min-height: 2.25rem;
+}
+.menu.up {
+  top: auto;
+  bottom: calc(100% + var(--space-1));
 }
 .menu button:hover {
   background: var(--color-surface-hover);

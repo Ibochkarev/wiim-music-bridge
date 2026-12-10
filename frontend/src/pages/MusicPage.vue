@@ -108,6 +108,13 @@ async function loadMoreLiked(): Promise<void> {
   }
 }
 
+function onWavePlay(item: MusicItem): void {
+  void player.playNow({ ...item, waveStation: waveStation.value ?? 'user:onyourwave' } as any);
+}
+function onWaveQueue(item: MusicItem): void {
+  void player.addToQueue({ ...item, waveStation: waveStation.value ?? 'user:onyourwave' } as any);
+}
+
 function onPlay(item: MusicItem): void {
   if (item.trackId) void player.playNow(item);
 }
@@ -193,7 +200,7 @@ onMounted(loadCollection);
 
     <template v-if="tab === 'wave' && !loading">
       <div class="wave-bar">
-        <div class="wave-strip" role="listbox" :aria-label="t('music.wave')">
+        <div class="wave-strip scroll-fade" role="listbox" :aria-label="t('music.wave')">
           <button type="button" class="wave-chip" :class="{ active: !waveStation }" role="option" :aria-selected="!waveStation" @click="selectStation(undefined)">
             <span class="wave-avatar default" aria-hidden="true"><MusicIcon :size="16" /></span>
             <span class="wave-name">{{ t('music.wave') }}</span>
@@ -218,7 +225,7 @@ onMounted(loadCollection);
         </div>
         <button type="button" class="btn sm shake" :disabled="shaking" @click="shake">{{ t('music.shake') }}</button>
       </div>
-      <TrackList v-if="wave.length" :items="wave" @play="onPlay" @queue="onQueue" @like="onLike" />
+      <TrackList v-if="wave.length" :items="wave" @play="onWavePlay" @queue="onWaveQueue" @like="onLike" />
       <EmptyState v-else :message="t('music.emptySection')" />
     </template>
   </div>

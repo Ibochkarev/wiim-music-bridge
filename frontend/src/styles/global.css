@@ -237,6 +237,12 @@ img {
   }
 }
 
+/* Horizontal scrollers fade at the right edge to hint more content. */
+.scroll-fade {
+  mask-image: linear-gradient(to right, #000 0, #000 calc(100% - 2rem), transparent 100%);
+  -webkit-mask-image: linear-gradient(to right, #000 0, #000 calc(100% - 2rem), transparent 100%);
+}
+
 /* --- Motion primitives (transform/opacity only) --- */
 
 @keyframes rise-in {
