@@ -52,3 +52,7 @@
 | P6-STAB-003 | UUID устройства переживает перезапуск | auto | PASS | `.cache/device-uuid.txt` |
 | P6-STAB-004 | Пагинация ContentDirectory | auto | PASS | StartingIndex=5, RequestedCount=3 → 3 из 20 |
 | P6-STAB-001 | Серия стабильностных сценариев | manual+auto | NOT RUN |  |
+| P7-UNIT-001 | Unit-тесты (DIDL, range, search criteria, upstream allowlist) | auto | PASS | 17 тестов, `npm test` |
+| P7-INT-001 | Integration: adapter client (dedup, cancel, retry) | auto | PASS | 4 теста с фейковым адаптером |
+| P7-INT-002 | Integration: HTTP/DLNA server (descriptions, Browse, Search, media Range/416, stream proxy) | auto | PASS | 5 тестов, ephemeral port |
+| P7-CI-001 | GitHub Actions CI (Node 22/24, Python, secrets check) | auto | READY | Workflow добавлен; результат проверить на GitHub |
