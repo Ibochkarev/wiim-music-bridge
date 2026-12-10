@@ -26,7 +26,7 @@ function setup() {
   const controller = fakeController();
   const cacheDir = fs.mkdtempSync(path.join(os.tmpdir(), 'wmb-player-'));
   const queue = createQueue({ cacheDir });
-  const state = { pollOnce: async () => {}, get: () => ({ ok: true }) };
+  const state = { pollOnce: async () => {}, refreshVolume: async () => {}, get: () => ({ ok: true }) };
   const player = createPlayer({ controller, queue, state, config: { baseUrl: 'http://192.0.2.10:8899' } });
   return { controller, queue, player };
 }
