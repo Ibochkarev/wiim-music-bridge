@@ -1,0 +1,3 @@
+# Python dependencies for the Yandex Music provider adapter.
+# Install: python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
+yandex-music==3.2.3

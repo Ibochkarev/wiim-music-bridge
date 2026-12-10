@@ -1,0 +1,14 @@
+{
+  "name": "wiim-music-bridge",
+  "version": "0.2.0",
+  "description": "A local UPnP/DLNA bridge for streaming music services to WiiM devices.",
+  "type": "module",
+  "private": true,
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "start": "node src/main.mjs",
+    "check": "node --check src/main.mjs && node --check src/http-server.mjs"
+  }
+}
