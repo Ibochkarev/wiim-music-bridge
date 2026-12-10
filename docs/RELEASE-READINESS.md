@@ -32,11 +32,13 @@
 | Auto tests | PARTIAL | 27 backend (unit + integration) + 8 frontend (vitest) |
 | Docs | PASS | README EN/RU, installation, configuration, security, troubleshooting |
 | CI | PASS | GitHub Actions green (Node 22/24, Python, secrets check) |
+| Docker image | PASS | Собирается; контейнер отдал /healthz, SPA, admin API и поиск (macOS bridge network) |
+| Docker DLNA/SSDP | NOT TESTED | Нужен Linux host network + WiiM |
+| Clean install | PASS | Свежий `git archive`: npm ci, venv+pip, frontend build, запуск без токена (macOS) |
 | License | PASS | Apache-2.0 (`LICENSE`, `package.json`) |
 
 ## Блокеры для 1.0.0
 
-2. Чистая установка по документации не проверена на новой машине.
 3. Linux ARM64 (Khadas VIM2 Max) не проверен.
 4. Истечение подписанного URL и восстановление после потери сети не проверены на устройстве.
 5. Длительные прогоны и большие каталоги не проверены.
