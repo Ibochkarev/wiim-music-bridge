@@ -5,11 +5,11 @@ const { toasts, dismiss } = useToast();
 </script>
 
 <template>
-  <div class="toast-host" aria-live="polite" aria-atomic="false">
+  <TransitionGroup name="toast" tag="div" class="toast-host" aria-live="polite" aria-atomic="false">
     <button v-for="t in toasts" :key="t.id" type="button" class="toast" :class="t.kind" @click="dismiss(t.id)">
       {{ t.message }}
     </button>
-  </div>
+  </TransitionGroup>
 </template>
 
 <style scoped>
@@ -32,6 +32,15 @@ const { toasts, dismiss } = useToast();
   font-size: var(--text-sm);
   text-align: left;
   color: var(--color-text-primary);
+}
+.toast-enter-active,
+.toast-leave-active {
+  transition: opacity 160ms var(--ease-out-expo), transform 160ms var(--ease-out-expo);
+}
+.toast-enter-from,
+.toast-leave-to {
+  opacity: 0;
+  transform: translateY(8px) scale(0.98);
 }
 .toast.error {
   border-color: var(--color-danger);

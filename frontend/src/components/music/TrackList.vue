@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue';
-import { AudioLines, Heart, ListPlus, Play } from 'lucide-vue-next';
+import { Heart, ListPlus, Play } from 'lucide-vue-next';
 import type { MusicItem } from '../../types/api';
 import { formatTime } from '../../utils/format';
 import { useI18n } from '../../i18n';
@@ -12,6 +12,7 @@ defineEmits<{ play: [MusicItem]; queue: [MusicItem]; like: [MusicItem] }>();
 
 const { t } = useI18n();
 const { playback } = usePlayer();
+const isPlaying = computed(() => playback.value?.transport?.state === 'PLAYING');
 
 /** Track id currently loaded on the renderer, parsed from its stream URI. */
 const currentTrackId = computed(() => {
@@ -27,7 +28,14 @@ function isCurrent(item: MusicItem): boolean {
 
 <template>
   <ul class="tracks">
-    <li v-for="item in items" :key="item.id" class="track" :class="{ playing: isCurrent(item) }">
+    <li
+      v-for="(item, index) in items"
+      :key="item.id"
+      class="track stagger-item"
+      :class="{ playing: isCurrent(item) }"
+      :style="{ '--i': Math.min(index, 14) }"
+      @click="$emit('play', item)"
+    >
       <CoverArt :src="item.cover" :alt="item.album || item.title" class="art" />
       <div class="meta">
         <span class="title">{{ item.title }}</span>
@@ -36,16 +44,18 @@ function isCurrent(item: MusicItem): boolean {
           <template v-if="item.album"> · {{ item.album }}</template>
         </span>
       </div>
-      <span v-if="isCurrent(item)" class="playing-mark" :aria-label="t('queue.nowOnWiim')"><AudioLines :size="16" aria-hidden="true" /></span>
+      <span v-if="isCurrent(item)" class="playing-mark" :aria-label="t('queue.nowOnWiim')">
+        <span class="eq" :class="{ paused: !isPlaying }" aria-hidden="true"><i></i><i></i><i></i></span>
+      </span>
       <span class="duration muted">{{ item.durationSec ? formatTime(item.durationSec) : '' }}</span>
       <div class="actions">
-        <button type="button" class="btn icon ghost sm" :aria-label="t('common.playNow')" :title="t('common.playNow')" @click="$emit('play', item)">
+        <button type="button" class="btn icon ghost sm" :aria-label="t('common.playNow')" :title="t('common.playNow')" @click.stop="$emit('play', item)">
           <Play :size="16" aria-hidden="true" />
         </button>
-        <button type="button" class="btn icon ghost sm" :aria-label="t('common.addToQueue')" :title="t('common.addToQueue')" @click="$emit('queue', item)">
+        <button type="button" class="btn icon ghost sm" :aria-label="t('common.addToQueue')" :title="t('common.addToQueue')" @click.stop="$emit('queue', item)">
           <ListPlus :size="16" aria-hidden="true" />
         </button>
-        <button type="button" class="btn icon ghost sm" :aria-label="t('common.like')" :title="t('common.like')" @click="$emit('like', item)">
+        <button type="button" class="btn icon ghost sm" :aria-label="t('common.like')" :title="t('common.like')" @click.stop="$emit('like', item)">
           <Heart :size="16" aria-hidden="true" />
         </button>
       </div>
@@ -68,8 +78,14 @@ function isCurrent(item: MusicItem): boolean {
   padding: var(--space-2);
   border-radius: var(--radius-md);
 }
+.track {
+  cursor: pointer;
+}
 .track:hover {
   background: var(--color-surface-hover);
+}
+.track:active {
+  background: var(--color-surface-secondary);
 }
 .track.playing {
   background: var(--color-surface-secondary);

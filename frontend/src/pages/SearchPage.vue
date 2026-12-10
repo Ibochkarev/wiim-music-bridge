@@ -9,6 +9,7 @@ import { useI18n } from '../i18n';
 import TrackList from '../components/music/TrackList.vue';
 import ItemGrid from '../components/music/ItemGrid.vue';
 import EmptyState from '../components/ui/EmptyState.vue';
+import SkeletonList from '../components/ui/SkeletonList.vue';
 import ErrorState from '../components/ui/ErrorState.vue';
 
 const { t } = useI18n();
@@ -81,7 +82,7 @@ async function onLike(item: MusicItem): Promise<void> {
     </div>
 
     <ErrorState v-if="error" :message="error" :retry-label="t('common.retry')" @retry="doSearch" />
-    <p v-if="loading" class="muted">{{ t('common.loading') }}</p>
+    <SkeletonList v-if="loading" :rows="8" />
 
     <template v-if="!loading && searched && !error">
       <p class="muted small">{{ total }} results</p>

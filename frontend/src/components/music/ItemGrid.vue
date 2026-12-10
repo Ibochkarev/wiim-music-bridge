@@ -20,7 +20,13 @@ const visible = computed(() => props.items.filter((i) => i.kind !== 'track'));
 
 <template>
   <div class="grid">
-    <RouterLink v-for="item in visible" :key="item.id" :to="linkFor(item)" class="card item">
+    <RouterLink
+      v-for="(item, index) in visible"
+      :key="item.id"
+      :to="linkFor(item)"
+      class="card item stagger-item"
+      :style="{ '--i': Math.min(index, 14) }"
+    >
       <CoverArt :src="item.cover" :alt="item.title" />
       <span class="title">{{ item.title }}</span>
       <span class="sub muted">

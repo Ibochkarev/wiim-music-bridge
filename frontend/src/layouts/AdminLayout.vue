@@ -18,7 +18,11 @@ const { t } = useI18n();
     <div class="main">
       <TopBar />
       <main id="main" class="content">
-        <router-view />
+        <router-view v-slot="{ Component }">
+          <transition name="page" mode="out-in">
+            <component :is="Component" />
+          </transition>
+        </router-view>
       </main>
       <MiniPlayer />
       <BottomTabs />
@@ -65,6 +69,21 @@ const { t } = useI18n();
 }
 .skip:focus {
   left: var(--space-2);
+}
+
+/* Route transition: transform + opacity only. */
+.page-enter-active {
+  transition: opacity 180ms var(--ease-out-expo), transform 180ms var(--ease-out-expo);
+}
+.page-enter-from {
+  opacity: 0;
+  transform: translateY(6px);
+}
+.page-leave-active {
+  transition: opacity 100ms var(--ease-standard);
+}
+.page-leave-to {
+  opacity: 0;
 }
 @media (max-width: 63.9375rem) {
   .shell {

@@ -8,6 +8,7 @@ import { useToast } from '../composables/useToast';
 import { useI18n } from '../i18n';
 import TrackList from '../components/music/TrackList.vue';
 import EmptyState from '../components/ui/EmptyState.vue';
+import SkeletonList from '../components/ui/SkeletonList.vue';
 import ErrorState from '../components/ui/ErrorState.vue';
 
 const props = defineProps<{ kind: 'album' | 'artist' | 'playlist'; id?: string; owner?: string; playlistKind?: string }>();
@@ -72,7 +73,7 @@ async function onLike(item: MusicItem): Promise<void> {
     </header>
 
     <ErrorState v-if="error" :message="error" :retry-label="t('common.retry')" @retry="load" />
-    <p v-if="loading" class="muted">{{ t('common.loading') }}</p>
+    <SkeletonList v-if="loading" :rows="8" />
 
     <template v-if="!loading && !error">
       <TrackList v-if="items.length" :items="items" @play="onPlay" @queue="onQueue" @like="onLike" />

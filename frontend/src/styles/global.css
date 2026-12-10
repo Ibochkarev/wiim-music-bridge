@@ -94,8 +94,14 @@ img {
   transition: background var(--motion-fast) var(--ease-standard);
   min-height: 2.25rem;
 }
+.btn {
+  transition: background var(--motion-fast) var(--ease-standard), transform var(--motion-fast) var(--ease-standard);
+}
 .btn:hover:not(:disabled) {
   background: var(--color-surface-hover);
+}
+.btn:active:not(:disabled) {
+  transform: translateY(1px) scale(0.99);
 }
 .btn.primary {
   background: var(--color-accent);
@@ -209,5 +215,83 @@ img {
   *::after {
     animation-duration: 0.01ms !important;
     transition-duration: 0.01ms !important;
+  }
+}
+
+/* --- Motion primitives (transform/opacity only) --- */
+
+@keyframes rise-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* Staggered list entry; --i is capped by the component. */
+.stagger-item {
+  animation: rise-in 240ms var(--ease-out-expo) both;
+  animation-delay: calc(var(--i, 0) * 16ms);
+}
+
+@keyframes shimmer {
+  from {
+    background-position: 100% 0;
+  }
+  to {
+    background-position: 0 0;
+  }
+}
+
+.skeleton {
+  border-radius: var(--radius-md);
+  background: linear-gradient(90deg, var(--color-surface-secondary) 25%, var(--color-surface-hover) 37%, var(--color-surface-secondary) 63%);
+  background-size: 400% 100%;
+  animation: shimmer 1.4s ease infinite;
+}
+
+/* Small animated equalizer for the currently playing track. */
+.eq {
+  display: inline-flex;
+  align-items: flex-end;
+  gap: 2px;
+  height: 0.875rem;
+}
+.eq i {
+  display: block;
+  width: 3px;
+  height: 40%;
+  background: var(--color-accent);
+  border-radius: 1px;
+  animation: eq 900ms ease-in-out infinite;
+}
+.eq i:nth-child(2) {
+  animation-delay: 150ms;
+}
+.eq i:nth-child(3) {
+  animation-delay: 300ms;
+}
+.eq.paused i {
+  animation-play-state: paused;
+  height: 40%;
+}
+@keyframes eq {
+  0%,
+  100% {
+    height: 30%;
+  }
+  50% {
+    height: 100%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .stagger-item,
+  .skeleton,
+  .eq i {
+    animation: none;
   }
 }
