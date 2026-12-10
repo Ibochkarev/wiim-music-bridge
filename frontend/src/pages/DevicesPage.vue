@@ -45,10 +45,10 @@ async function onAdd(): Promise<void> {
     <section class="card">
       <h2 class="section-title">{{ t('devices.dlnaServer') }}</h2>
       <ul class="facts">
-        <li><span>Name</span><span class="mono">{{ status?.friendlyName ?? '—' }}</span></li>
-        <li><span>HTTP</span><span class="mono">{{ status?.baseUrl ?? '—' }}</span></li>
+        <li><span>{{ t('devices.name') }}</span><span class="mono">{{ status?.friendlyName ?? '—' }}</span></li>
+        <li><span>{{ t('devices.http') }}</span><span class="mono">{{ status?.baseUrl ?? '—' }}</span></li>
         <li>
-          <span>SSDP</span>
+          <span>{{ t('devices.ssdp') }}</span>
           <StatusPill :label="status?.ssdp?.running ? t('devices.advertising') : t('devices.notAdvertising')" :tone="status?.ssdp?.running ? 'ok' : 'warning'" />
         </li>
         <li><span>{{ t('devices.ssdpLastNotify') }}</span><span class="mono small">{{ status?.ssdp?.lastNotifyAt ?? '—' }}</span></li>
@@ -92,7 +92,7 @@ async function onAdd(): Promise<void> {
         <ul class="facts mono small">
           <li><span>device.xml</span><span>{{ status?.baseUrl }}/device.xml</span></li>
           <li><span>ContentDirectory</span><span>{{ status?.baseUrl }}/contentdirectory/control</span></li>
-          <li><span>SSE</span><span>{{ status?.baseUrl }}/api/events</span></li>
+          <li><span>{{ t('devices.sse') }}</span><span>{{ status?.baseUrl }}/api/events</span></li>
         </ul>
       </details>
     </section>

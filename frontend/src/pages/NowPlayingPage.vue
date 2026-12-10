@@ -68,7 +68,7 @@ async function likeCurrent(): Promise<void> {
     <div v-if="currentQueueItem?.cover" class="ambient" :style="{ backgroundImage: 'url(' + currentQueueItem.cover + ')' }" aria-hidden="true" />
 
     <section class="card hero">
-      <CoverArt :src="currentQueueItem?.cover" :alt="album || title" class="cover" />
+      <CoverArt :src="currentQueueItem?.cover" :alt="album || title" class="hero-cover" />
       <div class="hero-meta">
         <h2 class="title">{{ title }}</h2>
         <p class="artist muted">{{ artist }}</p>
@@ -145,6 +145,19 @@ async function likeCurrent(): Promise<void> {
 
       <p v-if="upNext" class="muted small up-next">{{ t('player.upNext') }}: {{ upNext.title }} · {{ upNext.artist }}</p>
     </section>
+
+    <section v-if="queue?.items.length" class="card stack queue-preview">
+      <div class="card-head">
+        <h2 class="section-title">{{ t('queue.serverQueue') }}</h2>
+        <RouterLink class="btn sm ghost" to="/queue">{{ t('nav.queue') }}</RouterLink>
+      </div>
+      <ul class="up-list">
+        <li v-for="(item, i) in queue.items.slice(queue.currentIndex + 1, queue.currentIndex + 4)" :key="item.id">
+          <span class="muted small up-index">{{ i + 1 }}</span>
+          <span class="ellipsis">{{ item.title }} · {{ item.artist }}</span>
+        </li>
+      </ul>
+    </section>
   </div>
 </template>
 
@@ -169,9 +182,12 @@ async function likeCurrent(): Promise<void> {
   gap: var(--space-5);
   align-items: center;
 }
-.cover {
+.hero-cover {
   width: min(15rem, 38vw);
   flex: 0 0 auto;
+  border-radius: var(--radius-xl);
+  overflow: hidden;
+  box-shadow: var(--shadow-md);
 }
 .hero-meta {
   flex: 1;
@@ -237,6 +253,11 @@ async function likeCurrent(): Promise<void> {
   justify-content: center;
   gap: var(--space-3);
 }
+/* Music-player convention: round transport controls. */
+.buttons .btn,
+.secondary .btn {
+  border-radius: 50%;
+}
 .big {
   min-width: 3.5rem;
   min-height: 3.5rem;
@@ -262,6 +283,40 @@ async function likeCurrent(): Promise<void> {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+.queue-preview {
+  grid-column: 1 / -1;
+  gap: var(--space-2);
+}
+.card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+.card-head .section-title {
+  margin-bottom: 0;
+}
+.up-list {
+  list-style: none;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+.up-list li {
+  display: flex;
+  gap: var(--space-2);
+  align-items: baseline;
+}
+.up-index {
+  min-width: 1ch;
+  text-align: right;
+}
+.ellipsis {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 
 /* 7" landscape (e.g. 1024x600): put cover and controls side by side. */
 @media (min-width: 48rem) {
@@ -278,7 +333,7 @@ async function likeCurrent(): Promise<void> {
   .player {
     gap: var(--space-2);
   }
-  .cover {
+  .hero-cover {
     width: min(10rem, 30vw);
   }
   .hero,

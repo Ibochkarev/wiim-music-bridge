@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import { useRouter } from 'vue-router';
-import { Pause, Play, SkipBack, SkipForward } from 'lucide-vue-next';
+import { ChevronUp, Pause, Play, SkipBack, SkipForward } from 'lucide-vue-next';
 import { usePlayer } from '../../composables/usePlayer';
 import { useI18n } from '../../i18n';
 import { formatTime } from '../../utils/format';
@@ -25,13 +25,14 @@ const offline = computed(() => !isOnline.value);
 
 <template>
   <footer class="mini" aria-label="Mini player">
-    <button type="button" class="info" @click="router.push('/now-playing')">
+    <button type="button" class="info" :aria-label="t('player.openNowPlaying')" :title="t('player.openNowPlaying')" @click="router.push('/now-playing')">
       <CoverArt :src="currentQueueItem?.cover" :alt="playback?.track?.album || title" class="art" />
       <span class="text">
         <span class="title">{{ title }}</span>
         <span class="artist muted">{{ artist }}</span>
         <span v-if="offline" class="offline">{{ t('player.wiimOffline') }}</span>
       </span>
+      <ChevronUp :size="16" class="expand" aria-hidden="true" />
     </button>
     <div class="controls">
       <button type="button" class="btn icon ghost" :disabled="offline" :aria-label="t('common.previous')" @click="previous()">
@@ -74,10 +75,22 @@ const offline = computed(() => !isOnline.value);
   gap: var(--space-3);
   background: none;
   border: none;
-  padding: 0;
+  padding: var(--space-1) var(--space-2);
+  margin-left: calc(-1 * var(--space-2));
+  border-radius: var(--radius-md);
   text-align: left;
   min-width: 0;
   color: var(--color-text-primary);
+  cursor: pointer;
+  transition: background var(--motion-fast) var(--ease-standard);
+}
+.info:hover {
+  background: var(--color-surface-hover);
+}
+.expand {
+  color: var(--color-text-muted);
+  flex: 0 0 auto;
+  margin-left: auto;
 }
 .art {
   width: 3rem;
@@ -109,6 +122,9 @@ const offline = computed(() => !isOnline.value);
   display: flex;
   align-items: center;
   gap: var(--space-1);
+}
+.controls .btn {
+  border-radius: 50%;
 }
 .progress-wrap {
   display: flex;

@@ -23,6 +23,11 @@ const poll = usePolling(async () => {
 }, 10_000);
 
 const lastStream = computed(() => status.value?.recentStreams?.[0] ?? null);
+/** Shows only the tail of the interpreter path; the full path is in the tooltip. */
+const pythonLabel = computed(() => {
+  const full = status.value?.python || '';
+  return full ? full.split('/').slice(-2).join('/') : '—';
+});
 const quality = computed(() => qualityFromCodec(lastStream.value?.codec, lastStream.value?.bitrate));
 const transportLabel = computed(() => playback.value?.transport?.state ?? t('common.unknown'));
 const playbackTone = computed(() => (playback.value?.transport?.state === 'PLAYING' ? 'ok' : playback.value?.device ? 'info' : 'unknown'));
@@ -32,13 +37,16 @@ const playbackTone = computed(() => (playback.value?.transport?.state === 'PLAYI
   <div class="stack">
     <ErrorState v-if="poll.error.value" :message="poll.error.value" :retry-label="t('common.retry')" @retry="poll.refresh()" />
 
-    <section class="card">
-      <h2 class="section-title">{{ t('overview.bridgeStatus') }}</h2>
+    <section class="card stack">
+      <div class="card-head">
+        <h2 class="section-title">{{ t('overview.bridgeStatus') }}</h2>
+        <StatusPill :label="status ? t('common.online') : t('common.loading')" tone="ok" />
+      </div>
       <div class="grid stats">
         <div class="stat"><span class="label">{{ t('overview.version') }}</span><span class="value">{{ status?.version ?? '—' }}</span></div>
         <div class="stat"><span class="label">{{ t('overview.uptime') }}</span><span class="value">{{ status ? formatUptime(status.uptimeSec) : '—' }}</span></div>
         <div class="stat"><span class="label">{{ t('overview.node') }}</span><span class="value mono">{{ status?.node ?? '—' }}</span></div>
-        <div class="stat"><span class="label">{{ t('overview.python') }}</span><span class="value mono small">{{ status?.python ?? '—' }}</span></div>
+        <div class="stat"><span class="label">{{ t('overview.python') }}</span><span class="value mono small" :title="status?.python">{{ pythonLabel }}</span></div>
       </div>
     </section>
 
@@ -57,21 +65,21 @@ const playbackTone = computed(() => (playback.value?.transport?.state === 'PLAYI
         </p>
       </section>
 
-      <section class="card">
+      <section class="card stack">
         <h2 class="section-title">{{ t('overview.musicServices') }}</h2>
         <div class="service">
           <span class="service-name">{{ t('overview.yandexMusic') }}</span>
           <StatusPill :label="status?.yandex?.enabled ? t('overview.enabled') : t('overview.disabled')" :tone="status?.yandex?.enabled ? 'ok' : 'warning'" />
         </div>
         <p class="muted small">
-          adapter: {{ status?.yandex?.activeChildren ?? 0 }} active · {{ status?.yandex?.cachedTracks ?? 0 }} cached
+          {{ t('monitoring.adapter') }}: {{ status?.yandex?.activeChildren ?? 0 }} {{ t('common.active') }} · {{ status?.yandex?.cachedTracks ?? 0 }} {{ t('common.cached') }}
         </p>
         <RouterLink class="btn sm" to="/music">{{ t('overview.openService') }}</RouterLink>
       </section>
     </div>
 
     <div class="two">
-      <section class="card">
+      <section class="card stack">
         <h2 class="section-title">{{ t('overview.lastRequested') }}</h2>
         <template v-if="lastStream">
           <p class="mono small">track {{ lastStream.trackId }} · {{ lastStream.codec ?? '?' }} · HTTP {{ lastStream.status ?? '?' }}</p>
@@ -81,15 +89,15 @@ const playbackTone = computed(() => (playback.value?.transport?.state === 'PLAYI
         <p v-else class="muted">{{ t('overview.noStreams') }}</p>
       </section>
 
-      <section class="card">
+      <section class="card stack">
         <h2 class="section-title">{{ t('overview.audioQuality') }}</h2>
         <StatusPill :label="t(qualityKey(quality))" :tone="quality === 'lossless_reported' ? 'ok' : 'neutral'" />
-        <p class="muted small">codec: {{ lastStream?.codec ?? t('common.unknown') }} · bitrate: {{ lastStream?.bitrate ?? t('overview.notAvailable') }}</p>
-        <p class="muted small">sample rate / bit depth: {{ t('overview.notAvailable') }} (renderer does not report)</p>
+        <p class="muted small">{{ t('overview.codec') }}: {{ lastStream?.codec ?? t('common.unknown') }} · {{ t('overview.bitrate') }}: {{ lastStream?.bitrate ?? t('overview.notAvailable') }}</p>
+        <p class="muted small">{{ t('overview.sampleRate') }}: {{ t('overview.notAvailable') }} ({{ t('overview.rendererNoReport') }})</p>
       </section>
     </div>
 
-    <section class="card">
+    <section class="card stack">
       <h2 class="section-title">{{ t('overview.recentActivity') }}</h2>
       <ul class="logs">
         <li v-for="(entry, i) in logs" :key="i" class="mono small">
@@ -103,6 +111,18 @@ const playbackTone = computed(() => (playback.value?.transport?.state === 'PLAYI
 </template>
 
 <style scoped>
+.card.stack {
+  gap: var(--space-3);
+}
+.card.stack .section-title {
+  margin-bottom: 0;
+}
+.card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
 .stats {
   grid-template-columns: repeat(auto-fill, minmax(10rem, 1fr));
 }
@@ -156,7 +176,6 @@ const playbackTone = computed(() => (playback.value?.transport?.state === 'PLAYI
   align-items: center;
   justify-content: space-between;
   gap: var(--space-3);
-  margin-bottom: var(--space-2);
 }
 .service-name {
   font-weight: 600;

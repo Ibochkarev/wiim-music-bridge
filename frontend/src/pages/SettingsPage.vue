@@ -67,8 +67,8 @@ onMounted(async () => {
     <section class="card">
       <h2 class="section-title">{{ t('settings.diagnostics') }}</h2>
       <dl class="info">
-        <dt>Node.js</dt><dd class="mono">{{ status?.node ?? '—' }}</dd>
-        <dt>Python</dt><dd class="mono">{{ status?.python ?? '—' }}</dd>
+        <dt>{{ t('overview.node') }}</dt><dd class="mono">{{ status?.node ?? '—' }}</dd>
+        <dt>{{ t('overview.python') }}</dt><dd class="mono">{{ status?.python ?? '—' }}</dd>
         <dt>{{ t('settings.mediaDir') }}</dt><dd class="mono">{{ status?.mediaDir ?? '—' }}</dd>
         <dt>{{ t('settings.searchCaps') }}</dt><dd class="mono">{{ status?.language ?? '—' }}</dd>
         <dt>{{ t('settings.adminEndpoints') }}</dt>
@@ -79,6 +79,9 @@ onMounted(async () => {
 </template>
 
 <style scoped>
+.setting + .setting {
+  border-top: 1px solid var(--color-border);
+}
 .setting {
   display: flex;
   align-items: center;

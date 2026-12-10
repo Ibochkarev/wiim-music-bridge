@@ -46,10 +46,10 @@ async function clearLogs(): Promise<void> {
     <ErrorState v-if="poll.error.value" :message="`${t('monitoring.staleData')}: ${poll.error.value}`" :retry-label="t('common.retry')" @retry="poll.refresh()" />
 
     <section class="card metrics">
-      <div class="metric"><span class="label">Uptime</span><span class="value">{{ status ? formatUptime(status.uptimeSec) : '—' }}</span></div>
-      <div class="metric"><span class="label">Node.js</span><span class="value mono">{{ status?.node ?? '—' }}</span></div>
-      <div class="metric"><span class="label">SSDP</span><span class="value">{{ status?.ssdp?.running ? 'running' : 'stopped' }}</span></div>
-      <div class="metric"><span class="label">Yandex adapter</span><span class="value">{{ status?.yandex?.activeChildren ?? 0 }} active</span></div>
+      <div class="metric"><span class="label">{{ t('overview.uptime') }}</span><span class="value">{{ status ? formatUptime(status.uptimeSec) : '—' }}</span></div>
+      <div class="metric"><span class="label">{{ t('overview.node') }}</span><span class="value mono">{{ status?.node ?? '—' }}</span></div>
+      <div class="metric"><span class="label">SSDP</span><span class="value">{{ status?.ssdp?.running ? t('common.running') : t('common.stopped') }}</span></div>
+      <div class="metric"><span class="label">{{ t('monitoring.adapter') }}</span><span class="value">{{ status?.yandex?.activeChildren ?? 0 }} {{ t('common.active') }}</span></div>
     </section>
 
     <section class="card">
@@ -57,7 +57,7 @@ async function clearLogs(): Promise<void> {
       <EmptyState v-if="!status?.recentStreams?.length" :message="t('overview.noStreams')" />
       <div v-else class="streams">
         <div class="stream head-row" aria-hidden="true">
-          <span>Time</span><span>Track</span><span>Codec</span><span>Bitrate</span><span>HTTP</span><span>Range</span>
+          <span>{{ t('monitoring.time') }}</span><span>{{ t('monitoring.track') }}</span><span>{{ t('monitoring.codec') }}</span><span>{{ t('monitoring.bitrate') }}</span><span>{{ t('monitoring.http') }}</span><span>{{ t('monitoring.range') }}</span>
         </div>
         <div v-for="(s, i) in status.recentStreams" :key="i" class="stream">
           <span class="muted">{{ timeAgo(s.at) }}</span>

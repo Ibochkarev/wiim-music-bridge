@@ -102,7 +102,7 @@ async function onLike(item: MusicItem): Promise<void> {
     <SkeletonList v-if="loading" :rows="8" />
 
     <template v-if="!loading && searched && !error">
-      <p class="muted small">{{ total }} results</p>
+      <p class="muted small">{{ t('common.results', { count: total }) }}</p>
       <TrackList v-if="type === 'track' && items.length" :items="items" @play="onPlay" @queue="onQueue" @like="onLike" />
       <ItemGrid v-else-if="items.length" :items="items" />
       <EmptyState v-else :message="t('search.noResults')" :hint="t('search.hint')" />

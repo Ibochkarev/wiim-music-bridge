@@ -14,8 +14,18 @@ function initialLanguage(): Language {
 const locale = ref<Language>(initialLanguage());
 const messages = { en, ru } as const;
 
-export function t(key: MessageKey): string {
-  return messages[locale.value][key] ?? en[key] ?? key;
+/**
+ * Translates a key for the current locale.
+ * @param {MessageKey} key
+ * @param {Record<string, string|number>} [params] values for {placeholders}
+ * @returns {string}
+ */
+export function t(key: MessageKey, params?: Record<string, string | number>): string {
+  let text = messages[locale.value][key] ?? en[key] ?? key;
+  if (params) {
+    for (const [name, value] of Object.entries(params)) text = text.split(`{${name}}`).join(String(value));
+  }
+  return text;
 }
 
 export function setLanguage(lang: Language): void {

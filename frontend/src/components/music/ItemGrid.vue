@@ -2,8 +2,10 @@
 import { computed } from 'vue';
 import type { MusicItem } from '../../types/api';
 import CoverArt from '../ui/CoverArt.vue';
+import { useI18n } from '../../i18n';
 
 const props = defineProps<{ items: MusicItem[] }>();
+const { t } = useI18n();
 
 /** Builds the detail route for a catalog container item. */
 /** Builds the detail route; the title is passed along so the header can show it. */
@@ -30,7 +32,7 @@ const visible = computed(() => props.items.filter((i) => i.kind !== 'track'));
       <CoverArt :src="item.cover" :alt="item.title" />
       <span class="title">{{ item.title }}</span>
       <span class="sub muted">
-        {{ item.artist || (item.trackCount != null ? `${item.trackCount} tracks` : '') }}
+        {{ item.artist || (item.trackCount != null ? t('music.trackCount', { count: item.trackCount }) : '') }}
       </span>
     </RouterLink>
   </div>
