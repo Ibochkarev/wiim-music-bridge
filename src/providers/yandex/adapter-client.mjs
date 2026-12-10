@@ -20,7 +20,13 @@ export function createYandexClient(config) {
   const activeChildren = new Set();
 
   let queue = Promise.resolve();
-  function enqueue(task) {
+  /**
+ * Serializes adapter invocations.
+ * @template T
+ * @param {() => Promise<T>} task
+ * @returns {Promise<T>}
+ */
+function enqueue(task) {
     const run = queue.then(task, task);
     queue = run.then(
       () => {},
@@ -29,7 +35,14 @@ export function createYandexClient(config) {
     return run;
   }
 
-  function runOnce(args, timeoutMs, shouldRun) {
+  /**
+ * Runs one adapter process and parses its JSON stdout.
+ * @param {string[]} args
+ * @param {number} timeoutMs
+ * @param {(() => boolean)|undefined} shouldRun
+ * @returns {Promise<any>}
+ */
+function runOnce(args, timeoutMs, shouldRun) {
     return new Promise((resolve, reject) => {
       const child = spawn(config.pythonBin, [config.adapterPath, ...args], {
         cwd: config.projectRoot,
@@ -113,7 +126,13 @@ export function createYandexClient(config) {
     return data;
   }
 
-  function cachedList(key, fn) {
+  /**
+ * Caches a provider list response for a short TTL.
+ * @param {string} key
+ * @param {() => Promise<any>} fn
+ * @returns {Promise<any>}
+ */
+function cachedList(key, fn) {
     const hit = cache.lists.get(key);
     if (hit && Date.now() - hit.at < LIST_CACHE_TTL_MS) return Promise.resolve(hit.data);
     return fn().then((data) => {
@@ -198,11 +217,19 @@ export function createYandexClient(config) {
     return { promise: entry.promise, release };
   }
 
-  function invalidate(trackId) {
+  /**
+ * Drops a cached resolved track (e.g. after an expired URL).
+ * @param {string} trackId
+ */
+function invalidate(trackId) {
     cache.track.delete(trackId);
   }
 
-  function stats() {
+  /**
+ * Diagnostic counters for the admin panel.
+ * @returns {Record<string, any>}
+ */
+function stats() {
     return {
       enabled,
       activeChildren: activeChildren.size,
@@ -212,7 +239,8 @@ export function createYandexClient(config) {
     };
   }
 
-  function shutdown() {
+  /** Kills any adapter processes still running. */
+function shutdown() {
     for (const child of activeChildren) {
       try {
         child.kill('SIGKILL');

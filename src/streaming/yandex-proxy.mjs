@@ -5,6 +5,13 @@ const UPSTREAM_HEADER_TIMEOUT_MS = 20_000;
 const UPSTREAM_READ_TIMEOUT_MS = 30_000;
 const MAX_URL_REFRESHES = 1;
 
+/**
+ * Reads one chunk from a web stream, aborting on timeout.
+ * @param {ReadableStreamDefaultReader<Uint8Array>} reader
+ * @param {number} ms
+ * @param {AbortController} controller
+ * @returns {Promise<ReadableStreamReadResult<Uint8Array>>}
+ */
 function readWithTimeout(reader, ms, controller) {
   return new Promise((resolve, reject) => {
     const timer = setTimeout(() => {

@@ -2,8 +2,13 @@
 // e.g. `upnp:class derivedfrom "object.item.audioItem" and dc:title contains "Miyagi"`.
 export function extractSearchTerm(criteria) {
   if (typeof criteria !== 'string') return '';
-  const m = /"([^"]*)"/.exec(criteria);
-  return m ? m[1].trim() : '';
+  const quoted = [...criteria.matchAll(/"([^"]*)"/g)].map((m) => m[1].trim()).filter(Boolean);
+  if (!quoted.length) return '';
+  // Prefer the term following a `contains` operator: that is the user query.
+  const contains = /contains\s*"([^"]*)"/i.exec(criteria);
+  if (contains && contains[1].trim()) return contains[1].trim();
+  // Otherwise the last quoted string is usually the term, not a class name.
+  return quoted[quoted.length - 1];
 }
 
 // Slices a list according to UPnP StartingIndex / RequestedCount.

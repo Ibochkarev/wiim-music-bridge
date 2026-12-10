@@ -32,11 +32,11 @@ export function serveMedia(req, res, urlPath, { localCatalog, serverName }) {
 
   const parsed = parseByteRange(range, size);
   if (parsed) {
-    if (parsed.malformed) {
+    if ('malformed' in parsed) {
       res.writeHead(400, { 'Content-Type': 'text/plain; charset=utf-8' });
       return res.end('bad range');
     }
-    if (parsed.unsatisfiable) {
+    if ('unsatisfiable' in parsed) {
       res.writeHead(416, { 'Content-Range': `bytes */${size}` });
       return res.end();
     }

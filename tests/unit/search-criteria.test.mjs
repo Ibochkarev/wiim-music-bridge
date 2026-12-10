@@ -3,7 +3,8 @@ import assert from 'node:assert/strict';
 import { extractSearchTerm, paginate } from '../../src/dlna/search-criteria.mjs';
 
 test('extractSearchTerm finds the first quoted term', () => {
-  assert.equal(extractSearchTerm('upnp:class derivedfrom "object.item.audioItem" and dc:title contains "Miyagi"'), 'object.item.audioItem');
+  assert.equal(extractSearchTerm('upnp:class derivedfrom "object.item.audioItem" and dc:title contains "Miyagi"'), 'Miyagi');
+  assert.equal(extractSearchTerm('upnp:class = "object.item.audioItem"'), 'object.item.audioItem');
   assert.equal(extractSearchTerm('dc:title contains "Miyagi"'), 'Miyagi');
   assert.equal(extractSearchTerm('no quotes here'), '');
   assert.equal(extractSearchTerm(undefined), '');

@@ -1,46 +1,48 @@
-import { didlEnvelope, didlItem, didlContainer, didlMusicAlbum, xmlEscape } from './didl.mjs';
+import { didlEnvelope, didlContainer, xmlEscape } from './didl.mjs';
 import { soapEnvelope } from './soap.mjs';
 import { extractSearchTerm, paginate } from './search-criteria.mjs';
 import { log, warn } from '../utils/log.mjs';
 
-// ContentDirectory service: Browse/Search over the local test catalog and
-// the Yandex Music catalog.
 /**
- * ContentDirectory service (Browse/Search).
- * @param {{ localCatalog: any, yandexCatalog: any, friendlyName: string, searchCaps?: string }} deps
+ * ContentDirectory service: Browse/Search over the Yandex Music catalog.
+ *
+ * Local test media is still served over HTTP (`/media/...`) but is not part
+ * of the browse tree anymore.
+ *
+ * @param {{ yandexCatalog: any, friendlyName: string, searchCaps?: string }} deps
  */
-export function createContentDirectory({ localCatalog, yandexCatalog, friendlyName, searchCaps: advertisedSearchCaps = '' }) {
-  async function browseResult(baseUrl, objectId, browseFlag, startingIndex, requestedCount) {
-    const tracks = localCatalog.list();
+export function createContentDirectory({ yandexCatalog, friendlyName, searchCaps: advertisedSearchCaps = '' }) {
+  /**
+   * Builds the DIDL payload for one browse request.
+   *
+   * @param {string} objectId UPnP object ID from the client
+   * @param {string} browseFlag BrowseMetadata | BrowseDirectChildren
+   * @param {number} startingIndex first child index
+   * @param {number} requestedCount number of children (0 = all remaining)
+   * @returns {Promise<{ result: string, numberReturned: number, totalMatches: number, updateID: string, alreadyPaged?: boolean }>}
+   */
+  async function browseResult(objectId, browseFlag, startingIndex, requestedCount) {
     const flag = browseFlag || 'BrowseDirectChildren';
-    const yandexEnabled = yandexCatalog && yandexCatalog.enabled;
+    const yandexEnabled = Boolean(yandexCatalog && yandexCatalog.enabled);
 
-    const rootChildren = [didlContainer('music:1', '0', 'Test Music', 1)];
-    if (yandexEnabled) rootChildren.push(didlContainer('yandex:root', '0', 'Yandex Music', 2));
+    /** Root containers, in display order. */
+    const rootChildren = [];
+    if (yandexEnabled) rootChildren.push(didlContainer('yandex:root', '0', 'Yandex Music', null));
 
     if (flag === 'BrowseMetadata') {
       const meta = [];
       if (objectId === '0') meta.push(didlContainer('0', '-1', friendlyName, rootChildren.length));
-      else if (objectId === 'music:1') meta.push(didlContainer('music:1', '0', 'Test Music', 1));
-      else if (objectId === 'album:1') meta.push(didlMusicAlbum('album:1', 'music:1', 'Test Album', tracks.length));
       else if (yandexEnabled && yandexCatalog.metadata(objectId)) meta.push(yandexCatalog.metadata(objectId));
-      else {
-        const t = tracks.find((x) => x.id === objectId);
-        if (t) meta.push(didlItem(t, baseUrl));
-      }
       return { result: meta.join(''), numberReturned: meta.length, totalMatches: meta.length, updateID: '1' };
     }
 
     if (objectId === '0') {
-      return { result: rootChildren.join(''), numberReturned: rootChildren.length, totalMatches: rootChildren.length, updateID: '1' };
-    }
-    if (objectId === 'music:1') {
-      const kids = [didlMusicAlbum('album:1', 'music:1', 'Test Album', tracks.length)];
-      return { result: kids.join(''), numberReturned: kids.length, totalMatches: kids.length, updateID: '1' };
-    }
-    if (objectId === 'album:1') {
-      const items = tracks.map((t) => didlItem(t, baseUrl)).join('');
-      return { result: items, numberReturned: tracks.length, totalMatches: tracks.length, updateID: '1' };
+      return {
+        result: rootChildren.join(''),
+        numberReturned: rootChildren.length,
+        totalMatches: rootChildren.length,
+        updateID: '1',
+      };
     }
 
     if (yandexEnabled && objectId.startsWith('yandex:')) {
@@ -48,14 +50,26 @@ export function createContentDirectory({ localCatalog, yandexCatalog, friendlyNa
       // generic slicing below must not run twice.
       const page = await yandexCatalog.browse(objectId, startingIndex, requestedCount);
       if (page) {
-        return { result: page.items.join(''), numberReturned: page.items.length, totalMatches: page.total, updateID: '1', alreadyPaged: true };
+        return {
+          result: page.items.join(''),
+          numberReturned: page.items.length,
+          totalMatches: page.total,
+          updateID: '1',
+          alreadyPaged: true,
+        };
       }
     }
 
     return { result: '', numberReturned: 0, totalMatches: 0, updateID: '1' };
   }
 
-  async function browse(argsMap, baseUrl) {
+  /**
+   * Handles a ContentDirectory:Browse action.
+   *
+   * @param {Record<string, string>} argsMap parsed SOAP arguments
+   * @returns {Promise<string>} SOAP response XML
+   */
+  async function browse(argsMap) {
     const objectId = argsMap.ObjectID ?? '0';
     const browseFlag = argsMap.BrowseFlag ?? 'BrowseDirectChildren';
     const startingIndex = Number(argsMap.StartingIndex || 0);
@@ -63,10 +77,14 @@ export function createContentDirectory({ localCatalog, yandexCatalog, friendlyNa
     log(
       `[SOAP] Browse ObjectID=${JSON.stringify(objectId)} BrowseFlag=${JSON.stringify(browseFlag)} StartingIndex=${startingIndex} RequestedCount=${requestedCount} Filter=${JSON.stringify(argsMap.Filter || '')} Sort=${JSON.stringify(argsMap.SortCriteria || '')}`
     );
-    const full = await browseResult(baseUrl, objectId, browseFlag, startingIndex, requestedCount);
+
+    const full = await browseResult(objectId, browseFlag, startingIndex, requestedCount);
     let itemsXml = full.result;
     let returned = full.numberReturned;
     let total = full.totalMatches;
+
+    // Providers that do not page themselves get sliced here. The DIDL string
+    // is split on top-level item/container boundaries.
     if (!full.alreadyPaged && browseFlag !== 'BrowseMetadata' && (startingIndex > 0 || requestedCount > 0)) {
       const parts = full.result.split(/\n(?=<item |<container )/g).filter(Boolean);
       total = parts.length;
@@ -74,6 +92,7 @@ export function createContentDirectory({ localCatalog, yandexCatalog, friendlyNa
       itemsXml = slice.join('');
       returned = slice.length;
     }
+
     const didl = didlEnvelope(itemsXml);
     const body =
       `<u:BrowseResponse xmlns:u="urn:schemas-upnp-org:service:ContentDirectory:1">` +
@@ -85,17 +104,25 @@ export function createContentDirectory({ localCatalog, yandexCatalog, friendlyNa
     return soapEnvelope(body);
   }
 
+  /**
+   * Handles a ContentDirectory:Search action.
+   * The user query is the quoted term after `contains` in SearchCriteria.
+   *
+   * @param {Record<string, string>} argsMap parsed SOAP arguments
+   * @returns {Promise<string>} SOAP response XML
+   */
   async function search(argsMap) {
     const criteria = argsMap.SearchCriteria || '';
     const containerId = argsMap.ContainerID || '0';
     log(
       `[SOAP] Search ContainerID=${JSON.stringify(containerId)} Criteria=${JSON.stringify(criteria)} StartingIndex=${argsMap.StartingIndex || 0} RequestedCount=${argsMap.RequestedCount || 0}`
     );
+
     const query = extractSearchTerm(criteria);
     if (query && yandexCatalog && yandexCatalog.enabled) {
       try {
         const data = await yandexCatalog.searchTracks(query, containerId || 'yandex:search');
-        const page = paginate(data.items, argsMap.StartingIndex, argsMap.RequestedCount);
+        const page = paginate(data.items, Number(argsMap.StartingIndex || 0), Number(argsMap.RequestedCount || 0));
         const didl = didlEnvelope(page.items.join(''));
         const body =
           `<u:SearchResponse xmlns:u="urn:schemas-upnp-org:service:ContentDirectory:1">` +
@@ -106,6 +133,7 @@ export function createContentDirectory({ localCatalog, yandexCatalog, friendlyNa
         warn('Yandex search failed', e.message);
       }
     }
+
     const didl = didlEnvelope('');
     const body =
       `<u:SearchResponse xmlns:u="urn:schemas-upnp-org:service:ContentDirectory:1">` +
@@ -114,20 +142,31 @@ export function createContentDirectory({ localCatalog, yandexCatalog, friendlyNa
     return soapEnvelope(body);
   }
 
+  /**
+   * GetSearchCapabilities. Advertising capabilities lets control points offer
+   * a search UI; the actual SearchCriteria sent by WiiM Home is logged.
+   * @returns {string}
+   */
   function searchCaps() {
-    // Advertising capabilities lets control points offer a search UI; the
-    // actual SearchCriteria sent by WiiM Home is logged and parsed.
     return soapEnvelope(
       `<u:GetSearchCapabilitiesResponse xmlns:u="urn:schemas-upnp-org:service:ContentDirectory:1"><SearchCaps>${xmlEscape(advertisedSearchCaps)}</SearchCaps></u:GetSearchCapabilitiesResponse>`
     );
   }
 
+  /**
+   * GetSortCapabilities (no sortable properties implemented yet).
+   * @returns {string}
+   */
   function sortCaps() {
     return soapEnvelope(
       `<u:GetSortCapabilitiesResponse xmlns:u="urn:schemas-upnp-org:service:ContentDirectory:1"><SortCaps></SortCaps></u:GetSortCapabilitiesResponse>`
     );
   }
 
+  /**
+   * GetSystemUpdateID (static catalog, so the ID never changes yet).
+   * @returns {string}
+   */
   function systemUpdateId() {
     return soapEnvelope(
       `<u:GetSystemUpdateIDResponse xmlns:u="urn:schemas-upnp-org:service:ContentDirectory:1"><Id>1</Id></u:GetSystemUpdateIDResponse>`

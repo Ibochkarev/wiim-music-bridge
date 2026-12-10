@@ -7,7 +7,14 @@ import { xmlEscape } from '../dlna/didl.mjs';
  * @param {{ client: any, localCatalog: any, config: any }} deps
  */
 export function createAdmin({ client, localCatalog, config }) {
-  async function handle(req, res, url) {
+  /**
+ * Handles an admin/diagnostic request.
+ * @param {import('node:http').IncomingMessage} req
+ * @param {import('node:http').ServerResponse} res
+ * @param {URL} url
+ * @returns {Promise<boolean>} true when the request was handled
+ */
+async function handle(req, res, url) {
     if (req.method === 'GET' && url.pathname === '/admin/yandex/resolve') {
       const id = (url.searchParams.get('id') || '').trim();
       if (!id) {

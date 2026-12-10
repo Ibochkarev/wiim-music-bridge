@@ -4,6 +4,12 @@
 //   { malformed: true }       - invalid header (respond 400)
 //   { unsatisfiable: true }   - valid but outside the resource (respond 416)
 //   { start, end }            - inclusive byte range (respond 206)
+/**
+ * Parses an HTTP Range header against a resource size.
+ * @param {string|undefined} header
+ * @param {number} size
+ * @returns {null|{ malformed: true }|{ unsatisfiable: true }|{ start: number, end: number }}
+ */
 export function parseByteRange(header, size) {
   if (!header) return null;
   const m = /^bytes=(\d*)-(\d*)$/.exec(String(header).trim());

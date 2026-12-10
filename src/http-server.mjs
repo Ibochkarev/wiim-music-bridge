@@ -19,7 +19,6 @@ import { log, warn } from './utils/log.mjs';
  */
 export function createHttpServer({ config, udn, localCatalog, yandexClient, yandexCatalog, admin }) {
   const contentDirectory = createContentDirectory({
-    localCatalog,
     yandexCatalog,
     friendlyName: config.friendlyName,
     searchCaps: config.searchCaps,
@@ -85,7 +84,7 @@ export function createHttpServer({ config, udn, localCatalog, yandexClient, yand
     const args = parseSoapArgs(body);
     const action = actionName(soapAction, body);
     if (kind === 'cd') {
-      if (action === 'Browse') return await contentDirectory.browse(args, config.baseUrl);
+      if (action === 'Browse') return await contentDirectory.browse(args);
       if (action === 'Search') return await contentDirectory.search(args);
       if (action === 'GetSearchCapabilities') return contentDirectory.searchCaps();
       if (action === 'GetSortCapabilities') return contentDirectory.sortCaps();

@@ -19,11 +19,22 @@ export function createSsdp({ host, port, serverName, udn, log, warn }) {
     'urn:schemas-upnp-org:service:ConnectionManager:1',
   ];
 
-  function usnFor(type) {
+  /**
+ * Unique service name for an SSDP target.
+ * @param {string} type
+ * @returns {string}
+ */
+function usnFor(type) {
     return type === udn ? udn : `${udn}::${type}`;
   }
 
-  function notifyHeaders(type, nts) {
+  /**
+ * Builds a NOTIFY datagram (alive/byebye).
+ * @param {string} type
+ * @param {string} [nts]
+ * @returns {string}
+ */
+function notifyHeaders(type, nts) {
     return [
       'NOTIFY * HTTP/1.1',
       'HOST: 239.255.255.250:1900',
@@ -40,7 +51,12 @@ export function createSsdp({ host, port, serverName, udn, log, warn }) {
     ].join('\r\n');
   }
 
-  function msearchResponse(st) {
+  /**
+ * Builds an M-SEARCH response for a target.
+ * @param {string} st
+ * @returns {string}
+ */
+function msearchResponse(st) {
     return [
       'HTTP/1.1 200 OK',
       'CACHE-CONTROL: max-age=1800',
@@ -57,7 +73,13 @@ export function createSsdp({ host, port, serverName, udn, log, warn }) {
     ].join('\r\n');
   }
 
-  function send(msg, addr = '239.255.255.250', dport = 1900) {
+  /**
+ * Sends a UDP datagram through the sender socket.
+ * @param {string} msg
+ * @param {string} [addr]
+ * @param {number} [dport]
+ */
+function send(msg, addr = '239.255.255.250', dport = 1900) {
     const buf = Buffer.from(msg, 'utf8');
     const s = sender || socket;
     if (!s) return;
@@ -66,17 +88,20 @@ export function createSsdp({ host, port, serverName, udn, log, warn }) {
     });
   }
 
-  function notifyAlive() {
+  /** Announces the device to the network. */
+function notifyAlive() {
     for (const type of types) send(notifyHeaders(type, 'ssdp:alive'));
     log('[SSDP] NOTIFY alive sent');
   }
 
-  function notifyByebye() {
+  /** Withdraws the device announcement. */
+function notifyByebye() {
     for (const type of types) send(notifyHeaders(type, 'ssdp:byebye'));
     log('[SSDP] NOTIFY byebye sent');
   }
 
-  function start() {
+  /** Binds SSDP sockets and starts periodic announcements. */
+function start() {
     socket = dgram.createSocket({ type: 'udp4', reuseAddr: true });
     socket.on('error', (err) => warn('SSDP socket error', err.message));
     socket.on('message', (msg, rinfo) => {
@@ -122,7 +147,8 @@ export function createSsdp({ host, port, serverName, udn, log, warn }) {
     });
   }
 
-  function stop() {
+  /** Sends byebye and closes SSDP sockets. */
+function stop() {
     if (aliveTimer) clearInterval(aliveTimer);
     try {
       notifyByebye();

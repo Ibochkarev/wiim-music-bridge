@@ -1,6 +1,11 @@
 import { xmlEscape } from './didl.mjs';
 import { actionDef, stateVar } from './soap.mjs';
 
+/**
+ * UPnP device description for the MediaServer.
+ * @param {{ friendlyName: string, udn: string, version: string }} deps
+ * @returns {string}
+ */
 export function deviceDescriptionXml({ friendlyName, udn, version }) {
   return (
     `<?xml version="1.0" encoding="UTF-8"?>\n` +
@@ -36,6 +41,10 @@ export function deviceDescriptionXml({ friendlyName, udn, version }) {
   );
 }
 
+/**
+ * ContentDirectory service description (SCPD).
+ * @returns {string}
+ */
 export function contentDirectoryScpd() {
   return (
     `<?xml version="1.0" encoding="UTF-8"?>\n` +
@@ -87,6 +96,10 @@ export function contentDirectoryScpd() {
   );
 }
 
+/**
+ * ConnectionManager service description (SCPD).
+ * @returns {string}
+ */
 export function connectionManagerScpd() {
   return (
     `<?xml version="1.0" encoding="UTF-8"?>\n` +

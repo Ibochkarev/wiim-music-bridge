@@ -20,6 +20,7 @@ const yandexCatalog = createYandexCatalog({
   client: yandexClient,
   baseUrl: config.baseUrl,
   defaultQuery: config.defaultSearchQuery,
+  language: config.language,
 });
 const admin = createAdmin({ client: yandexClient, localCatalog, config });
 

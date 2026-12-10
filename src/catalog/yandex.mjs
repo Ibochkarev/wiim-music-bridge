@@ -6,6 +6,7 @@ import {
   yandexTrackToDidl,
 } from '../dlna/didl.mjs';
 import { paginate } from '../dlna/search-criteria.mjs';
+import { getLabels } from './labels.mjs';
 
 // UPnP clients may ask for up to 500 items per Browse; larger pages are not useful.
 const MAX_PAGE_SIZE = 500;
@@ -26,11 +27,12 @@ const MAX_PAGE_SIZE = 500;
  *   yandex:playlist:<ownerUid>:<kind>
  *   yandex:search                tracks for the current search query
  *
- * @param {{ client: ReturnType<typeof import('../providers/yandex/adapter-client.mjs').createYandexClient>, baseUrl: string, defaultQuery: string }} deps
+ * @param {{ client: ReturnType<typeof import('../providers/yandex/adapter-client.mjs').createYandexClient>, baseUrl: string, defaultQuery: string, language?: string }} deps
  */
-export function createYandexCatalog({ client, baseUrl, defaultQuery }) {
+export function createYandexCatalog({ client, baseUrl, defaultQuery, language = 'en' }) {
   /** Current query used by the "Search: ..." container. @type {string} */
   let lastQuery = defaultQuery || '';
+  const L = getLabels(language);
   const enabled = client.enabled;
 
   /**
@@ -110,18 +112,18 @@ export function createYandexCatalog({ client, baseUrl, defaultQuery }) {
    */
   function metadata(objectId) {
     const staticMeta = {
-      'yandex:root': ['0', 'Yandex Music', 3],
-      'yandex:collection': ['yandex:root', 'My Collection', 6],
-      'yandex:discovery': ['yandex:root', 'Discovery', 2],
-      'yandex:history': ['yandex:collection', 'Listening History', null],
-      'yandex:new-releases': ['yandex:discovery', 'New Releases', null],
-      'yandex:chart': ['yandex:discovery', 'Chart', null],
-      'yandex:liked': ['yandex:collection', 'Liked Tracks', null],
-      'yandex:liked:albums': ['yandex:collection', 'Liked Albums', null],
-      'yandex:liked:artists': ['yandex:collection', 'Liked Artists', null],
-      'yandex:liked:playlists': ['yandex:collection', 'Liked Playlists', null],
-      'yandex:playlists': ['yandex:collection', 'My Playlists', null],
-      'yandex:search': ['yandex:root', `Search: ${lastQuery}`, null],
+      'yandex:root': ['0', L.yandexMusic, 3],
+      'yandex:collection': ['yandex:root', L.myCollection, 6],
+      'yandex:discovery': ['yandex:root', L.discovery, 2],
+      'yandex:history': ['yandex:collection', L.history, null],
+      'yandex:new-releases': ['yandex:discovery', L.newReleases, null],
+      'yandex:chart': ['yandex:discovery', L.chart, null],
+      'yandex:liked': ['yandex:collection', L.likedTracks, null],
+      'yandex:liked:albums': ['yandex:collection', L.likedAlbums, null],
+      'yandex:liked:artists': ['yandex:collection', L.likedArtists, null],
+      'yandex:liked:playlists': ['yandex:collection', L.likedPlaylists, null],
+      'yandex:playlists': ['yandex:collection', L.myPlaylists, null],
+      'yandex:search': ['yandex:root', `${L.search}: ${lastQuery}`, null],
     };
     const meta = staticMeta[objectId];
     if (meta) return didlContainer(objectId, meta[0], meta[1], meta[2]);
@@ -153,23 +155,23 @@ export function createYandexCatalog({ client, baseUrl, defaultQuery }) {
     const staticContainers = {
       'yandex:root': () =>
         staticPage([
-          didlContainer('yandex:collection', 'yandex:root', 'My Collection', 6),
-          didlContainer('yandex:discovery', 'yandex:root', 'Discovery', 2),
-          didlContainer('yandex:search', 'yandex:root', `Search: ${lastQuery}`, null),
+          didlContainer('yandex:collection', 'yandex:root', L.myCollection, 6),
+          didlContainer('yandex:discovery', 'yandex:root', L.discovery, 2),
+          didlContainer('yandex:search', 'yandex:root', `${L.search}: ${lastQuery}`, null),
         ]),
       'yandex:collection': () =>
         staticPage([
-          didlContainer('yandex:liked', 'yandex:collection', 'Liked Tracks', null),
-          didlContainer('yandex:liked:albums', 'yandex:collection', 'Liked Albums', null),
-          didlContainer('yandex:liked:artists', 'yandex:collection', 'Liked Artists', null),
-          didlContainer('yandex:liked:playlists', 'yandex:collection', 'Liked Playlists', null),
-          didlContainer('yandex:playlists', 'yandex:collection', 'My Playlists', null),
-          didlContainer('yandex:history', 'yandex:collection', 'Listening History', null),
+          didlContainer('yandex:liked', 'yandex:collection', L.likedTracks, null),
+          didlContainer('yandex:liked:albums', 'yandex:collection', L.likedAlbums, null),
+          didlContainer('yandex:liked:artists', 'yandex:collection', L.likedArtists, null),
+          didlContainer('yandex:liked:playlists', 'yandex:collection', L.likedPlaylists, null),
+          didlContainer('yandex:playlists', 'yandex:collection', L.myPlaylists, null),
+          didlContainer('yandex:history', 'yandex:collection', L.history, null),
         ]),
       'yandex:discovery': () =>
         staticPage([
-          didlContainer('yandex:new-releases', 'yandex:discovery', 'New Releases', null),
-          didlContainer('yandex:chart', 'yandex:discovery', 'Chart', null),
+          didlContainer('yandex:new-releases', 'yandex:discovery', L.newReleases, null),
+          didlContainer('yandex:chart', 'yandex:discovery', L.chart, null),
         ]),
     };
     if (staticContainers[objectId]) return staticContainers[objectId]();
