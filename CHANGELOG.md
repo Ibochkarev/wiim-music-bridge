@@ -22,6 +22,8 @@ versioning follows [Semantic Versioning](https://semver.org/).
 - Skeleton loaders for Radio Record stations/podcasts, Lossless, PromoDJ and episodes.
 - Inline station editing and inline stream-check errors on the Lossless page.
 - `LOSSLESS-WIIM-COMPATIBILITY.md`: real WiiM Pro format/HTTP matrix.
+- Seven verified FLAC 16/44.1 stations (Radio Paradise mixes, Naim Radio/Jazz/Classical)
+  in the Lossless Radio catalog; Radio Paradise and Naim Jazz playback PASS on WiiM Pro.
 - Unit coverage for `describeStream`/`streamInfoLabel` (9 backend tests).
 
 ### Changed

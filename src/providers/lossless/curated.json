@@ -20,5 +20,159 @@
     "quality": "lossless-verified",
     "wiim": "compatible",
     "checkedAt": "2026-12-10"
+  },
+  {
+    "id": "radio-paradise-main",
+    "source": "curated",
+    "name": "Radio Paradise (Main)",
+    "description": "FLAC 16-bit/44.1 kHz stereo, verified by ffprobe on 2026-12-10.",
+    "genre": "Eclectic",
+    "country": "US",
+    "site": "https://radioparadise.com/",
+    "url": "http://stream.radioparadise.com/flac",
+    "logo": null,
+    "probe": {
+      "codec": "flac",
+      "container": "ogg",
+      "sampleRate": 44100,
+      "bitDepth": 16,
+      "channels": 2,
+      "mime": "application/ogg"
+    },
+    "quality": "lossless-verified",
+    "wiim": "compatible",
+    "checkedAt": "2026-12-10"
+  },
+  {
+    "id": "radio-paradise-mellow",
+    "source": "curated",
+    "name": "Radio Paradise (Mellow)",
+    "description": "FLAC 16-bit/44.1 kHz stereo, verified by ffprobe on 2026-12-10.",
+    "genre": "Ambient / Chill",
+    "country": "US",
+    "site": "https://radioparadise.com/",
+    "url": "http://stream.radioparadise.com/mellow-flac",
+    "logo": null,
+    "probe": {
+      "codec": "flac",
+      "container": "ogg",
+      "sampleRate": 44100,
+      "bitDepth": 16,
+      "channels": 2,
+      "mime": "application/ogg"
+    },
+    "quality": "lossless-verified",
+    "wiim": "unverified",
+    "checkedAt": "2026-12-10"
+  },
+  {
+    "id": "radio-paradise-rock",
+    "source": "curated",
+    "name": "Radio Paradise (Rock)",
+    "description": "FLAC 16-bit/44.1 kHz stereo, verified by ffprobe on 2026-12-10.",
+    "genre": "Rock / Pop",
+    "country": "US",
+    "site": "https://radioparadise.com/",
+    "url": "http://stream.radioparadise.com/rock-flac",
+    "logo": null,
+    "probe": {
+      "codec": "flac",
+      "container": "ogg",
+      "sampleRate": 44100,
+      "bitDepth": 16,
+      "channels": 2,
+      "mime": "application/ogg"
+    },
+    "quality": "lossless-verified",
+    "wiim": "unverified",
+    "checkedAt": "2026-12-10"
+  },
+  {
+    "id": "radio-paradise-eclectic",
+    "source": "curated",
+    "name": "Radio Paradise (Eclectic)",
+    "description": "FLAC 16-bit/44.1 kHz stereo, verified by ffprobe on 2026-12-10.",
+    "genre": "World",
+    "country": "US",
+    "site": "https://radioparadise.com/",
+    "url": "http://stream.radioparadise.com/eclectic-flac",
+    "logo": null,
+    "probe": {
+      "codec": "flac",
+      "container": "ogg",
+      "sampleRate": 44100,
+      "bitDepth": 16,
+      "channels": 2,
+      "mime": "application/ogg"
+    },
+    "quality": "lossless-verified",
+    "wiim": "unverified",
+    "checkedAt": "2026-12-10"
+  },
+  {
+    "id": "naim-radio-main",
+    "source": "curated",
+    "name": "Naim Radio",
+    "description": "FLAC 16-bit/44.1 kHz stereo, verified by ffprobe on 2026-12-10.",
+    "genre": "Eclectic",
+    "country": "UK",
+    "site": null,
+    "url": "https://mscp3.live-streams.nl:8362/flac.flac",
+    "logo": null,
+    "probe": {
+      "codec": "flac",
+      "container": "ogg",
+      "sampleRate": 44100,
+      "bitDepth": 16,
+      "channels": 2,
+      "mime": "application/ogg"
+    },
+    "quality": "lossless-verified",
+    "wiim": "unverified",
+    "checkedAt": "2026-12-10"
+  },
+  {
+    "id": "naim-radio-jazz",
+    "source": "curated",
+    "name": "Naim Radio Jazz",
+    "description": "FLAC 16-bit/44.1 kHz stereo, verified by ffprobe on 2026-12-10.",
+    "genre": "Jazz",
+    "country": "UK",
+    "site": null,
+    "url": "https://mscp3.live-streams.nl:8342/jazz-flac.flac",
+    "logo": null,
+    "probe": {
+      "codec": "flac",
+      "container": "ogg",
+      "sampleRate": 44100,
+      "bitDepth": 16,
+      "channels": 2,
+      "mime": "application/ogg"
+    },
+    "quality": "lossless-verified",
+    "wiim": "compatible",
+    "checkedAt": "2026-12-10"
+  },
+  {
+    "id": "naim-radio-classical",
+    "source": "curated",
+    "name": "Naim Radio Classical",
+    "description": "FLAC 16-bit/44.1 kHz stereo, verified by ffprobe on 2026-12-10.",
+    "genre": "Classical",
+    "country": "UK",
+    "site": null,
+    "url": "http://mscp3.live-streams.nl:8250/class-flac.flac",
+    "logo": null,
+    "probe": {
+      "codec": "flac",
+      "container": "ogg",
+      "sampleRate": 44100,
+      "bitDepth": 16,
+      "channels": 2,
+      "mime": "application/ogg"
+    },
+    "quality": "lossless-verified",
+    "wiim": "unverified",
+    "checkedAt": "2026-12-10"
   }
 ]

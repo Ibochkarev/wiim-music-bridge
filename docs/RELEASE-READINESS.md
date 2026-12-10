@@ -22,7 +22,7 @@ Recommended version: **NOT READY для 1.0.0**, следующий разумн
 | Yandex Music | PASS | PASS — MP3 и FLAC-in-MP4, Range 206 |
 | Radio Record | PASS — 117 станций, 19 категорий, подкасты/эпизоды | PASS — AAC 96, эпизод MP3 |
 | PromoDJ | PASS — Top 100 года/месяца, реальные обложки | PASS — микс MP3 |
-| Lossless Radio | PASS — курированные и пользовательские станции | PASS — Ogg-FLAC 24/48 (Radio Calico) |
+| Lossless Radio | PASS — 8 курированных и пользовательские станции | PASS — Ogg-FLAC 24/48 (Radio Calico), 16/44.1 (Radio Paradise, Naim Jazz) |
 
 Матрица форматов/protocolInfo: `LOSSLESS-WIIM-COMPATIBILITY.md`.
 
@@ -53,7 +53,7 @@ Web UI работает независимо и одновременно с WiiM
 
 ## Hi-Res
 
-24/96 и 24/192 — NOT TESTED/BLOCKED: кандидаты (SuperStereo, Mother Earth) недоступны из текущей сети.
+CD 16/44.1 — PASS на реальном WiiM (Radio Paradise, Naim Jazz). 24/96 и 24/192 — NOT TESTED/BLOCKED: SuperStereo таймаутится, Mother Earth не резолвится.
 В каталог добавляются только проверенные станции; выдуманные характеристики не показываются.
 
 ## Docker Linux
@@ -81,7 +81,7 @@ BLOCKED: нет доступа. Аудит будет `KHADAS-AUDIT.md` посл
 - Renderer не сообщает фактический кодек → `Lossless Reported`, не Verified.
 - `protocolInfo` консервативный; фактический MIME в HTTP-ответе.
 - Очередь сервера не синхронизирована с очередью WiiM Home.
-- Hi-Res 24/96/192 и CD 16/44.1 не подтверждены на реальном устройстве.
+- Hi-Res 24/96/192 не подтверждены на реальном устройстве; CD 16/44.1 подтверждён.
 - Подкасты/аудиокниги общего назначения (P2); эпизоды Radio Record работают.
 - DLNA Search из UI WiiM Home не наблюдался.
 
@@ -89,7 +89,7 @@ BLOCKED: нет доступа. Аудит будет `KHADAS-AUDIT.md` посл
 
 1. Длительная стабильность не проверена.
 2. URL expiry на реальном устройстве не воспроизведён.
-3. Hi-Res-станции 24/96 и 24/192 не найдены/недоступны.
+3. Hi-Res-станции 24/96 и 24/192 недоступны (SuperStereo/Mother Earth).
 4. Docker SSDP/DLNA на Linux не проверен.
 5. ARM64/Khadas на реальном железе не проверены.
 6. Dev-only npm advisories.
@@ -107,6 +107,7 @@ BLOCKED: нет доступа. Аудит будет `KHADAS-AUDIT.md` посл
 | Web Player основные команды | PASS (11/11) |
 | Все 4 провайдера играют на WiiM | PASS |
 | Streaming без критических проблем | PARTIAL (длительные прогоны нет) |
+| CD 16/44.1 подтверждён на устройстве | PASS |
 | Hi-Res подтверждён на устройстве | OPEN (BLOCKED: сеть) |
 | URL expiry проверен или согласован | OPEN |
 | Security: нет critical/high | PASS |
