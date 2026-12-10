@@ -59,7 +59,7 @@ onMounted(load);
     <RouterLink to="/radiorecord" class="muted small back">← {{ t('radiorecord.podcasts') }}</RouterLink>
     <ErrorState v-if="error" :message="error" :retry-label="t('common.retry')" @retry="load" />
     <SkeletonList v-if="loading" :rows="8" />
-    <EmptyState v-else-if="!episodes.length" :message="t('music.emptySection')" />
+    <EmptyState v-else-if="!episodes.length && !error" :message="t('music.emptySection')" />
 
     <ul class="episodes">
       <li v-for="episode in episodes" :key="episode.id" class="episode">

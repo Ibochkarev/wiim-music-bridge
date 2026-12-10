@@ -151,7 +151,7 @@ onMounted(loadCollection);
     <ErrorState v-if="error" :message="error" :retry-label="t('common.retry')" @retry="tab === 'collection' ? loadCollection() : tab === 'discovery' ? loadDiscovery() : loadWave()" />
     <SkeletonList v-if="loading" :rows="8" />
 
-    <template v-if="tab === 'collection' && !loading">
+    <template v-if="tab === 'collection' && !loading && !error">
       <section>
         <h2 class="section-title">{{ t('music.likedTracks') }} <span class="muted count">{{ liked.length }} / {{ likedTotal }}</span></h2>
         <TrackList v-if="liked.length" :items="liked" @play="onPlay" @queue="onQueue" @like="onLike" />
@@ -198,7 +198,7 @@ onMounted(loadCollection);
       </section>
     </template>
 
-    <template v-if="tab === 'wave' && !loading">
+    <template v-if="tab === 'wave' && !loading && !error">
       <div class="wave-bar">
         <div class="wave-strip scroll-fade" role="listbox" :aria-label="t('music.wave')">
           <button type="button" class="wave-chip" :class="{ active: !waveStation }" role="option" :aria-selected="!waveStation" @click="selectStation(undefined)">

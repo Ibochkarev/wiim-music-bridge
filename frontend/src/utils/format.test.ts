@@ -26,6 +26,15 @@ describe('formatUptime', () => {
   });
 });
 
+describe('formatUptime (ru)', () => {
+  it('uses Russian short units', () => {
+    expect(formatUptime(5, 'ru')).toBe('5 с');
+    expect(formatUptime(125, 'ru')).toBe('2 мин 5 с');
+    expect(formatUptime(3 * 3600 + 12 * 60, 'ru')).toBe('3 ч 12 мин');
+    expect(formatUptime(86400 + 3600, 'ru')).toBe('1 д 1 ч');
+  });
+});
+
 describe('qualityFromCodec', () => {
   it('maps flac to Lossless Reported, never Verified', () => {
     expect(qualityFromCodec('flac-mp4', null)).toBe(QualityStatus.LosslessReported);
@@ -49,5 +58,10 @@ describe('timeAgo', () => {
     expect(timeAgo('2026-12-10T11:57:00Z', now)).toBe('3m ago');
     expect(timeAgo('2026-12-10T09:00:00Z', now)).toBe('3h ago');
     expect(timeAgo(null, now)).toBe('');
+  });
+  it('uses Russian relative time', () => {
+    expect(timeAgo('2026-12-10T11:59:48Z', now, 'ru')).toBe('12 с назад');
+    expect(timeAgo('2026-12-10T11:57:00Z', now, 'ru')).toBe('3 мин назад');
+    expect(timeAgo('2026-12-10T09:00:00Z', now, 'ru')).toBe('3 ч назад');
   });
 });

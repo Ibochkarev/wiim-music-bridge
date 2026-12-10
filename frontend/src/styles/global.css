@@ -113,9 +113,6 @@ img {
   transition: background var(--motion-fast) var(--ease-standard), transform var(--motion-fast) var(--ease-standard);
   min-height: 2.5rem;
 }
-.btn {
-  transition: background var(--motion-fast) var(--ease-standard), transform var(--motion-fast) var(--ease-standard);
-}
 .btn:hover:not(:disabled) {
   background: var(--color-surface-hover);
 }

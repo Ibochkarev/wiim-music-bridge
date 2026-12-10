@@ -100,7 +100,7 @@ onMounted(loadStations);
 
     <ErrorState v-if="error" :message="error" :retry-label="t('common.retry')" @retry="tab === 'stations' ? loadStations() : loadPodcasts()" />
 
-    <template v-if="tab === 'stations'">
+    <template v-if="tab === 'stations' && !error">
       <div class="row chips">
         <button type="button" class="btn sm" :class="{ primary: category === '' }" @click="selectCategory('')">{{ t('lossless.all') }}</button>
         <button v-for="c in categories" :key="c.id" type="button" class="btn sm" :class="{ primary: category === c.id }" @click="selectCategory(c.id)">
@@ -125,7 +125,7 @@ onMounted(loadStations);
       </div>
     </template>
 
-    <template v-if="tab === 'podcasts'">
+    <template v-if="tab === 'podcasts' && !error">
       <SkeletonGrid v-if="loading" :cards="6" />
       <EmptyState v-else-if="!podcasts.length" :message="t('music.emptySection')" />
       <div class="grid">

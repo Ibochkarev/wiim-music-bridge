@@ -217,7 +217,7 @@ const ru: Record<MessageKey, string> = {
   'lossless.wiimUnverified': 'WiiM не проверен',
   'lossless.wiimIncompatible': 'WiiM несовместим',
   'lossless.curated': 'Каталог',
-  'lossless.note': 'Lossless Verified описывает передаваемый поток, а не исходный мастеринг.',
+  'lossless.note': 'Статус «Lossless (заявлено)» описывает передаваемый поток, а не исходный мастеринг.',
   'nav.radiorecord': 'Radio Record',
   'radiorecord.stations': 'Станции',
   'radiorecord.podcasts': 'Подкасты',

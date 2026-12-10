@@ -10,7 +10,7 @@ import { qualityKey } from '../utils/quality';
 import StatusPill from '../components/ui/StatusPill.vue';
 import ErrorState from '../components/ui/ErrorState.vue';
 
-const { t } = useI18n();
+const { t, locale } = useI18n();
 const { playback, isOnline } = usePlayer();
 
 const status = ref<ServerStatus | null>(null);
@@ -44,7 +44,7 @@ const playbackTone = computed(() => (playback.value?.transport?.state === 'PLAYI
       </div>
       <div class="grid stats">
         <div class="stat"><span class="label">{{ t('overview.version') }}</span><span class="value">{{ status?.version ?? '—' }}</span></div>
-        <div class="stat"><span class="label">{{ t('overview.uptime') }}</span><span class="value">{{ status ? formatUptime(status.uptimeSec) : '—' }}</span></div>
+        <div class="stat"><span class="label">{{ t('overview.uptime') }}</span><span class="value">{{ status ? formatUptime(status.uptimeSec, locale) : '—' }}</span></div>
         <div class="stat"><span class="label">{{ t('overview.node') }}</span><span class="value mono">{{ status?.node ?? '—' }}</span></div>
         <div class="stat"><span class="label">{{ t('overview.python') }}</span><span class="value mono small" :title="status?.python">{{ pythonLabel }}</span></div>
       </div>
@@ -84,7 +84,7 @@ const playbackTone = computed(() => (playback.value?.transport?.state === 'PLAYI
         <template v-if="lastStream">
           <p class="mono small">track {{ lastStream.trackId }} · {{ lastStream.codec ?? '?' }} · HTTP {{ lastStream.status ?? '?' }}</p>
           <p class="muted small">{{ lastStream.contentType ?? '' }} {{ lastStream.range ? `· range ${lastStream.range}` : '' }}</p>
-          <p class="muted small">{{ timeAgo(lastStream.at) }}</p>
+          <p class="muted small">{{ timeAgo(lastStream.at, new Date(), locale) }}</p>
         </template>
         <p v-else class="muted">{{ t('overview.noStreams') }}</p>
       </section>

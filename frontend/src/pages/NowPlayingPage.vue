@@ -73,6 +73,13 @@ const upNext = computed(() => {
   return index < q.items.length ? q.items[index] : null;
 });
 
+/** The next few tracks; the preview card is hidden when there are none. */
+const upcoming = computed(() => {
+  const q = queue.value;
+  if (!q) return [];
+  return q.items.slice(q.currentIndex + 1, q.currentIndex + 4);
+});
+
 /** Seek is sent on change (not on every input event). */
 function onSeek(event: Event): void {
   const value = Number((event.target as HTMLInputElement).value);
@@ -188,13 +195,13 @@ async function likeCurrent(): Promise<void> {
       <p v-if="upNext" class="muted small up-next">{{ t('player.upNext') }}: {{ upNext.title }} · {{ upNext.artist }}</p>
     </section>
 
-    <section v-if="queue?.items.length" class="card stack queue-preview">
+    <section v-if="upcoming.length" class="card stack queue-preview">
       <div class="card-head">
         <h2 class="section-title">{{ t('queue.serverQueue') }}</h2>
         <RouterLink class="btn sm ghost" to="/queue">{{ t('nav.queue') }}</RouterLink>
       </div>
       <ul class="up-list">
-        <li v-for="(item, i) in queue.items.slice(queue.currentIndex + 1, queue.currentIndex + 4)" :key="item.id">
+        <li v-for="(item, i) in upcoming" :key="item.id">
           <span class="muted small up-index">{{ i + 1 }}</span>
           <span class="ellipsis">{{ item.title }} · {{ item.artist }}</span>
         </li>

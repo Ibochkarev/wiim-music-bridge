@@ -69,7 +69,7 @@ async function onAdd(): Promise<void> {
         </button>
       </form>
 
-      <EmptyState v-if="!devices.length" :message="t('devices.noDevices')" />
+      <EmptyState v-if="!devices.length && !poll.error.value" :message="t('devices.noDevices')" />
       <ul v-else class="devices">
         <li v-for="device in devices" :key="device.id" class="card device">
           <div class="device-meta">

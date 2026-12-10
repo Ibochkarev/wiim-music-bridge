@@ -221,7 +221,7 @@ onMounted(load);
     <ErrorState v-if="error" :message="error" :retry-label="t('common.retry')" @retry="load" />
     <SkeletonGrid v-if="loading" :cards="8" />
     <EmptyState
-      v-else-if="!stations.length"
+      v-else-if="!stations.length && !error"
       :message="activeCategory ? t('music.emptySection') : t('lossless.all')"
       :hint="t('lossless.emptyHint')"
     />
