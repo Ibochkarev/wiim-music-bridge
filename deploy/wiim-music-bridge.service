@@ -15,6 +15,9 @@ Restart=on-failure
 RestartSec=5
 KillSignal=SIGTERM
 TimeoutStopSec=15
+# SSDP binds UDP 1900 (<1024) as a non-root user.
+AmbientCapabilities=CAP_NET_BIND_SERVICE
+CapabilityBoundingSet=CAP_NET_BIND_SERVICE
 
 # Hardening: the bridge only needs network, its config and its cache.
 NoNewPrivileges=true

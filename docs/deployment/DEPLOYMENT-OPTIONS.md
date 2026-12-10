@@ -67,6 +67,8 @@ Frontend production-сборка (`frontend/dist`) раздаётся тем ж�
 - Никогда не подставлять IP контейнера в DIDL media URL: URL строится из `WMB_ADVERTISE_IP`
   (LAN-адрес хоста).
 - Порт 1900 на хосте может быть занят другим UPnP-сервисом; при host network это общий стек.
+- SSDP слушает UDP 1900 (<1024): нужен `cap_add: [NET_BIND_SERVICE]` (или непривилегированный
+  порог `net.ipv4.ip_unprivileged_port_start=0` на хосте).
 
 ### Volumes
 

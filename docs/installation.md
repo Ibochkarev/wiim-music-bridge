@@ -70,6 +70,9 @@ Unit ожидает Node в `/usr/bin/node` и конфиг в `/etc/wiim-music-
 - Если включён VPN с policy routing, multicast может уходить не в тот интерфейс — задайте
   `--advertise-ip`/`WMB_ADVERTISE_IP` и проверьте `ip maddr` / маршрут `239.255.255.250`.
 - Не включайте автоматический UPnP port forwarding на роутере для этого сервиса.
+- SSDP слушает UDP **1900** (<1024): на Linux непривилегированному пользователю нужен
+  `CAP_NET_BIND_SERVICE` (в systemd unit: `AmbientCapabilities=CAP_NET_BIND_SERVICE`,
+  в Docker Compose: `cap_add: [NET_BIND_SERVICE]`). На macOS порт доступен без этого.
 
 ## 6. Khadas VIM2 Max (ARM)
 
