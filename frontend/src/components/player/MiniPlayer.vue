@@ -19,6 +19,7 @@ const progress = computed(() => {
   return duration > 0 ? Math.min(100, Math.round((position / duration) * 100)) : 0;
 });
 const positionLabel = computed(() => formatTime(playback.value?.positionSec));
+const isLive = computed(() => !(Number(playback.value?.durationSec) || Number(playback.value?.track?.durationSec) || 0));
 const durationLabel = computed(() => formatTime(playback.value?.durationSec || playback.value?.track?.durationSec));
 const offline = computed(() => !isOnline.value);
 </script>
@@ -46,7 +47,11 @@ const offline = computed(() => !isOnline.value);
         <SkipForward :size="18" aria-hidden="true" />
       </button>
     </div>
-    <div class="progress-wrap">
+    <div v-if="isLive" class="progress-wrap live">
+      <span class="time muted">{{ positionLabel }}</span>
+      <span class="live-mini">{{ t('player.liveShort') }}</span>
+    </div>
+    <div v-else class="progress-wrap">
       <span class="time muted">{{ positionLabel }}</span>
       <div class="progress" role="progressbar" :aria-valuenow="progress" aria-valuemin="0" aria-valuemax="100">
         <span :style="{ width: progress + '%' }" />
@@ -133,6 +138,14 @@ const offline = computed(() => !isOnline.value);
 }
 .progress-wrap .progress {
   flex: 1;
+}
+.live-mini {
+  flex: 1;
+  text-align: center;
+  font-size: var(--text-xs);
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: var(--color-danger);
 }
 .progress > span {
   transition: width 400ms var(--ease-standard);

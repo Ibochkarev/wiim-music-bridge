@@ -153,6 +153,7 @@ const ru: Record<MessageKey, string> = {
   'player.unmute': 'Включить звук',
   'player.openNowPlaying': 'Открыть «Сейчас играет»',
   'player.liveStream': 'Прямой эфир',
+  'player.liveShort': 'LIVE',
   'player.upNext': 'Далее',
   'player.device': 'Устройство',
   'player.quality': 'Качество',

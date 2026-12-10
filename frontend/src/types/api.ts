@@ -19,6 +19,8 @@ export interface RecentStream {
   trackId: string;
   codec?: string | null;
   bitrate?: number | null;
+  sampleRate?: number | null;
+  bitDepth?: number | null;
   status?: number;
   contentType?: string;
   range?: string;

@@ -6,7 +6,7 @@ import { usePolling } from '../composables/usePolling';
 import { usePlayer } from '../composables/usePlayer';
 import { useI18n } from '../i18n';
 import { formatTime, formatUptime, qualityFromCodec, timeAgo } from '../utils/format';
-import { qualityKey } from '../utils/quality';
+import { qualityKey, transportStateKey } from '../utils/quality';
 import StatusPill from '../components/ui/StatusPill.vue';
 import ErrorState from '../components/ui/ErrorState.vue';
 
@@ -29,7 +29,7 @@ const pythonLabel = computed(() => {
   return full ? full.split('/').slice(-2).join('/') : '—';
 });
 const quality = computed(() => qualityFromCodec(lastStream.value?.codec, lastStream.value?.bitrate));
-const transportLabel = computed(() => playback.value?.transport?.state ?? t('common.unknown'));
+const transportLabel = computed(() => (playback.value?.transport?.state ? t(transportStateKey(playback.value.transport.state)) : t('common.unknown')));
 const playbackTone = computed(() => (playback.value?.transport?.state === 'PLAYING' ? 'ok' : playback.value?.device ? 'info' : 'unknown'));
 </script>
 

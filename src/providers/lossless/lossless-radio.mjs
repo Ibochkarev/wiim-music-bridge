@@ -115,12 +115,19 @@ export function createLosslessRadio({ store, log, probe = probeUrl }) {
   /**
    * Stream descriptor for the renderer.
    * @param {string} id
-   * @returns {{ url: string, mime: string, title: string }}
+   * @returns {{ url: string, mime: string, title: string, codec: string|null, sampleRate: number|null, bitDepth: number|null }}
    */
   function resolve(id) {
     const station = get(id);
     if (!station) throw new Error('Station not found');
-    return { url: station.url, mime: station.probe?.mime || 'audio/mpeg', title: station.name };
+    return {
+      url: station.url,
+      mime: station.probe?.mime || 'audio/mpeg',
+      title: station.name,
+      codec: station.probe?.codec ?? null,
+      sampleRate: station.probe?.sampleRate ?? null,
+      bitDepth: station.probe?.bitDepth ?? null,
+    };
   }
 
   /** @param {string} category e.g. "hi-res-96", "jazz", "favorites" */

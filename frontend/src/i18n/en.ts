@@ -152,6 +152,7 @@ const en = {
   'player.unmute': 'Unmute',
   'player.openNowPlaying': 'Open Now Playing',
   'player.liveStream': 'Live stream',
+  'player.liveShort': 'LIVE',
   'player.upNext': 'Up next',
   'player.device': 'Device',
   'player.quality': 'Quality',

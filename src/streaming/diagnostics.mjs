@@ -7,7 +7,7 @@ const recentStreams = [];
 
 /**
  * Records one stream resolve/proxy attempt.
- * @param {{ trackId: string, codec?: string|null, bitrate?: number|null, status?: number, contentType?: string, mime?: string, url?: string, range?: string, error?: string }} entry
+ * @param {{ trackId: string, codec?: string|null, bitrate?: number|null, sampleRate?: number|null, bitDepth?: number|null, status?: number, contentType?: string, mime?: string, url?: string, range?: string, error?: string }} entry
  */
 export function recordStream(entry) {
   recentStreams.unshift({ at: new Date().toISOString(), ...entry });

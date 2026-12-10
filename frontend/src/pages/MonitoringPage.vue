@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, ref } from 'vue';
 import { api } from '../services/api';
-import type { LogEntry, ServerStatus } from '../types/api';
+import type { LogEntry, RecentStream, ServerStatus } from '../types/api';
 import { usePolling } from '../composables/usePolling';
 import { useI18n } from '../i18n';
 import { formatUptime, timeAgo } from '../utils/format';
@@ -26,6 +26,13 @@ const poll = usePolling(async () => {
     if (el) el.scrollTop = el.scrollHeight;
   }
 }, 5_000);
+
+/** Compact resolution, e.g. "16/44.1" or "24/48". */
+function resolution(s: RecentStream): string {
+  const khz = Number(s.sampleRate) / 1000;
+  const rate = Number.isInteger(khz) ? String(khz) : khz.toFixed(1);
+  return `${s.bitDepth ?? '?'}/${rate}`;
+}
 
 const levels = computed(() => ['all', ...new Set(logs.value.map((l) => l.level))]);
 const filtered = computed(() =>
@@ -62,7 +69,7 @@ async function clearLogs(): Promise<void> {
         <div v-for="(s, i) in status.recentStreams" :key="i" class="stream">
           <span class="muted">{{ timeAgo(s.at, new Date(), locale) }}</span>
           <span class="mono">{{ s.trackId }}</span>
-          <span>{{ s.codec ?? (s.error ? 'error' : '?') }}</span>
+          <span>{{ s.codec ?? (s.error ? 'error' : '?') }}<span v-if="s.sampleRate" class="res">&nbsp;{{ resolution(s) }}</span></span>
           <span>{{ s.bitrate ?? '—' }}</span>
           <span>{{ s.status ?? s.error ?? '?' }}</span>
           <span class="mono range">{{ s.range || '—' }}</span>
@@ -123,7 +130,7 @@ async function clearLogs(): Promise<void> {
 }
 .stream {
   display: grid;
-  grid-template-columns: 6rem 8rem 7rem 5rem 4rem minmax(4rem, 1fr);
+  grid-template-columns: 6rem 8rem 9rem 5rem 4rem minmax(4rem, 1fr);
   gap: var(--space-2);
   padding: var(--space-1) 0;
   border-bottom: 1px solid var(--color-border);
@@ -132,6 +139,9 @@ async function clearLogs(): Promise<void> {
   color: var(--color-text-muted);
   font-size: var(--text-xs);
   text-transform: uppercase;
+}
+.res {
+  color: var(--color-text-muted);
 }
 .range {
   overflow: hidden;

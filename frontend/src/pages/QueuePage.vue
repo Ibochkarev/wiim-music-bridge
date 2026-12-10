@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { computed } from 'vue';
 import { usePlayer } from '../composables/usePlayer';
 import { useI18n } from '../i18n';
 import { formatTime } from '../utils/format';
@@ -8,6 +9,13 @@ import StatusPill from '../components/ui/StatusPill.vue';
 
 const { t } = useI18n();
 const { playback, queue, isOnline, playIndex, removeFromQueue, clearQueue } = usePlayer();
+
+/** Infinite streams have no duration; 0:00 would be misleading. */
+const isLive = computed(() => {
+  const track = playback.value?.track;
+  if (!track) return false;
+  return !(Number(track.durationSec) || Number(playback.value?.durationSec) || 0);
+});
 
 /** Destructive action: always ask first. */
 function confirmClear(): void {
@@ -23,7 +31,8 @@ function confirmClear(): void {
         <div class="now-meta">
           <span class="title">{{ playback.track.title || t('player.unknownTrack') }}</span>
           <span class="muted">{{ playback.track.artist }}</span>
-          <span class="muted small">
+          <span v-if="isLive" class="live-badge">{{ t('player.liveStream') }}</span>
+          <span v-else class="muted small">
             {{ formatTime(playback.positionSec) }} / {{ formatTime(playback.durationSec || playback.track.durationSec) }}
           </span>
         </div>
@@ -75,6 +84,17 @@ function confirmClear(): void {
 }
 .small {
   font-size: var(--text-xs);
+}
+.live-badge {
+  align-self: flex-start;
+  font-size: var(--text-xs);
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--color-danger);
+  border: 1px solid var(--color-danger);
+  border-radius: var(--radius-full);
+  padding: 0.0625rem 0.5rem;
 }
 .queue {
   list-style: none;

@@ -67,10 +67,16 @@ export async function serveRadioStream(req, res, providerId, itemId, { registry,
         headers['ContentFeatures.DLNA.ORG'] = '*';
         headers['transferMode.dlna.org'] = 'Streaming';
         res.writeHead(response.statusCode || 200, headers);
+        const mime = String(headers['content-type'] || '');
+        const codec = station.codec || (mime.includes('aac') ? 'aac' : mime.includes('mpeg') ? 'mp3' : mime.includes('ogg') ? 'flac' : null);
+        const aacBitrate = Number((/(\d+)\.aacp/.exec(station.url) || [])[1] || 0);
         recordStream({
           trackId: `${providerId}:${itemId}`,
-          codec: String(headers['content-type'] || '').includes('aac') ? 'aac' : String(headers['content-type'] || '').includes('mpeg') ? 'mp3' : null,
-          mime: String(headers['content-type'] || ''),
+          codec,
+          mime,
+          sampleRate: station.sampleRate ?? null,
+          bitDepth: station.bitDepth ?? null,
+          bitrate: aacBitrate || null,
           url: station.url,
           status: response.statusCode || 200,
         });

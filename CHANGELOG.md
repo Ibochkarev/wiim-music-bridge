@@ -34,6 +34,10 @@ versioning follows [Semantic Versioning](https://semver.org/).
 - Empty queue and empty queue preview are no longer rendered.
 - Error and empty states are now mutually exclusive across catalog pages.
 - Relative time and uptime use localized units in the Russian UI.
+- Radio stream diagnostics carry codec/resolution/bitrate from the provider catalog;
+  Monitoring shows e.g. `flac 16/44.1` instead of `?`.
+- Live streams show LIVE instead of `0:00` in the mini player and queue.
+- Overview uses the localized transport state instead of the raw `PLAYING`.
 
 ## [0.2.0] - 2026-12-10
 
