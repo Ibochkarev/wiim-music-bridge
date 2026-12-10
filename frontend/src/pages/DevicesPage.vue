@@ -1,0 +1,148 @@
+<script setup lang="ts">
+import { ref } from 'vue';
+import { api } from '../services/api';
+import type { ServerStatus } from '../types/api';
+import { usePolling } from '../composables/usePolling';
+import { usePlayer } from '../composables/usePlayer';
+import { useI18n } from '../i18n';
+import StatusPill from '../components/ui/StatusPill.vue';
+import EmptyState from '../components/ui/EmptyState.vue';
+import ErrorState from '../components/ui/ErrorState.vue';
+
+const { t } = useI18n();
+const { devices, discoverDevices, addDevice, selectDevice } = usePlayer();
+
+const status = ref<ServerStatus | null>(null);
+const ip = ref('');
+const poll = usePolling(async () => {
+  status.value = await api.status();
+}, 10_000);
+
+async function onAdd(): Promise<void> {
+  const value = ip.value.trim();
+  if (!value) return;
+  await addDevice(value);
+  ip.value = '';
+}
+</script>
+
+<template>
+  <div class="stack">
+    <ErrorState v-if="poll.error.value" :message="poll.error.value" :retry-label="t('common.retry')" @retry="poll.refresh()" />
+
+    <section class="card">
+      <h2 class="section-title">{{ t('devices.dlnaServer') }}</h2>
+      <ul class="facts">
+        <li><span>Name</span><span class="mono">{{ status?.friendlyName ?? '—' }}</span></li>
+        <li><span>HTTP</span><span class="mono">{{ status?.baseUrl ?? '—' }}</span></li>
+        <li>
+          <span>SSDP</span>
+          <StatusPill :label="status?.ssdp?.running ? t('devices.advertising') : t('devices.notAdvertising')" :tone="status?.ssdp?.running ? 'ok' : 'warning'" />
+        </li>
+        <li><span>{{ t('devices.ssdpLastNotify') }}</span><span class="mono small">{{ status?.ssdp?.lastNotifyAt ?? '—' }}</span></li>
+      </ul>
+    </section>
+
+    <section>
+      <div class="row head">
+        <h2 class="section-title">{{ t('devices.wiimDevices') }}</h2>
+        <button type="button" class="btn sm" @click="discoverDevices()">{{ t('common.discover') }}</button>
+      </div>
+
+      <form class="row add" @submit.prevent="onAdd">
+        <label class="visually-hidden" for="device-ip">IP</label>
+        <input id="device-ip" v-model="ip" class="input" :placeholder="t('devices.ipPlaceholder')" inputmode="numeric" />
+        <button type="submit" class="btn sm" :disabled="!ip.trim()">{{ t('devices.addIp') }}</button>
+      </form>
+
+      <EmptyState v-if="!devices.length" :message="t('devices.noDevices')" />
+      <ul v-else class="devices">
+        <li v-for="device in devices" :key="device.id" class="card device">
+          <div class="device-meta">
+            <span class="name">
+              <span class="dot" :class="{ online: device.online }" aria-hidden="true" />
+              {{ device.name }}
+            </span>
+            <span class="muted small">{{ device.model }} · {{ device.ip }}</span>
+            <span class="muted small mono">{{ device.id }}</span>
+          </div>
+          <StatusPill v-if="device.selected" :label="t('common.selected')" tone="ok" />
+          <button v-else type="button" class="btn sm" @click="selectDevice(device.id)">{{ t('common.select') }}</button>
+        </li>
+      </ul>
+    </section>
+
+    <section class="card">
+      <details>
+        <summary>{{ t('devices.advanced') }}</summary>
+        <ul class="facts mono small">
+          <li><span>device.xml</span><span>{{ status?.baseUrl }}/device.xml</span></li>
+          <li><span>ContentDirectory</span><span>{{ status?.baseUrl }}/contentdirectory/control</span></li>
+          <li><span>SSE</span><span>{{ status?.baseUrl }}/api/events</span></li>
+        </ul>
+      </details>
+    </section>
+  </div>
+</template>
+
+<style scoped>
+.facts {
+  list-style: none;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+.facts li {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+.head {
+  justify-content: space-between;
+  align-items: center;
+}
+.add {
+  margin-bottom: var(--space-3);
+}
+.add .input {
+  max-width: 16rem;
+}
+.devices {
+  list-style: none;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+.device {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+.device-meta {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+}
+.name {
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.dot {
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: var(--radius-full);
+  background: var(--color-text-muted);
+}
+.dot.online {
+  background: var(--color-success);
+}
+.small {
+  font-size: var(--text-xs);
+}
+</style>

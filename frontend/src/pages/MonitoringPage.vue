@@ -1,0 +1,198 @@
+<script setup lang="ts">
+import { computed, nextTick, ref } from 'vue';
+import { api } from '../services/api';
+import type { LogEntry, ServerStatus } from '../types/api';
+import { usePolling } from '../composables/usePolling';
+import { useI18n } from '../i18n';
+import { formatUptime, timeAgo } from '../utils/format';
+import ErrorState from '../components/ui/ErrorState.vue';
+import EmptyState from '../components/ui/EmptyState.vue';
+
+const { t } = useI18n();
+const status = ref<ServerStatus | null>(null);
+const logs = ref<LogEntry[]>([]);
+const level = ref('all');
+const text = ref('');
+const autoscroll = ref(true);
+const logsEl = ref<HTMLElement | null>(null);
+
+const poll = usePolling(async () => {
+  const [s, l] = await Promise.all([api.status(), api.logs()]);
+  status.value = s;
+  logs.value = l.logs;
+  if (autoscroll.value) {
+    await nextTick();
+    const el = logsEl.value;
+    if (el) el.scrollTop = el.scrollHeight;
+  }
+}, 5_000);
+
+const levels = computed(() => ['all', ...new Set(logs.value.map((l) => l.level))]);
+const filtered = computed(() =>
+  logs.value.filter(
+    (e) => (level.value === 'all' || e.level === level.value) && (!text.value || e.message.toLowerCase().includes(text.value.toLowerCase()))
+  )
+);
+
+async function clearLogs(): Promise<void> {
+  if (!window.confirm(t('monitoring.confirmClearLogs'))) return;
+  await api.clearLogs();
+  await poll.refresh();
+}
+</script>
+
+<template>
+  <div class="stack">
+    <ErrorState v-if="poll.error.value" :message="`${t('monitoring.staleData')}: ${poll.error.value}`" :retry-label="t('common.retry')" @retry="poll.refresh()" />
+
+    <section class="card metrics">
+      <div class="metric"><span class="label">Uptime</span><span class="value">{{ status ? formatUptime(status.uptimeSec) : '—' }}</span></div>
+      <div class="metric"><span class="label">Node.js</span><span class="value mono">{{ status?.node ?? '—' }}</span></div>
+      <div class="metric"><span class="label">SSDP</span><span class="value">{{ status?.ssdp?.running ? 'running' : 'stopped' }}</span></div>
+      <div class="metric"><span class="label">Yandex adapter</span><span class="value">{{ status?.yandex?.activeChildren ?? 0 }} active</span></div>
+    </section>
+
+    <section class="card">
+      <h2 class="section-title">{{ t('monitoring.streams') }}</h2>
+      <EmptyState v-if="!status?.recentStreams?.length" :message="t('overview.noStreams')" />
+      <div v-else class="streams">
+        <div class="stream head-row" aria-hidden="true">
+          <span>Time</span><span>Track</span><span>Codec</span><span>Bitrate</span><span>HTTP</span><span>Range</span>
+        </div>
+        <div v-for="(s, i) in status.recentStreams" :key="i" class="stream">
+          <span class="muted">{{ timeAgo(s.at) }}</span>
+          <span class="mono">{{ s.trackId }}</span>
+          <span>{{ s.codec ?? (s.error ? 'error' : '?') }}</span>
+          <span>{{ s.bitrate ?? '—' }}</span>
+          <span>{{ s.status ?? s.error ?? '?' }}</span>
+          <span class="mono range">{{ s.range || '—' }}</span>
+        </div>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="row head">
+        <h2 class="section-title">{{ t('monitoring.logs') }}</h2>
+        <div class="row controls">
+          <select v-model="level" class="input select" :aria-label="t('monitoring.allLevels')">
+            <option v-for="l in levels" :key="l" :value="l">{{ l === 'all' ? t('monitoring.allLevels') : l }}</option>
+          </select>
+          <input v-model="text" class="input filter" :placeholder="t('monitoring.filterLogs')" />
+          <label class="row autoscroll">
+            <input v-model="autoscroll" type="checkbox" />
+            {{ t('monitoring.autoscroll') }}
+          </label>
+          <button type="button" class="btn sm danger" @click="clearLogs">{{ t('monitoring.clearLogs') }}</button>
+        </div>
+      </div>
+      <div ref="logsEl" class="logbox" role="log" aria-live="polite">
+        <p v-if="!filtered.length" class="muted">{{ t('monitoring.noLogs') }}</p>
+        <div v-for="(entry, i) in filtered" :key="i" class="logline mono">
+          <span class="muted">{{ entry.at.slice(11, 19) }}</span>
+          <span class="lvl" :class="entry.level">{{ entry.level }}</span>
+          <span class="msg">{{ entry.message }}</span>
+        </div>
+      </div>
+    </section>
+  </div>
+</template>
+
+<style scoped>
+.metrics {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr));
+  gap: var(--space-3);
+}
+.metric {
+  display: flex;
+  flex-direction: column;
+}
+.label {
+  font-size: var(--text-xs);
+  color: var(--color-text-muted);
+  text-transform: uppercase;
+}
+.value {
+  font-weight: 600;
+}
+.streams {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  font-size: var(--text-sm);
+}
+.stream {
+  display: grid;
+  grid-template-columns: 6rem 8rem 7rem 5rem 4rem minmax(4rem, 1fr);
+  gap: var(--space-2);
+  padding: var(--space-1) 0;
+  border-bottom: 1px solid var(--color-border);
+}
+.head-row {
+  color: var(--color-text-muted);
+  font-size: var(--text-xs);
+  text-transform: uppercase;
+}
+.range {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.head {
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: var(--space-3);
+}
+.controls {
+  gap: var(--space-2);
+}
+.select {
+  width: 8rem;
+}
+.filter {
+  width: 12rem;
+}
+.autoscroll {
+  font-size: var(--text-sm);
+  gap: var(--space-1);
+}
+.logbox {
+  background: var(--color-surface-secondary);
+  border-radius: var(--radius-md);
+  padding: var(--space-3);
+  height: 20rem;
+  overflow-y: auto;
+  font-size: var(--text-xs);
+}
+.logline {
+  display: flex;
+  gap: var(--space-2);
+  padding: 0.125rem 0;
+  align-items: baseline;
+}
+.lvl {
+  min-width: 3rem;
+  text-transform: uppercase;
+}
+.lvl.error {
+  color: var(--color-danger);
+}
+.lvl.warn {
+  color: var(--color-warning);
+}
+.msg {
+  word-break: break-word;
+}
+@media (max-width: 39.9375rem) {
+  .stream {
+    grid-template-columns: 1fr 1fr;
+  }
+  .range {
+    grid-column: span 2;
+  }
+  .filter,
+  .select {
+    width: 100%;
+  }
+}
+</style>

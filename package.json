@@ -11,11 +11,17 @@
     "start": "node src/main.mjs",
     "check": "node --check src/main.mjs && node --check src/http-server.mjs",
     "typecheck": "tsc --noEmit",
-    "test": "node --test"
+    "test": "node --test \"tests/**/*.test.mjs\"",
+    "build:web": "npm run build -w wiim-music-bridge-web",
+    "dev:web": "npm run dev -w wiim-music-bridge-web",
+    "typecheck:web": "npm run typecheck -w wiim-music-bridge-web"
   },
   "devDependencies": {
     "@types/node": "^26.6.11",
-    "typescript": "^7.0.2"
+    "typescript": "^5.9.3"
   },
-  "license": "Apache-2.0"
+  "license": "Apache-2.0",
+  "workspaces": [
+    "frontend"
+  ]
 }

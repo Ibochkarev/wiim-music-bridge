@@ -1,0 +1,99 @@
+<script setup lang="ts">
+import { ref } from 'vue';
+import { Search } from 'lucide-vue-next';
+import { api } from '../services/api';
+import type { MusicItem } from '../types/api';
+import { usePlayer } from '../composables/usePlayer';
+import { useToast } from '../composables/useToast';
+import { useI18n } from '../i18n';
+import TrackList from '../components/music/TrackList.vue';
+import ItemGrid from '../components/music/ItemGrid.vue';
+import EmptyState from '../components/ui/EmptyState.vue';
+import ErrorState from '../components/ui/ErrorState.vue';
+
+const { t } = useI18n();
+const player = usePlayer();
+const toast = useToast();
+
+const query = ref('');
+const type = ref<'track' | 'album' | 'artist' | 'playlist'>('track');
+const items = ref<MusicItem[]>([]);
+const total = ref(0);
+const loading = ref(false);
+const error = ref<string | null>(null);
+const searched = ref(false);
+
+// Monotonic id: a slow response for an old query must not overwrite a newer one.
+let requestSeq = 0;
+
+async function doSearch(): Promise<void> {
+  const q = query.value.trim();
+  if (!q) return;
+  const my = ++requestSeq;
+  loading.value = true;
+  error.value = null;
+  try {
+    const res = await api.search(q, type.value);
+    if (my !== requestSeq) return;
+    items.value = res.items;
+    total.value = res.total;
+    searched.value = true;
+  } catch (e: any) {
+    if (my === requestSeq) error.value = e?.message ?? 'error';
+  } finally {
+    if (my === requestSeq) loading.value = false;
+  }
+}
+
+function onPlay(item: MusicItem): void {
+  if (item.trackId) void player.playNow(item);
+}
+function onQueue(item: MusicItem): void {
+  if (item.trackId) void player.addToQueue(item);
+}
+async function onLike(item: MusicItem): Promise<void> {
+  if (!item.trackId) return;
+  try {
+    await api.likeTrack(item.trackId);
+    toast.success(`${item.title} ♥`);
+  } catch (e: any) {
+    toast.error(e?.message ?? 'error');
+  }
+}
+</script>
+
+<template>
+  <div class="stack">
+    <form class="row" @submit.prevent="doSearch">
+      <label class="visually-hidden" for="search-input">{{ t('search.placeholder') }}</label>
+      <input id="search-input" v-model="query" class="input" :placeholder="t('search.placeholder')" autocomplete="off" />
+      <button type="submit" class="btn primary" :disabled="loading || !query.trim()">
+        <Search :size="16" aria-hidden="true" />
+        {{ t('common.search') }}
+      </button>
+    </form>
+    <p class="muted small">{{ t('search.hint') }}</p>
+
+    <div class="row" role="tablist">
+      <button v-for="kind in (['track', 'album', 'artist', 'playlist'] as const)" :key="kind" type="button" class="btn sm" :class="{ primary: type === kind }" role="tab" :aria-selected="type === kind" @click="type = kind">
+        {{ t(`search.type.${kind}`) }}
+      </button>
+    </div>
+
+    <ErrorState v-if="error" :message="error" :retry-label="t('common.retry')" @retry="doSearch" />
+    <p v-if="loading" class="muted">{{ t('common.loading') }}</p>
+
+    <template v-if="!loading && searched && !error">
+      <p class="muted small">{{ total }} results</p>
+      <TrackList v-if="type === 'track' && items.length" :items="items" @play="onPlay" @queue="onQueue" @like="onLike" />
+      <ItemGrid v-else-if="items.length" :items="items" />
+      <EmptyState v-else :message="t('search.noResults')" />
+    </template>
+  </div>
+</template>
+
+<style scoped>
+.small {
+  font-size: var(--text-xs);
+}
+</style>

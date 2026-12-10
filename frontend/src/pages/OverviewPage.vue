@@ -1,0 +1,186 @@
+<script setup lang="ts">
+import { computed, ref } from 'vue';
+import { api } from '../services/api';
+import type { LogEntry, ServerStatus } from '../types/api';
+import { usePolling } from '../composables/usePolling';
+import { usePlayer } from '../composables/usePlayer';
+import { useI18n } from '../i18n';
+import { formatTime, formatUptime, qualityFromCodec, timeAgo } from '../utils/format';
+import { qualityKey } from '../utils/quality';
+import StatusPill from '../components/ui/StatusPill.vue';
+import ErrorState from '../components/ui/ErrorState.vue';
+
+const { t } = useI18n();
+const { playback, isOnline } = usePlayer();
+
+const status = ref<ServerStatus | null>(null);
+const logs = ref<LogEntry[]>([]);
+
+const poll = usePolling(async () => {
+  const [s, l] = await Promise.all([api.status(), api.logs()]);
+  status.value = s;
+  logs.value = l.logs.slice(-6).reverse();
+}, 10_000);
+
+const lastStream = computed(() => status.value?.recentStreams?.[0] ?? null);
+const quality = computed(() => qualityFromCodec(lastStream.value?.codec, lastStream.value?.bitrate));
+const transportLabel = computed(() => playback.value?.transport?.state ?? t('common.unknown'));
+const playbackTone = computed(() => (playback.value?.transport?.state === 'PLAYING' ? 'ok' : playback.value?.device ? 'info' : 'unknown'));
+</script>
+
+<template>
+  <div class="stack">
+    <ErrorState v-if="poll.error.value" :message="poll.error.value" :retry-label="t('common.retry')" @retry="poll.refresh()" />
+
+    <section class="card">
+      <h2 class="section-title">{{ t('overview.bridgeStatus') }}</h2>
+      <div class="grid stats">
+        <div class="stat"><span class="label">{{ t('overview.version') }}</span><span class="value">{{ status?.version ?? '—' }}</span></div>
+        <div class="stat"><span class="label">{{ t('overview.uptime') }}</span><span class="value">{{ status ? formatUptime(status.uptimeSec) : '—' }}</span></div>
+        <div class="stat"><span class="label">{{ t('overview.node') }}</span><span class="value mono">{{ status?.node ?? '—' }}</span></div>
+        <div class="stat"><span class="label">{{ t('overview.python') }}</span><span class="value mono small">{{ status?.python ?? '—' }}</span></div>
+      </div>
+    </section>
+
+    <div class="two">
+      <section class="card">
+        <h2 class="section-title">{{ t('overview.wiimDlna') }}</h2>
+        <ul class="facts">
+          <li><span>{{ t('overview.serverRunning') }}</span><StatusPill :label="status ? t('common.online') : t('common.loading')" tone="ok" /></li>
+          <li><span>{{ t('overview.dlnaAdvertising') }}</span><StatusPill :label="status?.ssdp?.running ? t('devices.advertising') : t('devices.notAdvertising')" :tone="status?.ssdp?.running ? 'ok' : 'warning'" /></li>
+          <li><span>{{ t('overview.renderer') }}</span><StatusPill :label="playback?.device?.name ?? t('player.wiimOffline')" :tone="isOnline ? 'ok' : 'warning'" /></li>
+          <li><span>{{ t('overview.playback') }}</span><StatusPill :label="transportLabel" :tone="playbackTone" /></li>
+        </ul>
+        <p v-if="playback?.track" class="now muted">
+          {{ playback.track.artist }} — {{ playback.track.title }}
+          <span v-if="playback.positionSec"> · {{ formatTime(playback.positionSec) }} / {{ formatTime(playback.durationSec) }}</span>
+        </p>
+      </section>
+
+      <section class="card">
+        <h2 class="section-title">{{ t('overview.musicServices') }}</h2>
+        <div class="service">
+          <span class="service-name">{{ t('overview.yandexMusic') }}</span>
+          <StatusPill :label="status?.yandex?.enabled ? t('overview.enabled') : t('overview.disabled')" :tone="status?.yandex?.enabled ? 'ok' : 'warning'" />
+        </div>
+        <p class="muted small">
+          adapter: {{ status?.yandex?.activeChildren ?? 0 }} active · {{ status?.yandex?.cachedTracks ?? 0 }} cached
+        </p>
+        <RouterLink class="btn sm" to="/music">{{ t('overview.openService') }}</RouterLink>
+      </section>
+    </div>
+
+    <div class="two">
+      <section class="card">
+        <h2 class="section-title">{{ t('overview.lastRequested') }}</h2>
+        <template v-if="lastStream">
+          <p class="mono small">track {{ lastStream.trackId }} · {{ lastStream.codec ?? '?' }} · HTTP {{ lastStream.status ?? '?' }}</p>
+          <p class="muted small">{{ lastStream.contentType ?? '' }} {{ lastStream.range ? `· range ${lastStream.range}` : '' }}</p>
+          <p class="muted small">{{ timeAgo(lastStream.at) }}</p>
+        </template>
+        <p v-else class="muted">{{ t('overview.noStreams') }}</p>
+      </section>
+
+      <section class="card">
+        <h2 class="section-title">{{ t('overview.audioQuality') }}</h2>
+        <StatusPill :label="t(qualityKey(quality))" :tone="quality === 'lossless_reported' ? 'ok' : 'neutral'" />
+        <p class="muted small">codec: {{ lastStream?.codec ?? t('common.unknown') }} · bitrate: {{ lastStream?.bitrate ?? t('overview.notAvailable') }}</p>
+        <p class="muted small">sample rate / bit depth: {{ t('overview.notAvailable') }} (renderer does not report)</p>
+      </section>
+    </div>
+
+    <section class="card">
+      <h2 class="section-title">{{ t('overview.recentActivity') }}</h2>
+      <ul class="logs">
+        <li v-for="(entry, i) in logs" :key="i" class="mono small">
+          <span class="muted">{{ entry.at.slice(11, 19) }}</span>
+          <span class="level" :class="entry.level">{{ entry.level }}</span>
+          <span class="msg">{{ entry.message }}</span>
+        </li>
+      </ul>
+    </section>
+  </div>
+</template>
+
+<style scoped>
+.stats {
+  grid-template-columns: repeat(auto-fill, minmax(10rem, 1fr));
+}
+.stat {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+.label {
+  font-size: var(--text-xs);
+  color: var(--color-text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+.value {
+  font-size: var(--text-lg);
+  font-weight: 600;
+}
+.value.small,
+.small {
+  font-size: var(--text-xs);
+}
+.two {
+  display: grid;
+  gap: var(--space-4);
+  grid-template-columns: repeat(auto-fit, minmax(18rem, 1fr));
+}
+.facts {
+  list-style: none;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+.facts li {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--space-3);
+}
+.now {
+  margin-top: var(--space-3);
+}
+.service {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin-bottom: var(--space-2);
+}
+.service-name {
+  font-weight: 600;
+}
+.logs {
+  list-style: none;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+.logs li {
+  display: flex;
+  gap: var(--space-2);
+  align-items: baseline;
+}
+.level {
+  text-transform: uppercase;
+  min-width: 3rem;
+}
+.level.error {
+  color: var(--color-danger);
+}
+.level.warn {
+  color: var(--color-warning);
+}
+.msg {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+</style>

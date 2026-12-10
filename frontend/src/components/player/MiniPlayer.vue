@@ -1,0 +1,132 @@
+<script setup lang="ts">
+import { computed } from 'vue';
+import { useRouter } from 'vue-router';
+import { Pause, Play, SkipBack, SkipForward } from 'lucide-vue-next';
+import { usePlayer } from '../../composables/usePlayer';
+import { useI18n } from '../../i18n';
+import { formatTime } from '../../utils/format';
+import CoverArt from '../ui/CoverArt.vue';
+
+const router = useRouter();
+const { t } = useI18n();
+const { playback, currentQueueItem, isPlaying, isOnline, toggle, next, previous } = usePlayer();
+
+const title = computed(() => playback.value?.track?.title || t('player.nothingPlaying'));
+const artist = computed(() => playback.value?.track?.artist || '');
+const progress = computed(() => {
+  const duration = playback.value?.durationSec || playback.value?.track?.durationSec || 0;
+  const position = playback.value?.positionSec || 0;
+  return duration > 0 ? Math.min(100, Math.round((position / duration) * 100)) : 0;
+});
+const positionLabel = computed(() => formatTime(playback.value?.positionSec));
+const durationLabel = computed(() => formatTime(playback.value?.durationSec || playback.value?.track?.durationSec));
+const offline = computed(() => !isOnline.value);
+</script>
+
+<template>
+  <footer class="mini" aria-label="Mini player">
+    <button type="button" class="info" @click="router.push('/now-playing')">
+      <CoverArt :src="currentQueueItem?.cover" :alt="playback?.track?.album || title" class="art" />
+      <span class="text">
+        <span class="title">{{ title }}</span>
+        <span class="artist muted">{{ artist }}</span>
+        <span v-if="offline" class="offline">{{ t('player.wiimOffline') }}</span>
+      </span>
+    </button>
+    <div class="controls">
+      <button type="button" class="btn icon ghost" :disabled="offline" :aria-label="t('common.previous')" @click="previous()">
+        <SkipBack :size="18" aria-hidden="true" />
+      </button>
+      <button type="button" class="btn icon primary" :disabled="offline" :aria-label="isPlaying ? t('common.pause') : t('common.play')" @click="toggle()">
+        <Pause v-if="isPlaying" :size="18" aria-hidden="true" />
+        <Play v-else :size="18" aria-hidden="true" />
+      </button>
+      <button type="button" class="btn icon ghost" :disabled="offline" :aria-label="t('common.next')" @click="next()">
+        <SkipForward :size="18" aria-hidden="true" />
+      </button>
+    </div>
+    <div class="progress-wrap">
+      <span class="time muted">{{ positionLabel }}</span>
+      <div class="progress" role="progressbar" :aria-valuenow="progress" aria-valuemin="0" aria-valuemax="100">
+        <span :style="{ width: progress + '%' }" />
+      </div>
+      <span class="time muted">{{ durationLabel }}</span>
+    </div>
+  </footer>
+</template>
+
+<style scoped>
+.mini {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(8rem, 14rem);
+  align-items: center;
+  gap: var(--space-4);
+  padding: var(--space-2) var(--space-4);
+  border-top: 1px solid var(--color-border);
+  background: var(--color-surface);
+  min-height: var(--mini-player-height);
+}
+.info {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  background: none;
+  border: none;
+  padding: 0;
+  text-align: left;
+  min-width: 0;
+  color: var(--color-text-primary);
+}
+.art {
+  width: 3rem;
+  flex: 0 0 3rem;
+}
+.text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.title {
+  font-weight: 600;
+  font-size: var(--text-sm);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.artist {
+  font-size: var(--text-xs);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.offline {
+  font-size: var(--text-xs);
+  color: var(--color-warning);
+}
+.controls {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+.progress-wrap {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.progress-wrap .progress {
+  flex: 1;
+}
+.time {
+  font-size: var(--text-xs);
+  font-variant-numeric: tabular-nums;
+}
+@media (max-width: 47.9375rem) {
+  .mini {
+    grid-template-columns: minmax(0, 1fr) auto;
+    padding-bottom: calc(var(--bottom-tabs-height) + var(--space-2));
+  }
+  .progress-wrap {
+    display: none;
+  }
+}
+</style>

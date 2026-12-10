@@ -1,0 +1,83 @@
+/* Design tokens (see docs/admin-ui/DESIGN.md). Components must only use
+   tokens, never literal colors. Sizes are in rem (1rem = 16px); 1px borders
+   are the only px exception. */
+
+:root {
+  --font-sans: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+
+  --text-xs: 0.75rem;    /* 12px */
+  --text-sm: 0.8125rem;  /* 13px */
+  --text-md: 0.9375rem;  /* 15px */
+  --text-lg: 1.125rem;   /* 18px */
+  --text-xl: 1.375rem;   /* 22px */
+  --text-2xl: 1.75rem;   /* 28px */
+
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.25rem;
+  --space-6: 1.5rem;
+  --space-8: 2rem;
+  --space-10: 2.5rem;
+
+  --radius-sm: 0.375rem;
+  --radius-md: 0.625rem;
+  --radius-lg: 0.875rem;
+  --radius-xl: 1.25rem;
+  --radius-full: 62.5rem;
+
+  --shadow-sm: 0 0.0625rem 0.125rem rgb(0 0 0 / 0.06);
+  --shadow-md: 0 0.25rem 1rem rgb(0 0 0 / 0.08);
+
+  --motion-fast: 120ms;
+  --motion-base: 180ms;
+  --ease-standard: cubic-bezier(0.2, 0, 0, 1);
+
+  --sidebar-width: 15rem;
+  --rail-width: 4.5rem;
+  --mini-player-height: 4.5rem;
+  --bottom-tabs-height: 3.5rem;
+  --topbar-height: 3.5rem;
+
+  color-scheme: light dark;
+}
+
+:root[data-theme='light'] {
+  color-scheme: light;
+  --color-background: #f7f7f9;
+  --color-surface: #ffffff;
+  --color-surface-secondary: #f0f0f4;
+  --color-surface-hover: #ebebf1;
+  --color-border: #e2e2ea;
+  --color-text-primary: #17171c;
+  --color-text-secondary: #55555f;
+  --color-text-muted: #8a8a96;
+  --color-accent: #6d5df6;
+  --color-accent-hover: #5b4be0;
+  --color-accent-contrast: #ffffff;
+  --color-success: #0e9f6e;
+  --color-warning: #b7791f;
+  --color-danger: #d64545;
+  --color-info: #2b6cb0;
+}
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --color-background: #101014;
+  --color-surface: #17171d;
+  --color-surface-secondary: #1e1e26;
+  --color-surface-hover: #262630;
+  --color-border: #2c2c38;
+  --color-text-primary: #f2f2f7;
+  --color-text-secondary: #b3b3c0;
+  --color-text-muted: #7a7a88;
+  --color-accent: #9b8cff;
+  --color-accent-hover: #b0a4ff;
+  --color-accent-contrast: #14121f;
+  --color-success: #34d399;
+  --color-warning: #fbbf24;
+  --color-danger: #f87171;
+  --color-info: #60a5fa;
+}
