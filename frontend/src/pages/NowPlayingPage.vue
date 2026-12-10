@@ -13,7 +13,7 @@ import StatusPill from '../components/ui/StatusPill.vue';
 const router = useRouter();
 const { t } = useI18n();
 const toast = useToast();
-const { playback, currentQueueItem, isPlaying, isOnline, toggle, next, previous, stop, seek, volume, mute } = usePlayer();
+const { playback, currentQueueItem, isPlaying, isOnline, toggle, next, previous, stop, seek, volume, mute, queue } = usePlayer();
 
 // Local position while dragging; synced from the renderer otherwise.
 const position = ref(0);
@@ -31,6 +31,14 @@ const title = computed(() => playback.value?.track?.title || t('player.nothingPl
 const artist = computed(() => playback.value?.track?.artist || '');
 const album = computed(() => playback.value?.track?.album || '');
 const remaining = computed(() => Math.max(0, duration.value - position.value));
+
+/** Next item in the server queue, shown as a small hint. */
+const upNext = computed(() => {
+  const q = queue.value;
+  if (!q) return null;
+  const index = q.currentIndex + 1;
+  return index < q.items.length ? q.items[index] : null;
+});
 
 /** Seek is sent on change (not on every input event). */
 function onSeek(event: Event): void {
@@ -57,6 +65,8 @@ async function likeCurrent(): Promise<void> {
 
 <template>
   <div class="stack player">
+    <div v-if="currentQueueItem?.cover" class="ambient" :style="{ backgroundImage: 'url(' + currentQueueItem.cover + ')' }" aria-hidden="true" />
+
     <section class="card hero">
       <CoverArt :src="currentQueueItem?.cover" :alt="album || title" class="cover" />
       <div class="hero-meta">
@@ -125,12 +135,15 @@ async function likeCurrent(): Promise<void> {
           max="100"
           step="1"
           :value="playback?.volume ?? 0"
+          :style="{ '--fill': (playback?.volume ?? 0) + '%' }"
           :aria-label="t('player.volume')"
           :disabled="!isOnline"
           @change="onVolume"
         />
         <span class="muted small vol-value">{{ playback?.volume ?? '—' }}</span>
       </div>
+
+      <p v-if="upNext" class="muted small up-next">{{ t('player.upNext') }}: {{ upNext.title }} · {{ upNext.artist }}</p>
     </section>
   </div>
 </template>
@@ -139,6 +152,17 @@ async function likeCurrent(): Promise<void> {
 .player {
   max-width: 56rem;
   margin: 0 auto;
+}
+/* Ambient cover glow behind the player (fixed, so no scroll repaint cost). */
+.ambient {
+  position: fixed;
+  inset: -20%;
+  z-index: -1;
+  background-size: cover;
+  background-position: center;
+  filter: blur(5rem) saturate(1.2);
+  opacity: 0.18;
+  pointer-events: none;
 }
 .hero {
   display: flex;
@@ -178,8 +202,32 @@ async function likeCurrent(): Promise<void> {
   width: 100%;
 }
 .range {
-  accent-color: var(--color-accent);
+  appearance: none;
+  -webkit-appearance: none;
   height: 2rem;
+  background: linear-gradient(to right, var(--color-accent) var(--fill, 0%), var(--color-surface-secondary) var(--fill, 0%)) center / 100% 0.375rem no-repeat;
+  border-radius: var(--radius-full);
+  cursor: pointer;
+}
+.range::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 1rem;
+  height: 1rem;
+  border-radius: 50%;
+  background: var(--color-accent);
+  border: 2px solid var(--color-surface);
+  box-shadow: var(--shadow-sm);
+}
+.range::-moz-range-thumb {
+  width: 1rem;
+  height: 1rem;
+  border-radius: 50%;
+  background: var(--color-accent);
+  border: 2px solid var(--color-surface);
+}
+.range:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
 }
 .times {
   justify-content: space-between;
@@ -207,6 +255,12 @@ async function likeCurrent(): Promise<void> {
   min-width: 2ch;
   text-align: right;
   font-variant-numeric: tabular-nums;
+}
+.up-next {
+  text-align: center;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 /* 7" landscape (e.g. 1024x600): put cover and controls side by side. */

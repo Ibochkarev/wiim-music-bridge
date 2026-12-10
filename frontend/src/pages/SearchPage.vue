@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref } from 'vue';
+import { computed, ref } from 'vue';
 import { Search } from 'lucide-vue-next';
 import { api } from '../services/api';
 import type { MusicItem } from '../types/api';
@@ -46,6 +46,23 @@ async function doSearch(): Promise<void> {
   }
 }
 
+const hasMore = computed(() => items.value.length < total.value);
+
+/** Appends the next page of the same query. */
+async function loadMore(): Promise<void> {
+  const q = query.value.trim();
+  if (!q) return;
+  const my = requestSeq;
+  try {
+    const res = await api.search(q, type.value, items.value.length);
+    if (my !== requestSeq) return;
+    items.value.push(...res.items);
+    total.value = res.total;
+  } catch (e: any) {
+    toast.error(e?.message ?? 'error');
+  }
+}
+
 function onPlay(item: MusicItem): void {
   if (item.trackId) void player.playNow(item);
 }
@@ -88,7 +105,8 @@ async function onLike(item: MusicItem): Promise<void> {
       <p class="muted small">{{ total }} results</p>
       <TrackList v-if="type === 'track' && items.length" :items="items" @play="onPlay" @queue="onQueue" @like="onLike" />
       <ItemGrid v-else-if="items.length" :items="items" />
-      <EmptyState v-else :message="t('search.noResults')" />
+      <EmptyState v-else :message="t('search.noResults')" :hint="t('search.hint')" />
+      <button v-if="hasMore" type="button" class="btn sm load-more" @click="loadMore">{{ t('common.loadMore') }}</button>
     </template>
   </div>
 </template>
@@ -96,5 +114,8 @@ async function onLike(item: MusicItem): Promise<void> {
 <style scoped>
 .small {
   font-size: var(--text-xs);
+}
+.load-more {
+  align-self: flex-start;
 }
 </style>

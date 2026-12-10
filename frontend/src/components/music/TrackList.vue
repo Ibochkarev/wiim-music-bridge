@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { computed } from 'vue';
-import { Heart, ListPlus, Play } from 'lucide-vue-next';
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
+import { Heart, ListPlus, MoreVertical, Play } from 'lucide-vue-next';
 import type { MusicItem } from '../../types/api';
 import { formatTime } from '../../utils/format';
 import { useI18n } from '../../i18n';
@@ -12,7 +12,6 @@ defineEmits<{ play: [MusicItem]; queue: [MusicItem]; like: [MusicItem] }>();
 
 const { t } = useI18n();
 const { playback } = usePlayer();
-const isPlaying = computed(() => playback.value?.transport?.state === 'PLAYING');
 
 /** Track id currently loaded on the renderer, parsed from its stream URI. */
 const currentTrackId = computed(() => {
@@ -20,10 +19,23 @@ const currentTrackId = computed(() => {
   return match ? decodeURIComponent(match[1]) : null;
 });
 
+const isPlaying = computed(() => playback.value?.transport?.state === 'PLAYING');
+
 /** @param {MusicItem} item */
 function isCurrent(item: MusicItem): boolean {
   return Boolean(item.trackId && currentTrackId.value && String(item.trackId) === currentTrackId.value);
 }
+
+// One open row menu at a time; closed by clicking anywhere else.
+const openMenu = ref<string | null>(null);
+function toggleMenu(id: string): void {
+  openMenu.value = openMenu.value === id ? null : id;
+}
+function closeMenu(): void {
+  openMenu.value = null;
+}
+onMounted(() => document.addEventListener('click', closeMenu));
+onBeforeUnmount(() => document.removeEventListener('click', closeMenu));
 </script>
 
 <template>
@@ -36,7 +48,11 @@ function isCurrent(item: MusicItem): boolean {
       :style="{ '--i': Math.min(index, 14) }"
       @click="$emit('play', item)"
     >
-      <CoverArt :src="item.cover" :alt="item.album || item.title" class="art" />
+      <button type="button" class="art-wrap" :aria-label="t('common.playNow')" @click.stop="$emit('play', item)">
+        <CoverArt :src="item.cover" :alt="item.album || item.title" class="art" />
+        <span class="art-play" aria-hidden="true"><Play :size="16" /></span>
+      </button>
+
       <div class="meta">
         <span class="title">{{ item.title }}</span>
         <span class="sub muted">
@@ -44,20 +60,34 @@ function isCurrent(item: MusicItem): boolean {
           <template v-if="item.album"> · {{ item.album }}</template>
         </span>
       </div>
+
       <span v-if="isCurrent(item)" class="playing-mark" :aria-label="t('queue.nowOnWiim')">
         <span class="eq" :class="{ paused: !isPlaying }" aria-hidden="true"><i></i><i></i><i></i></span>
       </span>
       <span class="duration muted">{{ item.durationSec ? formatTime(item.durationSec) : '' }}</span>
-      <div class="actions">
-        <button type="button" class="btn icon ghost sm" :aria-label="t('common.playNow')" :title="t('common.playNow')" @click.stop="$emit('play', item)">
-          <Play :size="16" aria-hidden="true" />
+
+      <div class="menu-wrap">
+        <button
+          type="button"
+          class="btn icon ghost sm menu-btn"
+          aria-haspopup="menu"
+          :aria-expanded="openMenu === item.id"
+          :aria-label="t('common.actions')"
+          @click.stop="toggleMenu(item.id)"
+        >
+          <MoreVertical :size="16" aria-hidden="true" />
         </button>
-        <button type="button" class="btn icon ghost sm" :aria-label="t('common.addToQueue')" :title="t('common.addToQueue')" @click.stop="$emit('queue', item)">
-          <ListPlus :size="16" aria-hidden="true" />
-        </button>
-        <button type="button" class="btn icon ghost sm" :aria-label="t('common.like')" :title="t('common.like')" @click.stop="$emit('like', item)">
-          <Heart :size="16" aria-hidden="true" />
-        </button>
+        <div v-if="openMenu === item.id" class="menu" role="menu" @click.stop>
+          <button type="button" role="menuitem" @click="openMenu = null; $emit('play', item)">
+            <Play :size="14" aria-hidden="true" /> {{ t('common.playNow') }}
+          </button>
+          <button type="button" role="menuitem" @click="openMenu = null; $emit('queue', item)">
+            <ListPlus :size="14" aria-hidden="true" /> {{ t('common.addToQueue') }}
+          </button>
+          <button type="button" role="menuitem" @click="openMenu = null; $emit('like', item)">
+            <Heart :size="14" aria-hidden="true" /> {{ t('common.like') }}
+          </button>
+        </div>
       </div>
     </li>
   </ul>
@@ -72,13 +102,11 @@ function isCurrent(item: MusicItem): boolean {
 }
 .track {
   display: grid;
-  grid-template-columns: 2.75rem minmax(0, 1fr) auto auto;
+  grid-template-columns: 2.75rem minmax(0, 1fr) auto auto auto;
   align-items: center;
   gap: var(--space-3);
   padding: var(--space-2);
   border-radius: var(--radius-md);
-}
-.track {
   cursor: pointer;
 }
 .track:hover {
@@ -93,13 +121,31 @@ function isCurrent(item: MusicItem): boolean {
 .track.playing .title {
   color: var(--color-accent);
 }
-.playing-mark {
-  color: var(--color-accent);
-  display: inline-flex;
-}
-.art {
+
+.art-wrap {
+  position: relative;
+  padding: 0;
+  border: none;
+  background: none;
+  border-radius: var(--radius-md);
+  overflow: hidden;
   width: 2.75rem;
 }
+.art-play {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: rgb(0 0 0 / 0.45);
+  color: #fff;
+  opacity: 0;
+  transition: opacity var(--motion-fast) var(--ease-standard);
+}
+.art-wrap:hover .art-play,
+.art-wrap:focus-visible .art-play {
+  opacity: 1;
+}
+
 .meta {
   display: flex;
   flex-direction: column;
@@ -118,24 +164,68 @@ function isCurrent(item: MusicItem): boolean {
   overflow: hidden;
   text-overflow: ellipsis;
 }
+.playing-mark {
+  color: var(--color-accent);
+  display: inline-flex;
+}
 .duration {
   font-size: var(--text-xs);
   font-variant-numeric: tabular-nums;
 }
-.actions {
-  display: flex;
-  gap: var(--space-1);
+
+.menu-wrap {
+  position: relative;
 }
+.menu-btn {
+  opacity: 1;
+}
+@media (hover: hover) {
+  .menu-btn {
+    opacity: 0;
+  }
+  .track:hover .menu-btn,
+  .track:focus-within .menu-btn,
+  .menu-btn[aria-expanded='true'] {
+    opacity: 1;
+  }
+}
+.menu {
+  position: absolute;
+  right: 0;
+  top: calc(100% + var(--space-1));
+  z-index: 30;
+  min-width: 11rem;
+  padding: var(--space-1);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-md);
+  display: flex;
+  flex-direction: column;
+}
+.menu button {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  border: none;
+  background: none;
+  border-radius: var(--radius-sm);
+  text-align: left;
+  font-size: var(--text-sm);
+  color: var(--color-text-primary);
+  min-height: 2.25rem;
+}
+.menu button:hover {
+  background: var(--color-surface-hover);
+}
+
 @media (max-width: 30rem) {
   .track {
     grid-template-columns: 2.5rem minmax(0, 1fr) auto;
   }
   .duration {
     display: none;
-  }
-  .actions .btn {
-    min-width: 2.5rem;
-    min-height: 2.5rem;
   }
 }
 </style>

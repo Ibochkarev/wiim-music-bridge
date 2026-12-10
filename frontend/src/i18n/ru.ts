@@ -17,6 +17,7 @@ const ru: Record<MessageKey, string> = {
   'common.error': 'Что-то пошло не так',
   'common.retry': 'Повторить',
   'common.empty': 'Здесь пока пусто',
+  'common.actions': 'Действия с треком',
   'common.search': 'Найти',
   'common.clear': 'Очистить',
   'common.cancel': 'Отмена',
@@ -149,6 +150,7 @@ const ru: Record<MessageKey, string> = {
   'player.volume': 'Громкость',
   'player.mute': 'Без звука',
   'player.unmute': 'Включить звук',
+  'player.upNext': 'Далее',
   'player.device': 'Устройство',
   'player.quality': 'Качество',
 

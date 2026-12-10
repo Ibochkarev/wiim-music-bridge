@@ -16,6 +16,7 @@ const en = {
   'common.error': 'Something went wrong',
   'common.retry': 'Retry',
   'common.empty': 'Nothing here yet',
+  'common.actions': 'Track actions',
   'common.search': 'Search',
   'common.clear': 'Clear',
   'common.cancel': 'Cancel',
@@ -148,6 +149,7 @@ const en = {
   'player.volume': 'Volume',
   'player.mute': 'Mute',
   'player.unmute': 'Unmute',
+  'player.upNext': 'Up next',
   'player.device': 'Device',
   'player.quality': 'Quality',
 
