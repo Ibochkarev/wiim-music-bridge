@@ -1,0 +1,13 @@
+.env
+.env.*
+!.env.example
+*.log
+.DS_Store
+node_modules/
+dist/
+.cache/
+.tmp/
+assets/*.mp3
+assets/*.flac
+assets/*.wav
+assets/*.m4a
