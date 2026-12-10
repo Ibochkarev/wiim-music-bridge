@@ -9,7 +9,7 @@
 
 | Набор | Количество | Результат |
 |---|---|---|
-| Unit: DIDL/XML escaping, Range-парсер, Search criteria, upstream allowlist | 17 | PASS |
+| Unit: DIDL/XML escaping, Range-парсер, Search criteria, upstream allowlist, queue, player, static handler | 22 | PASS |
 | Integration: adapter client (dedup, cancel, retry) | 4 | PASS |
 | Integration: rate limiting и class-based Search | 2 | PASS |
 | Integration: HTTP/DLNA (descriptions, Browse, Search, Range/416, stream proxy, invalid id, URL refresh, HTTPS split) | 8 | PASS |
@@ -19,6 +19,11 @@
 | `node --check` всех модулей | — | PASS |
 
 Запуск: `npm test`, `npm run typecheck`.
+
+Deployment checks (2026-12-10): Docker image собирается и контейнер отдаёт `/healthz`, SPA,
+admin API и поиск; `docker compose config` валиден. Чистая установка из `git archive`
+(`npm ci`, venv + pip, frontend build, запуск) — PASS. SSDP/DLNA внутри Docker на Linux и
+ARM64 не проверялись.
 Frontend: `npm run test -w wiim-music-bridge-web` (vitest, 8 тестов).
 
 ## Ручные тесты (WiiM Pro + WiiM Home)

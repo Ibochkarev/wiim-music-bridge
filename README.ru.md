@@ -6,6 +6,8 @@ WiiM Home не имеет встроенной интеграции со мно�
 
 Английская версия README (основная): [`README.md`](README.md).
 
+> Статус: pre-1.0. Проверено на реальном WiiM Pro с WiiM Home; Web UI/Web Player в активной разработке.
+
 ## Возможности
 
 - UPnP/DLNA MediaServer: SSDP, ContentDirectory (Browse/Search), ConnectionManager, DIDL-Lite.
@@ -13,16 +15,21 @@ WiiM Home не имеет встроенной интеграции со мно�
 - HTTP-стриминг с `GET/HEAD/Range`, перемоткой и без перекодирования.
 - FLAC (lossless), когда сервис его отдаёт; иначе MP3 fallback.
 - Стабильные ID объектов, пагинация на стороне провайдера, in-memory кэш.
-- Минимальная админ-панель (`/admin`): статус, поиск с лайками, живые логи, диагностика потоков.
-- Опциональная Basic-auth защита админки.
-- Node.js + Python, без сборки фронтенда и без базы данных.
+- Web UI + Web Player (Vue 3 + TypeScript + Vite) на `/`: каталог, поиск, очередь, выбор устройства, мини-плеер / Now Playing, мониторинг и настройки.
+- WiiM Controller: SSDP discovery, ручное добавление, AVTransport и RenderingControl (play/pause/stop/next/previous/seek/volume/mute), состояние через SSE.
+- Опциональная Basic-auth з��щита admin и control API.
+- Опциональный HTTPS для Web UI/API (DLNA и медиа остаются на HTTP для рендерера).
+- Node.js + Python; без базы данных. Vue-фронтенд собирается на этапе разработки и раздаётся тем же Node-процессом.
 
 ## Архитектура
 
 ```text
 WiiM Home (iPhone) --UPnP Browse--> WiiM Music Bridge (DLNA MediaServer)
 WiiM Pro --HTTP Range--> WiiM Music Bridge --proxy--> Yandex Music stream
+Браузер --HTTP/SSE--> Web API --> WiiM Controller --> WiiM Pro (управление)
 ```
+
+Браузер — только пульт: аудио всегда идёт от провайдера через мост на WiiM, не через браузер.
 
 Node.js отвечает за DLNA/UPnP, дерево каталога, HTTP-стриминг и admin API.
 Python-адаптер — единственный компонент, который ходит в API Яндекс Музыки.
@@ -54,6 +61,16 @@ npm start
 
 Подробнее (Linux/systemd): `docs/installation.md`.
 
+### Docker (быстрый старт, Linux)
+
+```bash
+docker compose -f deploy/compose.yaml up -d --build
+```
+
+Нужен host networking для SSDP/multicast. На Docker Desktop (macOS/Windows) DLNA-обнаружение
+не поддерживается — там используйте нативную установку. Подробнее:
+`docs/deployment/DEPLOYMENT-OPTIONS.md`.
+
 ## Конфигурация
 
 ```env
@@ -70,7 +87,7 @@ WMB_ADMIN_PASSWORD=...           # защита /admin
 2. **Browse → Home Music Share → WiiM Music Bridge**.
 3. Откройте **Яндекс Музыка**.
 
-Поиск: выполните запрос на `/admin` — результаты появятся в папке `Search: <query>` (перезайдите в папку для обновления).
+Поиск: выполните запрос в Web UI (`/search`) — он также становится папкой `Search: <query>` в WiiM Home (перезайдите в папку для обновления).
 
 ## Качество аудио
 
@@ -84,6 +101,16 @@ WMB_ADMIN_PASSWORD=...           # защита /admin
 - `protocolInfo` консервативный (`audio/mpeg`), реальный MIME отдаётся в HTTP.
 - Подкасты и аудиокниги пока не реализованы.
 
+## Разработка
+
+```bash
+npm test                 # backend unit + integration (node:test)
+npm run typecheck        # JSDoc-типы (tsc --noEmit)
+npm run test -w wiim-music-bridge-web
+npm run typecheck:web
+npm run dev:web          # Vite dev server с proxy на :8899
+```
+
 ## Документация
 
 - `docs/architecture.md` — архитектура.
@@ -95,6 +122,9 @@ WMB_ADMIN_PASSWORD=...           # защита /admin
 - `docs/development/PROVIDERS.md` — контракт провайдеров.
 - `docs/development/YANDEX-FEATURE-MATRIX.md` — матрица функций Яндекс Музыки.
 - `docs/testing/test-matrix.md` — матрица тестов.
+- `docs/admin-ui/DESIGN.md`, `docs/admin-ui/IMPLEMENTATION.md` — дизайн и отчёт Web UI.
+- `docs/product/ARCHITECTURE.md`, `docs/product/API.md` — архитектура и API.
+- `docs/RELEASE-READINESS.md` — готовность релиза.
 
 ## Участие
 

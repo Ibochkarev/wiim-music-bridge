@@ -55,4 +55,12 @@
 | P7-UNIT-001 | Unit-тесты (DIDL, range, search criteria, upstream allowlist) | auto | PASS | 17 тестов, `npm test` |
 | P7-INT-001 | Integration: adapter client (dedup, cancel, retry) | auto | PASS | 4 теста с фейковым адаптером |
 | P7-INT-002 | Integration: HTTP/DLNA server (descriptions, Browse, Search, media Range/416, stream proxy) | auto | PASS | 5 тестов, ephemeral port |
-| P7-CI-001 | GitHub Actions CI (Node 22/24, Python, secrets check) | auto | READY | Workflow добавлен; результат проверить на GitHub |
+| P7-CI-001 | GitHub Actions CI (Node 22/24, Python, secrets check) | auto | PASS | CI зелёный на GitHub |
+| P7-INT-003 | Rate limiting защищённых endpoints, DLNA не лимитируется | auto | PASS | 429 после лимита |
+| P7-INT-004 | Class-based ContentDirectory Search | auto | PASS | album class -> провайдерные items |
+| P8-WEB-001 | Web UI SPA: `/`, `/queue`, assets, MIME, SPA fallback | auto | PASS | integration test static handler |
+| P8-HTTPS-001 | HTTPS для Web UI, DLNA остаётся HTTP | auto+manual | PASS | 302 на web-пути; device.xml/media без редиректа |
+| P8-DOCKER-001 | Docker image build + container run (healthz, SPA, API) | auto | PASS | macOS bridge network |
+| P8-DOCKER-002 | Docker SSDP/DLNA discovery на Linux host network | manual | NOT TESTED | нужен Linux + WiiM |
+| P8-CLEAN-001 | Чистая установка по документации (npm ci, venv, build, запуск) | auto | PASS | macOS, без токена |
+| P9-KHADAS-001 | Khadas VIM2 Max compatibility audit | manual | BLOCKED | нет доступа к устройству |

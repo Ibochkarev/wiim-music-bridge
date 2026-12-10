@@ -4,6 +4,8 @@ A local UPnP/DLNA bridge that lets you browse and play music services on **WiiM*
 
 WiiM Home has no native integration for many music services. This project exposes them as a standard **UPnP/DLNA MediaServer**, so WiiM Home's *Home Music Share* can browse the catalog and the WiiM renderer plays the audio. The first provider is **Yandex Music**.
 
+> Status: pre-1.0. Verified on a real WiiM Pro with WiiM Home; the Web UI/Web Player is under active development.
+
 ## Features
 
 - UPnP/DLNA MediaServer: SSDP, ContentDirectory (Browse/Search), ConnectionManager, DIDL-Lite.
@@ -15,8 +17,9 @@ WiiM Home has no native integration for many music services. This project expose
   selection, mini player / Now Playing, monitoring and settings.
 - WiiM controller: SSDP discovery, manual device add, AVTransport and RenderingControl
   (play/pause/stop/next/previous/seek/volume/mute), playback state over SSE.
-- Optional HTTP Basic auth for admin endpoints.
-- Node.js + Python, no frontend build, no database.
+- Optional HTTP Basic auth for admin and control APIs.
+- Optional HTTPS for the Web UI/API (DLNA and media stay on HTTP for the renderer).
+- Node.js + Python; no database. The Vue frontend is built at development time and served by the same Node process.
 
 ## Architecture
 
@@ -84,6 +87,16 @@ npm start
 
 See `docs/installation.md` for Linux/systemd setup.
 
+### Docker (quick start, Linux)
+
+```bash
+docker compose -f deploy/compose.yaml up -d --build
+```
+
+Host networking is required for SSDP/multicast. On Docker Desktop (macOS/Windows) DLNA
+discovery is not supported - use native installation there. Details:
+`docs/deployment/DEPLOYMENT-OPTIONS.md`.
+
 ## Configuration
 
 All settings live in `.env` (CLI flags override some of them):
@@ -108,7 +121,8 @@ node src/main.mjs --port 8899 --name "WiiM Music Bridge"
 Development UI: `npm run dev:web` (Vite on :5173 with a proxy to the bridge on :8899).
 
 Optional HTTPS for the Web UI/API (DLNA stays on HTTP): `scripts/gen-self-signed-cert.sh`
-then set `WMB_TLS_CERT` / `WMB_TLS_KEY` in `.env` (Web UI on `https://<ip>:8443`).
+(or a trusted local cert via `mkcert`), then set `WMB_TLS_CERT` / `WMB_TLS_KEY` in `.env`
+(Web UI on `https://<ip>:8443`).
 
 The server prints its LAN URL, e.g. `http://192.168.1.10:8899`. If a VPN is active and the
 wrong interface is detected, set `WMB_ADVERTISE_IP`.
@@ -119,7 +133,7 @@ wrong interface is detected, set `WMB_ADVERTISE_IP`.
 2. **Browse → Home Music Share → WiiM Music Bridge**.
 3. Open **Yandex Music** and browse or play.
 
-Use `/admin` in a browser to run a Yandex search; the results also become the
+Use the Web UI Search page to search Yandex Music; the query also becomes the
 `Search: <query>` folder in WiiM Home (re-enter the folder to refresh).
 
 ## Audio quality
@@ -143,6 +157,16 @@ We therefore say **Lossless Reported**, never "Lossless Verified". Details:
 - Podcasts and audiobooks are not implemented yet (roadmap).
 - No transcoding, ever: if a format is unavailable, a different available format is used.
 
+## Development
+
+```bash
+npm test                 # backend unit + integration tests (node:test)
+npm run typecheck        # JSDoc types (tsc --noEmit)
+npm run test -w wiim-music-bridge-web
+npm run typecheck:web
+npm run dev:web          # Vite dev server with proxy to :8899
+```
+
 ## Troubleshooting
 
 `docs/troubleshooting.md` (server not visible, playback issues, search, VPN, port conflicts).
@@ -157,9 +181,9 @@ We therefore say **Lossless Reported**, never "Lossless Verified". Details:
 ## Roadmap
 
 - [ ] Podcasts and audiobooks
-- [ ] Search categories (albums/artists/playlists) over DLNA Search
+- [x] Search categories (albums/artists/playlists) in ContentDirectory Search (WiiM Home UI support unverified)
 - [ ] Provider interface for additional services (e.g. Zvuk)
-- [ ] Docker image (only if SSDP multicast is verified)
+- [x] Docker image and compose deployment (SSDP inside Docker still needs a Linux host check)
 - [ ] Verified ARM64 deployment (Khadas VIM2 Max)
 
 See `CHANGELOG.md` for the current state.
