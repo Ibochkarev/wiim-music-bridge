@@ -27,6 +27,7 @@ function bigCatalog() {
     browse: async (objectId) =>
       objectId === 'yandex:root' ? { items, total: BIG, alreadyPaged: false } : null,
     searchTracks: async (q) => ({ items, total: BIG, query: q }),
+    searchByType: async (q, kind) => ({ items, total: BIG, query: q, kind }),
   };
 }
 

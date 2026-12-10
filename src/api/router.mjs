@@ -278,6 +278,20 @@ export function createApi({ yandexClient, yandexCatalog, controller, queue, play
         return ok(res, { ...trackPage(data), offset, limit }), true;
       }
 
+      if (req.method === 'GET' && pathname === '/api/music/collection') {
+        // One adapter process for all Collection sections.
+        const data = await yandexClient.collection(25);
+        /** Maps one adapter section to API items. @param {any} sec @param {(item: any) => any} map */
+        const section = (sec, map) => ({ items: ((sec && (sec.tracks || sec.albums || sec.artists || sec.playlists)) || []).map(map), total: Number(sec?.total || 0) });
+        return ok(res, {
+          liked: section(data.liked, trackItem),
+          albums: section(data.albums, albumItem),
+          artists: section(data.artists, artistItem),
+          playlists: section(data.playlists, playlistItem),
+          history: section(data.history, trackItem),
+        }), true;
+      }
+
       if (req.method === 'GET' && pathname === '/api/music/wave') {
         const { limit } = pageArgs(url);
         const data = await yandexClient.wave(Math.min(limit, 25));

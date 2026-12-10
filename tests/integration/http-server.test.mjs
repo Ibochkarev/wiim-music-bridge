@@ -45,6 +45,11 @@ function fakeCatalog() {
       items: [`\n<item id="ytrack:1" parentID="yandex:search" restricted="1"><dc:title>${q}</dc:title></item>`],
       total: 1,
     }),
+    searchByType: async (q, kind, parentID) => ({
+      items: [`\n<item id="ytrack:1" parentID="${parentID}" restricted="1"><dc:title>${q} (${kind})</dc:title></item>`],
+      total: 1,
+      kind,
+    }),
   };
 }
 
@@ -253,6 +258,38 @@ test('web paths redirect to HTTPS when TLS is enabled, DLNA does not', async () 
     // DLNA endpoints must never be redirected to HTTPS (WiiM renderer).
     const device = await fetch(`${base}/device.xml`, { redirect: 'manual' });
     assert.equal(device.status, 200);
+  } finally {
+    await close();
+  }
+});
+
+test('Search detects the requested media class', async () => {
+  const { base, close } = await startServer();
+  try {
+    const res = await soap(
+      base,
+      'Search',
+      '<ContainerID>0</ContainerID><SearchCriteria>upnp:class derivedfrom &quot;object.container.album.musicAlbum&quot; and dc:title contains &quot;Miyagi&quot;</SearchCriteria><Filter>*</Filter><StartingIndex>0</StartingIndex><RequestedCount>10</RequestedCount><SortCriteria></SortCriteria>'
+    );
+    assert.equal(res.status, 200);
+    assert.match(res.text, /<NumberReturned>1<\/NumberReturned>/);
+    assert.match(res.text, /Miyagi \(album\)/);
+  } finally {
+    await close();
+  }
+});
+
+test('rate limits protected endpoints but not DLNA', async () => {
+  const { base, close } = await startServer({ config: { rateLimitPerMin: 3 } });
+  try {
+    for (let i = 0; i < 3; i++) {
+      assert.equal((await fetch(`${base}/admin/api/logs`)).status, 200, `request ${i}`);
+    }
+    const limited = await fetch(`${base}/admin/api/logs`);
+    assert.equal(limited.status, 429);
+    assert.ok(limited.headers.get('retry-after'));
+    // DLNA endpoints are public and must never be rate limited.
+    assert.equal((await fetch(`${base}/device.xml`)).status, 200);
   } finally {
     await close();
   }

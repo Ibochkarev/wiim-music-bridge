@@ -128,6 +128,8 @@ export function loadConfig(argv = process.argv.slice(2)) {
     // WiiM renderer: IP/URL for a fixed device, empty = discovery/saved selection.
     wiimDevice: process.env.WMB_WIIM_DEVICE || '',
     pollIntervalMs: Number(process.env.WMB_POLL_INTERVAL_MS || 2000),
+    // Requests per minute per client IP on protected endpoints.
+    rateLimitPerMin: Number(process.env.WMB_RATE_LIMIT || 120),
     // Advertised ContentDirectory search capabilities (empty string disables).
     searchCaps: process.env.WMB_SEARCH_CAPS ?? 'dc:title,upnp:artist,upnp:album',
   };

@@ -119,6 +119,32 @@ export function createRequestHandler({ config, udn, localCatalog, yandexClient, 
     );
   }
 
+  /** @type {Map<string, { count: number, resetAt: number }>} */
+  const rateBuckets = new Map();
+  const RATE_WINDOW_MS = 60_000;
+
+  /**
+   * Sliding-window rate limit per client IP (protected endpoints only).
+   * @param {string} ip
+   * @returns {{ limited: boolean, retryAfterSec: number }}
+   */
+  function checkRateLimit(ip) {
+    const nowMs = Date.now();
+    let bucket = rateBuckets.get(ip);
+    if (!bucket || bucket.resetAt <= nowMs) {
+      bucket = { count: 0, resetAt: nowMs + RATE_WINDOW_MS };
+      rateBuckets.set(ip, bucket);
+    }
+    bucket.count++;
+    if (rateBuckets.size > 1000) {
+      for (const [key, value] of rateBuckets) if (value.resetAt <= nowMs) rateBuckets.delete(key);
+    }
+    return {
+      limited: bucket.count > (config.rateLimitPerMin || 120),
+      retryAfterSec: Math.max(1, Math.ceil((bucket.resetAt - nowMs) / 1000)),
+    };
+  }
+
   /**
    * Rejects cross-site state-changing requests (CSRF).
    * @param {import('node:http').IncomingMessage} req
@@ -229,6 +255,11 @@ export function createRequestHandler({ config, udn, localCatalog, yandexClient, 
       }
 
       if (!isPublicPath(url.pathname)) {
+        const rate = checkRateLimit(req.socket.remoteAddress || 'unknown');
+        if (rate.limited) {
+          res.writeHead(429, { 'Retry-After': String(rate.retryAfterSec), 'Content-Type': 'text/plain; charset=utf-8' });
+          return res.end('too many requests');
+        }
         if (!isAuthorized(req)) {
           res.writeHead(401, { 'WWW-Authenticate': 'Basic realm="WiiM Music Bridge"' });
           return res.end('unauthorized');

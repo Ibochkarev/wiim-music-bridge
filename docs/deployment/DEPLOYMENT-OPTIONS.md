@@ -1,7 +1,7 @@
 # Deployment Options
 
 Статус: предложение (Phase 1). Все способы равноправны; Docker не обязателен, native не устаревает.
-Проверено на 2026-12-10: native macOS + CI Linux x64. Docker и ARM64 ещё не проверялись.
+Проверено на 2026-12-10: native macOS + CI Linux x64; Docker image собирается и контейнер работает (macOS, bridge network). SSDP/DLNA в Docker на Linux ещё не проверялись; ARM64 не проверялся.
 
 ## 1. Варианты
 

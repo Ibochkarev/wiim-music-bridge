@@ -154,3 +154,17 @@ export interface ApiErrorPayload {
   ok: false;
   error: { code: string; message: string };
 }
+
+export interface MusicSection {
+  items: MusicItem[];
+  total: number;
+}
+
+export interface CollectionResponse {
+  ok: boolean;
+  liked: MusicSection;
+  albums: MusicSection;
+  artists: MusicSection;
+  playlists: MusicSection;
+  history: MusicSection;
+}

@@ -11,6 +11,7 @@
 |---|---|---|
 | Unit: DIDL/XML escaping, Range-парсер, Search criteria, upstream allowlist | 17 | PASS |
 | Integration: adapter client (dedup, cancel, retry) | 4 | PASS |
+| Integration: rate limiting и class-based Search | 2 | PASS |
 | Integration: HTTP/DLNA (descriptions, Browse, Search, Range/416, stream proxy, invalid id, URL refresh, HTTPS split) | 8 | PASS |
 | Integration: streaming stability (100 sequential, 10 concurrent, aborted clients) | 3 | PASS |
 | Integration: large catalog (10k items: Browse pages + Search pagination) | 2 | PASS |

@@ -15,7 +15,7 @@
 - Vue 3 + TypeScript + Vite SPA в `frontend/`, production-сборка раздаётся существующим Node-сервером.
 - Web Player (пульт, без браузерного аудио): мини-плеер, Now Playing, очередь, выбор устройства.
 - Светлая/тёмная/системная темы, en/ru i18n, адаптивная навигация (sidebar/rail/bottom tabs).
-- Dockerfile и compose.yaml (не проверены: Docker daemon недоступен на машине разработки).
+- Dockerfile и compose.yaml: образ собирается, контейнер запускается и отдаёт /healthz, SPA, admin API и поиск (проверено на macOS, bridge network; SSDP/DLNA в Docker — нет).
 
 ## 3. Добавленные страницы
 
@@ -61,7 +61,7 @@ Root TypeScript снижен до 5.x (совместимость с vue-tsc). R
 
 ## 9. Результаты тестов
 
-- Root: `npm test` → **27/27 PASS**; `npm run typecheck` → PASS.
+- Root: `npm test` → **43/43 PASS**; `npm run typecheck` → PASS.
 - Frontend: `vitest` → **8/8 PASS**; `vue-tsc --noEmit` → PASS; `vite build` → PASS.
 - API smoke: `/healthz`, devices discover (WiiM Pro найден), `/api/playback/state` (PLAYING, track, volume 66),
   `/api/music/search` (total 3999), `/api/music/liked` (total 2787), queue, SPA `/`, `/queue`, assets, `/device.xml`.
@@ -82,7 +82,7 @@ Root TypeScript снижен до 5.x (совместимость с vue-tsc). R
 ## 12. Что осталось / ограничения
 
 - **PARTIAL**: Play Now из Web UI подтверждён; Pause/Next/Previous/Seek/Volume ещё не проверены на устройстве.
-- **NOT TESTED**: Docker/compose (daemon недоступен); Linux ARM64; длительная стабильность; большие каталоги; URL expiry на устройстве.
+- **NOT TESTED**: Docker SSDP/DLNA на Linux host network; Linux ARM64; длительная стабильность; URL expiry на устройстве.
 - **BLOCKED**: Khadas VIM2 Max (нет доступа к устройству).
 - **PARTIAL**: DLNA Search из UI WiiM Home (не наблюдался).
 - Подкасты/аудиокниги, PlayQueue-интеграция, полный discovery-набор Яндекс Музыки — roadmap.

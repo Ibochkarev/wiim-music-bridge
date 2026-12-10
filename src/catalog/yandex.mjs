@@ -267,16 +267,32 @@ export function createYandexCatalog({ client, baseUrl, defaultQuery, language = 
   }
 
   /**
+   * Searches one category. `kind` is track | album | artist | playlist.
+   * @param {string} query
+   * @param {string} [kind]
+   * @param {string} [parentID]
+   * @returns {Promise<{ items: string[], total: number, query: string, kind: string }>}
+   */
+  async function searchByType(query, kind = 'track', parentID = 'yandex:search') {
+    applyQuery(query);
+    const data = await client.search(query, 25, kind);
+    let items;
+    if (kind === 'album') items = albumItems(data.albums, parentID);
+    else if (kind === 'artist') items = artistItems(data.artists, parentID);
+    else if (kind === 'playlist') items = playlistItems(data.playlists, parentID);
+    else items = trackItems(data.tracks, parentID);
+    return { items, total: Number(data.total ?? items.length), query, kind };
+  }
+
+  /**
    * Tracks for a ContentDirectory Search request.
    * @param {string} query
    * @param {string} [parentID]
    * @returns {Promise<{ items: string[], total: number, query: string }>}
    */
   async function searchTracks(query, parentID = 'yandex:search') {
-    applyQuery(query);
-    const data = await client.search(query, 25);
-    const items = trackItems(data.tracks, parentID);
-    return { items, total: items.length, query };
+    const page = await searchByType(query, 'track', parentID);
+    return { items: page.items, total: page.total, query };
   }
 
   return {
@@ -288,6 +304,7 @@ export function createYandexCatalog({ client, baseUrl, defaultQuery, language = 
     metadata,
     browse,
     searchTracks,
+    searchByType,
     /** @returns {string} */
     get lastQuery() {
       return lastQuery;

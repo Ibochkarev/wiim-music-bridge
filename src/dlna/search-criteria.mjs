@@ -19,3 +19,16 @@ export function paginate(items, startingIndex = 0, requestedCount = 0) {
   const slice = count > 0 ? items.slice(start, start + count) : items.slice(start);
   return { items: slice, startingIndex: start, totalMatches: items.length };
 }
+
+/**
+ * Infers the requested media class from a SearchCriteria expression.
+ * @param {string} criteria
+ * @returns {'track'|'album'|'artist'|'playlist'}
+ */
+export function detectSearchKind(criteria) {
+  const c = String(criteria || '').toLowerCase();
+  if (c.includes('object.container.album')) return 'album';
+  if (c.includes('person.musicartist') || c.includes('object.container.person')) return 'artist';
+  if (c.includes('playlistcontainer')) return 'playlist';
+  return 'track';
+}

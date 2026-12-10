@@ -1,5 +1,6 @@
 import { ErrorCode } from '../types/enums';
 import type {
+  CollectionResponse,
   DevicesResponse,
   DiscoveryResponse,
   LogsResponse,
@@ -81,6 +82,7 @@ export const api = {
   // Music
   search: (q: string, type: string, offset = 0, limit = 25) =>
     request<MusicList>(`/api/music/search?q=${encodeURIComponent(q)}&type=${type}&offset=${offset}&limit=${limit}`),
+  collection: () => request<CollectionResponse>('/api/music/collection'),
   liked: (offset = 0, limit = 25) => list('/api/music/liked', offset, limit),
   likedAlbums: (offset = 0, limit = 25) => list('/api/music/albums', offset, limit),
   likedArtists: (offset = 0, limit = 25) => list('/api/music/artists', offset, limit),

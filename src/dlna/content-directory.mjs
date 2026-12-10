@@ -1,6 +1,6 @@
 import { didlEnvelope, didlContainer, xmlEscape } from './didl.mjs';
 import { soapEnvelope } from './soap.mjs';
-import { extractSearchTerm, paginate } from './search-criteria.mjs';
+import { extractSearchTerm, detectSearchKind, paginate } from './search-criteria.mjs';
 import { log, warn } from '../utils/log.mjs';
 
 /**
@@ -120,9 +120,10 @@ export function createContentDirectory({ yandexCatalog, friendlyName, searchCaps
     );
 
     const query = extractSearchTerm(criteria);
+    const kind = detectSearchKind(criteria);
     if (query && yandexCatalog && yandexCatalog.enabled) {
       try {
-        const data = await yandexCatalog.searchTracks(query, containerId || 'yandex:search');
+        const data = await yandexCatalog.searchByType(query, kind, containerId || 'yandex:search');
         const page = paginate(data.items, Number(argsMap.StartingIndex || 0), Number(argsMap.RequestedCount || 0));
         const didl = didlEnvelope(page.items.join(''));
         const body =

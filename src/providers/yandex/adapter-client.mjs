@@ -125,13 +125,20 @@ export function createYandexClient(config) {
     });
   }
 
-  async function search(query, limit = 25) {
-    const key = `${query}::${limit}`;
+  /**
+   * Searches the provider. `kind` is track | album | artist | playlist.
+   * @param {string} query
+   * @param {number} [limit]
+   * @param {string} [kind]
+   */
+  function search(query, limit = 25, kind = 'track') {
+    const key = `${query}::${limit}::${kind}`;
     const cached = cache.search.get(key);
-    if (cached && Date.now() - cached.at < LIST_CACHE_TTL_MS) return cached.data;
-    const data = await run(['search', query, '--limit', String(limit)]);
-    cache.search.set(key, { at: Date.now(), data });
-    return data;
+    if (cached && Date.now() - cached.at < LIST_CACHE_TTL_MS) return Promise.resolve(cached.data);
+    return run(['search', query, '--limit', String(limit), '--type', kind]).then((data) => {
+      cache.search.set(key, { at: Date.now(), data });
+      return data;
+    });
   }
 
   /**
@@ -198,6 +205,10 @@ export function createYandexClient(config) {
 
   function personal(limit = 20) {
     return cachedList(`personal:${limit}`, () => run(['personal', '--limit', String(limit)]));
+  }
+
+  function collection(limit = 25) {
+    return cachedList(`collection:${limit}`, () => run(['collection', '--limit', String(limit)]));
   }
 
   function history(offset = 0, limit = 50) {
@@ -319,5 +330,5 @@ export function createYandexClient(config) {
     activeChildren.clear();
   }
 
-  return { enabled, search, liked, likedAlbums, likedArtists, likedPlaylists, playlists, playlist, album, artist, history, newReleases, chart, wave, personal, discovery, like, unlike, resolve, invalidate, stats, shutdown };
+  return { enabled, search, liked, likedAlbums, likedArtists, likedPlaylists, playlists, playlist, album, artist, history, newReleases, chart, wave, collection, personal, discovery, like, unlike, resolve, invalidate, stats, shutdown };
 }

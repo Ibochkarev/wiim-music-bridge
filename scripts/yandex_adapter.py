@@ -27,7 +27,8 @@ def get_client():
     token = os.environ.get('YANDEX_MUSIC_TOKEN')
     if not token:
         die('YANDEX_MUSIC_TOKEN is missing')
-    return Client(token).init()
+    # init() is not needed for catalog/stream calls and costs an API roundtrip.
+    return Client(token)
 
 def get_lossless_url(track_id):
     """Signed get-file-info request for a FLAC direct URL. None if unavailable."""
@@ -326,8 +327,7 @@ def cmd_artist(args):
     tracks = [track_to_dict(t) for t in (data.tracks or []) if t]
     print(json.dumps({'tracks': tracks, 'total': len(tracks)}, ensure_ascii=False))
 
-def cmd_history(args):
-    client = get_client()
+def history_ids(client):
     h = client.music_history()
     ids, seen = [], set()
     for tab in (getattr(h, 'history_tabs', None) or []):
@@ -345,10 +345,49 @@ def cmd_history(args):
                 if key not in seen:
                     seen.add(key)
                     ids.append(key)
+    return ids
+
+def cmd_history(args):
+    client = get_client()
+    ids = history_ids(client)
     offset, limit = page_bounds(args)
     page = ids[offset:offset + limit]
     tracks = [track_to_dict(t) for t in client.tracks(page) if t] if page else []
     print(json.dumps({'tracks': tracks, 'total': len(ids)}, ensure_ascii=False))
+
+def cmd_collection(args):
+    """All Collection-tab sections in one process (one Client, fewer spawns)."""
+    client = get_client()
+    limit = max(1, args.limit or 25)
+    out = {}
+    try:
+        likes = client.users_likes_tracks()
+        shorts = list(likes)[:limit] if likes else []
+        out['liked'] = {'tracks': fetch_page_tracks(client, shorts, 0, limit), 'total': len(likes) if likes else 0}
+    except Exception:
+        out['liked'] = {'tracks': [], 'total': 0}
+    try:
+        albums = client.users_likes_albums() or []
+        out['albums'] = {'albums': [album_card(l.album) for l in albums[:limit] if getattr(l, 'album', None)], 'total': len(albums)}
+    except Exception:
+        out['albums'] = {'albums': [], 'total': 0}
+    try:
+        artists = client.users_likes_artists() or []
+        out['artists'] = {'artists': [artist_card(l.artist) for l in artists[:limit] if getattr(l, 'artist', None)], 'total': len(artists)}
+    except Exception:
+        out['artists'] = {'artists': [], 'total': 0}
+    try:
+        pls = client.users_playlists_list() or []
+        out['playlists'] = {'playlists': [playlist_card(p) for p in pls[:limit]], 'total': len(pls)}
+    except Exception:
+        out['playlists'] = {'playlists': [], 'total': 0}
+    try:
+        ids = history_ids(client)
+        page = ids[:limit]
+        out['history'] = {'tracks': [track_to_dict(t) for t in client.tracks(page) if t] if page else [], 'total': len(ids)}
+    except Exception:
+        out['history'] = {'tracks': [], 'total': 0}
+    print(json.dumps(out, ensure_ascii=False))
 
 def cmd_new_releases(args):
     client = get_client()
@@ -465,6 +504,7 @@ def main():
     al = sub.add_parser('album'); al.add_argument('album'); al.add_argument('--limit', type=int, default=100); al.add_argument('--offset', type=int, default=0); al.set_defaults(func=cmd_album)
     ar = sub.add_parser('artist'); ar.add_argument('artist'); ar.add_argument('--limit', type=int, default=50); ar.add_argument('--offset', type=int, default=0); ar.set_defaults(func=cmd_artist)
     hi = sub.add_parser('history'); hi.add_argument('--limit', type=int, default=50); hi.add_argument('--offset', type=int, default=0); hi.set_defaults(func=cmd_history)
+    co = sub.add_parser('collection'); co.add_argument('--limit', type=int, default=25); co.set_defaults(func=cmd_collection)
     nr = sub.add_parser('new-releases'); nr.add_argument('--limit', type=int, default=50); nr.add_argument('--offset', type=int, default=0); nr.set_defaults(func=cmd_new_releases)
     ch = sub.add_parser('chart'); ch.add_argument('--limit', type=int, default=50); ch.add_argument('--offset', type=int, default=0); ch.set_defaults(func=cmd_chart)
     di = sub.add_parser('discovery'); di.add_argument('--limit', type=int, default=20); di.set_defaults(func=cmd_discovery)

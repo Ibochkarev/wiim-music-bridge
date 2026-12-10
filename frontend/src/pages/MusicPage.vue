@@ -48,19 +48,14 @@ async function guard(task: () => Promise<void>): Promise<void> {
 
 const loadCollection = () =>
   guard(async () => {
-    const [l, al, ar, pl, h] = await Promise.all([
-      api.liked(0, 25),
-      api.likedAlbums(0, 12),
-      api.likedArtists(0, 12),
-      api.playlists(0, 12),
-      api.history(0, 12),
-    ]);
-    liked.value = l.items;
-    likedTotal.value = l.total;
-    albums.value = al.items;
-    artists.value = ar.items;
-    playlists.value = pl.items;
-    history.value = h.items;
+    // One backend call for all Collection sections (single adapter process).
+    const data = await api.collection();
+    liked.value = data.liked.items;
+    likedTotal.value = data.liked.total;
+    albums.value = data.albums.items;
+    artists.value = data.artists.items;
+    playlists.value = data.playlists.items;
+    history.value = data.history.items;
   });
 
 const loadDiscovery = () =>

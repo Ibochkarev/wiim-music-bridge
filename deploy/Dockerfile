@@ -29,12 +29,11 @@ COPY scripts ./scripts
 COPY --from=web /app/frontend/dist ./frontend/dist
 
 # Writable state (device UUID, queue). Mount a volume here.
+# The base image already provides the non-root "node" user (UID 1000).
 ENV WMB_CACHE_DIR=/data
-RUN mkdir -p /data \
-    && useradd --system --uid 1000 --home /app wiim \
-    && chown -R wiim:wiim /data
+RUN mkdir -p /data && chown -R node:node /data
 
-USER wiim
+USER node
 EXPOSE 8899
 # SSDP needs UDP 1900; on network_mode: host add cap NET_BIND_SERVICE.
 
