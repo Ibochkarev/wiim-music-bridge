@@ -186,7 +186,7 @@ npm run dev:web          # Vite dev server with proxy to :8899
 - [x] Docker image and compose deployment (SSDP inside Docker still needs a Linux host check)
 - [ ] Verified ARM64 deployment (Khadas VIM2 Max)
 
-See `CHANGELOG.md` for the current state.
+See `CHANGELOG.md` and [`docs/STATUS.md`](docs/STATUS.md) for the current state.
 
 ## Contributing
 

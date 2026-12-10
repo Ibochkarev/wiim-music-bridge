@@ -126,6 +126,8 @@ npm run dev:web          # Vite dev server с proxy на :8899
 - `docs/product/ARCHITECTURE.md`, `docs/product/API.md` — архитектура и API.
 - `docs/RELEASE-READINESS.md` — готовность релиза.
 
+Полный статус по фазам: [`docs/STATUS.md`](docs/STATUS.md).
+
 ## Участие
 
 См. `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md`, `SECURITY.md`.
