@@ -1,19 +1,33 @@
 <script setup lang="ts">
-import { Heart, ListPlus, Play } from 'lucide-vue-next';
+import { computed } from 'vue';
+import { AudioLines, Heart, ListPlus, Play } from 'lucide-vue-next';
 import type { MusicItem } from '../../types/api';
 import { formatTime } from '../../utils/format';
 import { useI18n } from '../../i18n';
+import { usePlayer } from '../../composables/usePlayer';
 import CoverArt from '../ui/CoverArt.vue';
 
 defineProps<{ items: MusicItem[] }>();
 defineEmits<{ play: [MusicItem]; queue: [MusicItem]; like: [MusicItem] }>();
 
 const { t } = useI18n();
+const { playback } = usePlayer();
+
+/** Track id currently loaded on the renderer, parsed from its stream URI. */
+const currentTrackId = computed(() => {
+  const match = /\/yandex\/stream\/([^/?#]+)/.exec(playback.value?.track?.uri || '');
+  return match ? decodeURIComponent(match[1]) : null;
+});
+
+/** @param {MusicItem} item */
+function isCurrent(item: MusicItem): boolean {
+  return Boolean(item.trackId && currentTrackId.value && String(item.trackId) === currentTrackId.value);
+}
 </script>
 
 <template>
   <ul class="tracks">
-    <li v-for="item in items" :key="item.id" class="track">
+    <li v-for="item in items" :key="item.id" class="track" :class="{ playing: isCurrent(item) }">
       <CoverArt :src="item.cover" :alt="item.album || item.title" class="art" />
       <div class="meta">
         <span class="title">{{ item.title }}</span>
@@ -22,6 +36,7 @@ const { t } = useI18n();
           <template v-if="item.album"> · {{ item.album }}</template>
         </span>
       </div>
+      <span v-if="isCurrent(item)" class="playing-mark" :aria-label="t('queue.nowOnWiim')"><AudioLines :size="16" aria-hidden="true" /></span>
       <span class="duration muted">{{ item.durationSec ? formatTime(item.durationSec) : '' }}</span>
       <div class="actions">
         <button type="button" class="btn icon ghost sm" :aria-label="t('common.playNow')" :title="t('common.playNow')" @click="$emit('play', item)">
@@ -56,6 +71,16 @@ const { t } = useI18n();
 .track:hover {
   background: var(--color-surface-hover);
 }
+.track.playing {
+  background: var(--color-surface-secondary);
+}
+.track.playing .title {
+  color: var(--color-accent);
+}
+.playing-mark {
+  color: var(--color-accent);
+  display: inline-flex;
+}
 .art {
   width: 2.75rem;
 }
@@ -84,5 +109,17 @@ const { t } = useI18n();
 .actions {
   display: flex;
   gap: var(--space-1);
+}
+@media (max-width: 30rem) {
+  .track {
+    grid-template-columns: 2.5rem minmax(0, 1fr) auto;
+  }
+  .duration {
+    display: none;
+  }
+  .actions .btn {
+    min-width: 2.5rem;
+    min-height: 2.5rem;
+  }
 }
 </style>

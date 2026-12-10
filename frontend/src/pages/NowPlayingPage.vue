@@ -1,13 +1,18 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue';
-import { Pause, Play, SkipBack, SkipForward, Square, Volume2, VolumeX } from 'lucide-vue-next';
+import { useRouter } from 'vue-router';
+import { Heart, ListMusic, Pause, Play, SkipBack, SkipForward, Square, Volume2, VolumeX } from 'lucide-vue-next';
 import { usePlayer } from '../composables/usePlayer';
+import { useToast } from '../composables/useToast';
 import { useI18n } from '../i18n';
+import { api } from '../services/api';
 import { formatTime } from '../utils/format';
 import CoverArt from '../components/ui/CoverArt.vue';
 import StatusPill from '../components/ui/StatusPill.vue';
 
+const router = useRouter();
 const { t } = useI18n();
+const toast = useToast();
 const { playback, currentQueueItem, isPlaying, isOnline, toggle, next, previous, stop, seek, volume, mute } = usePlayer();
 
 // Local position while dragging; synced from the renderer otherwise.
@@ -25,6 +30,7 @@ const progress = computed(() => (duration.value > 0 ? Math.min(100, (position.va
 const title = computed(() => playback.value?.track?.title || t('player.nothingPlaying'));
 const artist = computed(() => playback.value?.track?.artist || '');
 const album = computed(() => playback.value?.track?.album || '');
+const remaining = computed(() => Math.max(0, duration.value - position.value));
 
 /** Seek is sent on change (not on every input event). */
 function onSeek(event: Event): void {
@@ -35,6 +41,17 @@ function onSeek(event: Event): void {
 
 function onVolume(event: Event): void {
   void volume(Number((event.target as HTMLInputElement).value));
+}
+
+async function likeCurrent(): Promise<void> {
+  const trackId = currentQueueItem.value?.trackId;
+  if (!trackId) return;
+  try {
+    await api.likeTrack(trackId);
+    toast.success(t('common.like'));
+  } catch (e: any) {
+    toast.error(e?.message ?? 'error');
+  }
 }
 </script>
 
@@ -54,27 +71,65 @@ function onVolume(event: Event): void {
     </section>
 
     <section class="card controls">
-      <input class="range" type="range" min="0" :max="Math.max(duration, 1)" step="1" :value="position" :aria-label="t('common.play')" :disabled="!isOnline || !duration" @change="onSeek" />
-      <div class="row times muted small">
-        <span>{{ formatTime(position) }}</span>
-        <span>{{ formatTime(duration) }}</span>
+      <div class="seek">
+        <input
+          class="range"
+          type="range"
+          min="0"
+          :max="Math.max(duration, 1)"
+          step="1"
+          :value="position"
+          :aria-label="t('common.play')"
+          :disabled="!isOnline || !duration"
+          :style="{ '--fill': progress + '%' }"
+          @change="onSeek"
+        />
+        <div class="row times muted small">
+          <span>{{ formatTime(position) }}</span>
+          <span>-{{ formatTime(remaining) }}</span>
+        </div>
       </div>
+
       <div class="row buttons">
-        <button type="button" class="btn icon ghost" :disabled="!isOnline" :aria-label="t('common.previous')" @click="previous()"><SkipBack :size="20" aria-hidden="true" /></button>
+        <button type="button" class="btn icon ghost" :disabled="!isOnline" :aria-label="t('common.previous')" @click="previous()">
+          <SkipBack :size="20" aria-hidden="true" />
+        </button>
         <button type="button" class="btn icon primary big" :disabled="!isOnline" :aria-label="isPlaying ? t('common.pause') : t('common.play')" @click="toggle()">
           <Pause v-if="isPlaying" :size="22" aria-hidden="true" />
           <Play v-else :size="22" aria-hidden="true" />
         </button>
-        <button type="button" class="btn icon ghost" :disabled="!isOnline" :aria-label="t('common.stop')" @click="stop()"><Square :size="18" aria-hidden="true" /></button>
-        <button type="button" class="btn icon ghost" :disabled="!isOnline" :aria-label="t('common.next')" @click="next()"><SkipForward :size="20" aria-hidden="true" /></button>
+        <button type="button" class="btn icon ghost" :disabled="!isOnline" :aria-label="t('common.stop')" @click="stop()">
+          <Square :size="18" aria-hidden="true" />
+        </button>
+        <button type="button" class="btn icon ghost" :disabled="!isOnline" :aria-label="t('common.next')" @click="next()">
+          <SkipForward :size="20" aria-hidden="true" />
+        </button>
       </div>
-      <div class="row volume">
+
+      <div class="row secondary">
+        <button type="button" class="btn icon ghost" :aria-label="t('common.like')" :disabled="!currentQueueItem" @click="likeCurrent">
+          <Heart :size="18" aria-hidden="true" />
+        </button>
+        <button type="button" class="btn icon ghost" :aria-label="t('nav.queue')" @click="router.push('/queue')">
+          <ListMusic :size="18" aria-hidden="true" />
+        </button>
+        <span class="spacer" />
         <button type="button" class="btn icon ghost" :aria-label="playback?.muted ? t('player.unmute') : t('player.mute')" :disabled="!isOnline" @click="mute(!playback?.muted)">
           <VolumeX v-if="playback?.muted" :size="18" aria-hidden="true" />
           <Volume2 v-else :size="18" aria-hidden="true" />
         </button>
-        <input class="range" type="range" min="0" max="100" step="1" :value="playback?.volume ?? 0" :aria-label="t('player.volume')" :disabled="!isOnline" @change="onVolume" />
-        <span class="muted small">{{ playback?.volume ?? '—' }}</span>
+        <input
+          class="range volume"
+          type="range"
+          min="0"
+          max="100"
+          step="1"
+          :value="playback?.volume ?? 0"
+          :aria-label="t('player.volume')"
+          :disabled="!isOnline"
+          @change="onVolume"
+        />
+        <span class="muted small vol-value">{{ playback?.volume ?? '—' }}</span>
       </div>
     </section>
   </div>
@@ -82,28 +137,28 @@ function onVolume(event: Event): void {
 
 <style scoped>
 .player {
-  max-width: 44rem;
+  max-width: 56rem;
   margin: 0 auto;
 }
 .hero {
   display: flex;
   gap: var(--space-5);
   align-items: center;
-  flex-wrap: wrap;
 }
 .cover {
-  width: min(16rem, 45vw);
+  width: min(15rem, 38vw);
   flex: 0 0 auto;
 }
 .hero-meta {
   flex: 1;
-  min-width: 12rem;
+  min-width: 0;
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
 }
 .title {
   font-size: var(--text-xl);
+  overflow-wrap: anywhere;
 }
 .artist {
   font-size: var(--text-lg);
@@ -112,32 +167,76 @@ function onVolume(event: Event): void {
   font-size: var(--text-xs);
 }
 .pills {
-  margin-top: var(--space-2);
+  margin-top: var(--space-1);
 }
 .controls {
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
 }
-.range {
+.seek .range {
   width: 100%;
+}
+.range {
   accent-color: var(--color-accent);
+  height: 2rem;
 }
 .times {
   justify-content: space-between;
+  font-variant-numeric: tabular-nums;
 }
 .buttons {
   justify-content: center;
   gap: var(--space-3);
 }
 .big {
-  min-width: 3.25rem;
-  min-height: 3.25rem;
+  min-width: 3.5rem;
+  min-height: 3.5rem;
 }
-.volume {
+.secondary {
   justify-content: center;
+  gap: var(--space-2);
 }
-.volume .range {
-  max-width: 18rem;
+.secondary .spacer {
+  flex: 1;
+}
+.range.volume {
+  max-width: 12rem;
+}
+.vol-value {
+  min-width: 2ch;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+/* 7" landscape (e.g. 1024x600): put cover and controls side by side. */
+@media (min-width: 48rem) {
+  .player {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    align-items: start;
+    gap: var(--space-4);
+  }
+}
+
+/* Short screens: compact spacing so the player fits without scrolling. */
+@media (max-height: 40rem) {
+  .player {
+    gap: var(--space-2);
+  }
+  .cover {
+    width: min(10rem, 30vw);
+  }
+  .hero,
+  .controls {
+    padding: var(--space-3);
+  }
+  .big {
+    min-width: 3rem;
+    min-height: 3rem;
+  }
+  .title {
+    font-size: var(--text-lg);
+  }
 }
 </style>

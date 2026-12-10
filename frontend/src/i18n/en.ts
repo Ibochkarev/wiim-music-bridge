@@ -9,6 +9,7 @@ const en = {
   'nav.monitoring': 'Monitoring',
   'nav.settings': 'Settings',
   'nav.nowPlaying': 'Now Playing',
+  'a11y.skipToContent': 'Skip to content',
   'nav.more': 'More',
 
   'common.loading': 'Loading...',

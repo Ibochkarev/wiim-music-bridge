@@ -38,9 +38,16 @@ const visible = computed(() => props.items.filter((i) => i.kind !== 'track'));
   color: var(--color-text-primary);
   padding: var(--space-3);
 }
+.item {
+  transition: background var(--motion-fast) var(--ease-standard), transform var(--motion-fast) var(--ease-standard);
+}
 .item:hover {
   text-decoration: none;
   background: var(--color-surface-hover);
+  transform: translateY(-2px);
+}
+.item:active {
+  transform: translateY(0);
 }
 .title {
   font-weight: 600;

@@ -128,6 +128,16 @@ img {
   font-size: var(--text-sm);
 }
 
+/* Touch screens (7" tablets, phones): 44px targets. */
+@media (pointer: coarse) {
+  .btn,
+  .btn.sm,
+  .btn.icon {
+    min-height: 2.75rem;
+    min-width: 2.75rem;
+  }
+}
+
 .input {
   width: 100%;
   padding: 0.5625rem 0.75rem;
@@ -158,7 +168,8 @@ img {
 .grid {
   display: grid;
   gap: var(--space-4);
-  grid-template-columns: repeat(auto-fill, minmax(13.75rem, 1fr));
+  /* min() keeps two columns usable on a 390px phone. */
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 10rem), 1fr));
 }
 
 .section-title {

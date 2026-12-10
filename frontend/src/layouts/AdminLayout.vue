@@ -1,19 +1,23 @@
 <script setup lang="ts">
+import { useI18n } from '../i18n';
 import SidebarNav from '../components/layout/SidebarNav.vue';
 import TopBar from '../components/layout/TopBar.vue';
 import BottomTabs from '../components/layout/BottomTabs.vue';
 import MiniPlayer from '../components/player/MiniPlayer.vue';
 import ToastHost from '../components/ui/ToastHost.vue';
+
+const { t } = useI18n();
 </script>
 
 <template>
   <div class="shell">
+    <a class="skip" href="#main">{{ t('a11y.skipToContent') }}</a>
     <aside class="sidebar" aria-label="Sections">
       <SidebarNav />
     </aside>
     <div class="main">
       <TopBar />
-      <main class="content">
+      <main id="main" class="content">
         <router-view />
       </main>
       <MiniPlayer />
@@ -24,29 +28,43 @@ import ToastHost from '../components/ui/ToastHost.vue';
 </template>
 
 <style scoped>
+/* App shell: the content scrolls, the mini player and nav stay visible. */
 .shell {
   display: grid;
   grid-template-columns: var(--sidebar-width) minmax(0, 1fr);
-  min-height: 100vh;
+  height: 100dvh;
+  overflow: hidden;
 }
 .sidebar {
   border-right: 1px solid var(--color-border);
   background: var(--color-surface);
-  position: sticky;
-  top: 0;
-  height: 100vh;
+  height: 100dvh;
   overflow-y: auto;
 }
 .main {
   display: flex;
   flex-direction: column;
-  min-height: 100vh;
+  height: 100dvh;
   min-width: 0;
+  overflow: hidden;
 }
 .content {
   flex: 1;
+  overflow-y: auto;
   padding: var(--space-5);
   padding-bottom: var(--space-10);
+}
+.skip {
+  position: absolute;
+  left: -100vw;
+  top: var(--space-2);
+  z-index: 100;
+  background: var(--color-surface);
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-md);
+}
+.skip:focus {
+  left: var(--space-2);
 }
 @media (max-width: 63.9375rem) {
   .shell {
@@ -57,6 +75,12 @@ import ToastHost from '../components/ui/ToastHost.vue';
   }
   .sidebar :deep(.nav-link) {
     justify-content: center;
+  }
+}
+/* 7" landscape and other short screens: tighter vertical rhythm. */
+@media (max-height: 40rem) {
+  .content {
+    padding: var(--space-3) var(--space-4);
   }
 }
 @media (max-width: 39.9375rem) {

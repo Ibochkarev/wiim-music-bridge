@@ -67,6 +67,24 @@ Root TypeScript снижен до 5.x (совместимость с vue-tsc). R
   `/api/music/search` (total 3999), `/api/music/liked` (total 2787), queue, SPA `/`, `/queue`, assets, `/device.xml`.
 - URL expiry: integration test (upstream 401 → invalidate → re-resolve → 206).
 
+## 9.1. Browser UI/UX testing (chrome-devtools)
+
+Проверены все 8 маршрутов на 1280x800, 1024x600 (7"), 800x480 (7"), 500x844 (phone).
+
+Найдено и исправлено:
+- 404 favicon -> добавлен `favicon.svg`;
+- горизонтальный скролл на Overview (длинный путь Python) -> `overflow-wrap`/`min-width`;
+- мини-плеер уезжал вниз длинной страницы -> app-shell layout (контент скроллится внутри, плеер и навигация закреплены);
+- кнопки 28-34px на touch-экранах -> 44px при `pointer: coarse`;
+- поиск по вкладкам «Альбомы/Исполнители/Плейлисты» возвращал пусто -> тип передаётся провайдеру;
+- заголовки страниц коллекций не отображались -> title передаётся из списка;
+- неверный IP устройства принимался 12 с без клиентской проверки -> IPv4-валидация на клиенте и сервере, параллельные пробы (~4 с), `invalid_ip`;
+- короткий error-toast -> 8 с;
+- громкость показывала старое значение до следующего poll -> немедленное чтение RenderingControl после команды;
+- поля формы на Monitoring без `id/name` -> исправлено.
+
+Проверено вживую: переключение тем (system/light/dark + сохранение), en/ru, discovery/выбор WiiM, фильтры логов, Play/Pause из мини-плеера (с восстановлением паузы), том-раундтрип, все маршруты без overflow.
+
 ## 10. Regression
 
 - DLNA discovery и `/device.xml` — OK после интеграции SPA.

@@ -74,10 +74,10 @@ async function clearLogs(): Promise<void> {
       <div class="row head">
         <h2 class="section-title">{{ t('monitoring.logs') }}</h2>
         <div class="row controls">
-          <select v-model="level" class="input select" :aria-label="t('monitoring.allLevels')">
+          <select id="log-level" name="log-level" v-model="level" class="input select" :aria-label="t('monitoring.allLevels')">
             <option v-for="l in levels" :key="l" :value="l">{{ l === 'all' ? t('monitoring.allLevels') : l }}</option>
           </select>
-          <input v-model="text" class="input filter" :placeholder="t('monitoring.filterLogs')" />
+          <input id="log-filter" name="log-filter" v-model="text" class="input filter" :placeholder="t('monitoring.filterLogs')" />
           <label class="row autoscroll">
             <input v-model="autoscroll" type="checkbox" />
             {{ t('monitoring.autoscroll') }}

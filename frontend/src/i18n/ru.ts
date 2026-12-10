@@ -10,6 +10,7 @@ const ru: Record<MessageKey, string> = {
   'nav.monitoring': 'Мониторинг',
   'nav.settings': 'Настройки',
   'nav.nowPlaying': 'Сейчас играет',
+  'a11y.skipToContent': 'К основному содержимому',
   'nav.more': 'Ещё',
 
   'common.loading': 'Загрузка...',
