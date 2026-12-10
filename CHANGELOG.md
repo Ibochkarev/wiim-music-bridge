@@ -6,36 +6,55 @@ versioning follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-10
+
+Second proof-of-concept release: modular server, Web UI/Web Player, WiiM control,
+HTTPS and Docker packaging.
+
 ### Added
 - Web UI and Web Player (Vue 3 + TypeScript + Vite): catalog, search, queue, devices,
   mini player / Now Playing, monitoring, settings; light/dark/system themes; en/ru i18n.
 - WiiM controller: SSDP discovery, manual device add, AVTransport/RenderingControl
   commands, playback state polling and SSE updates.
 - Server-side playback queue and web API (`/api/music/*`, `/api/playback/*`, `/api/devices/*`, `/api/events`).
+- Optional HTTPS for the Web UI/API (`WMB_TLS_CERT`/`WMB_TLS_KEY`); DLNA stays on HTTP.
 - Dockerfile and compose deployment (host network for SSDP).
-- DLNA MediaServer (SSDP, ContentDirectory, ConnectionManager, DIDL-Lite).
-- HTTP streaming proxy with Range/HEAD support and no transcoding.
-- Yandex Music provider: search, liked tracks/albums/artists/playlists, own playlists,
-  albums, artists, listening history, new releases, chart, My Wave, personal playlists
+- Yandex Music catalog sections: liked albums/artists/playlists, own playlists, albums,
+  artists, listening history, new releases, chart, My Wave, personal playlists
   (Playlist of the Day, Premiere, ...), likes/unlikes via admin API.
-- Lossless FLAC resolution via signed `get-file-info` with MP3 fallback.
-- Admin UI (`/admin`): status, search with like buttons, live logs, stream diagnostics.
-- Optional HTTP Basic auth for admin endpoints.
-- Unit and integration tests; GitHub Actions CI.
-- systemd unit and installation/configuration/security/troubleshooting docs.
+- ContentDirectory Search by media class (track/album/artist/playlist) and pagination.
+- Admin dashboard: status, search with like buttons, live logs, stream diagnostics.
+- Optional HTTP Basic auth, CSRF origin check, rate limiting and upstream allowlist.
+- Unit, integration and stability tests (43 backend, 8 frontend); GitHub Actions CI.
+- systemd unit, Docker deployment and installation/configuration/security/troubleshooting docs.
 
 ### Changed
 - Split the monolithic PoC server into modules with JSDoc type checking.
-- Adapter calls are serialized, deduplicated, retried and cancellable.
+- Adapter calls are serialized, deduplicated, retried and cancellable; a single
+  `collection`/`discovery` call replaces several adapter processes.
 - Removed the local "Test Music" browse tree (local HTTP media stays for diagnostics).
+- The admin page is now the Vue SPA; `/admin` redirects to `/`.
 
 ### Fixed
 - Liked tracks failed with `id:album:album` request.
 - Track switching timed out due to parallel Yandex requests.
 - SOAP action dispatch matched `GetSearchCapabilities` as `Search`.
 - Search criteria parser took the class name instead of the user query.
+- Search by albums/artists/playlists returned empty results.
+- Stale volume after a slider change; WiiM selection lost on restart.
+- Mobile horizontal overflow on long paths; mini player scrolled out of view.
 
 ## [0.1.0] - 2026-12-10
 
-Initial proof of concept: DLNA server discoverable by WiiM Home, Yandex Music
-browse/playback on WiiM Pro.
+Initial proof of concept, verified on a real WiiM Pro with WiiM Home.
+
+### Added
+- UPnP/DLNA MediaServer: SSDP advertisement and M-SEARCH, device/service descriptions,
+  ContentDirectory Browse, ConnectionManager, DIDL-Lite.
+- HTTP media streaming with GET/HEAD/Range (206/416) for local test files.
+- Yandex Music adapter (`yandex-music`): search, liked tracks, track resolution,
+  signed lossless FLAC (`get-file-info`) with MP3 fallback.
+- Stream proxy for Yandex Music without transcoding, with adapter queue,
+  resolve deduplication, retry and cancellation.
+- Minimal admin endpoints for diagnostics.
+- Project documentation for the PoC audit, test matrix and architecture decisions.
