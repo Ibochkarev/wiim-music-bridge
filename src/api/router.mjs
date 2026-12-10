@@ -6,9 +6,9 @@ import { ErrorCode, MusicKind, ProviderId } from './enums.mjs';
  * All routes require auth (enforced by the HTTP server) except SSE is also
  * handled there.
  *
- * @param {{ yandexClient: any, yandexCatalog?: any, controller: any, queue: any, player: any, state: any, events: any, config: any }} deps
+ * @param {{ yandexClient: any, yandexCatalog?: any, lossless?: any, stationStore?: any, controller: any, queue: any, player: any, state: any, events: any, config: any }} deps
  */
-export function createApi({ yandexClient, yandexCatalog, controller, queue, player, state, events, config }) {
+export function createApi({ yandexClient, yandexCatalog, lossless, stationStore, controller, queue, player, state, events, config }) {
   /**
    * @param {import('node:http').ServerResponse} res
    * @param {number} status
@@ -200,7 +200,92 @@ export function createApi({ yandexClient, yandexCatalog, controller, queue, play
         }
       }
 
+      // ---- Lossless Radio ----
+      /** Maps a stored station to the API shape. @param {any} st */
+      const losslessItem = (st) => ({
+        id: st.id,
+        name: st.name,
+        genre: st.genre || null,
+        description: st.description || null,
+        country: st.country || null,
+        site: st.site || null,
+        url: st.url,
+        logo: st.logo || null,
+        source: st.source,
+        favorite: Boolean(st.favorite),
+        quality: st.quality || 'unknown',
+        probe: st.probe || null,
+        wiim: st.wiim || 'unverified',
+        checkedAt: st.checkedAt || null,
+        stream: `/stream/lossless/${encodeURIComponent(st.id)}`,
+      });
+
+      if (lossless && req.method === 'GET' && pathname === '/api/lossless/summary') {
+        return ok(res, lossless.summary()), true;
+      }
+      if (lossless && req.method === 'GET' && pathname === '/api/lossless/stations') {
+        const category = url.searchParams.get('category') || '';
+        const items = lossless.byCategory(category).map(losslessItem);
+        return ok(res, { items, total: items.length, category }), true;
+      }
+      if (lossless && stationStore && req.method === 'POST' && pathname === '/api/lossless/stations') {
+        const body = await readJson(req);
+        const stationUrl = String(body.url || '').trim();
+        if (!/^https?:\/\//i.test(stationUrl) || stationUrl.length > 500) return fail(res, 400, ErrorCode.INVALID_URL, 'http(s) URL required'), true;
+        if (!body.name) return fail(res, 400, ErrorCode.INVALID_ITEM, 'name is required'), true;
+        const station = stationStore.add({ ...body, url: stationUrl });
+        try {
+          const validated = await lossless.validate(station.id);
+          return json(res, 201, { ok: true, station: losslessItem(validated) }), true;
+        } catch (e) {
+          const code = /blocked address/i.test(e.message) ? ErrorCode.SSRF_BLOCKED : ErrorCode.SOURCE_UNAVAILABLE;
+          return json(res, 201, { ok: true, station: losslessItem(station), probeError: { code, message: e.message } }), true;
+        }
+      }
+      const losslessMatch = /^\/api\/lossless\/stations\/([^/]+)(\/(validate|favorite))?$/.exec(pathname);
+      if (lossless && stationStore && losslessMatch) {
+        const id = decodeURIComponent(losslessMatch[1]);
+        const action = losslessMatch[3];
+        if (action === 'validate' && req.method === 'POST') {
+          const validated = await lossless.validate(id);
+          return ok(res, { station: losslessItem(validated) }), true;
+        }
+        if (action === 'favorite' && req.method === 'POST') {
+          const body = await readJson(req);
+          return ok(res, { station: losslessItem(lossless.setFavorite(id, Boolean(body.favorite))) }), true;
+        }
+        if (!action && (req.method === 'PATCH' || req.method === 'PUT')) {
+          const body = await readJson(req);
+          if (body.url !== undefined && !/^https?:\/\//i.test(String(body.url))) return fail(res, 400, ErrorCode.INVALID_URL, 'http(s) URL required'), true;
+          const updated = stationStore.update(id, body);
+          if (body.url !== undefined) await lossless.validate(id);
+          return ok(res, { station: losslessItem(lossless.get(id) || updated) }), true;
+        }
+        if (!action && req.method === 'DELETE') {
+          stationStore.remove(id);
+          return ok(res, { removed: id }), true;
+        }
+      }
+      if (lossless && req.method === 'POST' && pathname === '/api/lossless/probe') {
+        const body = await readJson(req);
+        const stationUrl = String(body.url || '').trim();
+        if (!/^https?:\/\//i.test(stationUrl)) return fail(res, 400, ErrorCode.INVALID_URL, 'http(s) URL required'), true;
+        try {
+          const result = await lossless.probeUrl(stationUrl);
+          return ok(res, { probe: { ...result.format, mime: result.contentType }, status: result.status, bytesRead: result.bytesRead }), true;
+        } catch (e) {
+          const code = /blocked address/i.test(e.message) ? ErrorCode.SSRF_BLOCKED : ErrorCode.SOURCE_UNAVAILABLE;
+          return fail(res, 400, code, e.message), true;
+        }
+      }
+
       // ---- Playback ----
+      if (req.method === 'POST' && pathname === '/api/playback/radio') {
+        const body = await readJson(req);
+        if (!body.provider || !body.id) return fail(res, 400, ErrorCode.INVALID_ITEM, 'provider and id are required'), true;
+        const snapshot = await player.playRadio({ providerId: String(body.provider), itemId: String(body.id), title: body.title ? String(body.title) : undefined, mime: body.mime ? String(body.mime) : undefined });
+        return ok(res, { state: snapshot }), true;
+      }
       if (req.method === 'GET' && pathname === '/api/playback/state') {
         return ok(res, { state: state.get() }), true;
       }

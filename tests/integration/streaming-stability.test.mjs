@@ -92,7 +92,8 @@ async function startServer() {
     udn: 'uuid:stress',
     localCatalog,
     yandexClient: client,
-    yandexCatalog: catalog,
+    catalogs: [['yandex', catalog]],
+    registry: { resolveRadio: () => { throw new Error('no radio'); } },
     admin,
     api: { handle: async () => false },
   });

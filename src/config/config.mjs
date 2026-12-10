@@ -113,6 +113,8 @@ export function loadConfig(argv = process.argv.slice(2)) {
     webUrl: tlsEnabled ? `https://${host}:${webPort}` : `http://${host}:${port}`,
     friendlyName: getArg('--name', process.env.WMB_NAME || 'WiiM Music Bridge'),
     mediaDir: path.resolve(getArg('--media-dir', process.env.WMB_MEDIA_DIR || './assets')),
+    // User data (stations, favorites); runtime state stays in cacheDir.
+    dataDir: path.resolve(getArg('--data-dir', process.env.WMB_DATA_DIR || './data')),
     cacheDir: path.resolve(getArg('--cache-dir', process.env.WMB_CACHE_DIR || './.cache')),
     serverName: `WiiM-Music-Bridge/${version} UPnP/1.0 DLNADOC/1.50`,
     yandexEnabled: Boolean(process.env.YANDEX_MUSIC_TOKEN),

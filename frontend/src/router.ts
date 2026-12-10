@@ -17,6 +17,7 @@ export const router = createRouter({
     { path: '/music/album/:id', name: 'album', component: () => import('./pages/CollectionPage.vue'), props: (r) => ({ kind: 'album', id: r.params.id }), meta: { titleKey: 'music.likedAlbums' } },
     { path: '/music/artist/:id', name: 'artist', component: () => import('./pages/CollectionPage.vue'), props: (r) => ({ kind: 'artist', id: r.params.id }), meta: { titleKey: 'music.likedArtists' } },
     { path: '/music/playlist/:owner/:kind', name: 'playlist', component: () => import('./pages/CollectionPage.vue'), props: (r) => ({ kind: 'playlist', owner: r.params.owner, playlistKind: r.params.kind }), meta: { titleKey: 'music.myPlaylists' } },
+    { path: '/lossless', name: 'lossless', component: () => import('./pages/LosslessRadioPage.vue'), meta: { titleKey: 'nav.lossless' } },
     { path: '/search', name: 'search', component: () => import('./pages/SearchPage.vue'), meta: { titleKey: 'search.title' } },
     { path: '/queue', name: 'queue', component: () => import('./pages/QueuePage.vue'), meta: { titleKey: 'queue.title' } },
     { path: '/devices', name: 'devices', component: () => import('./pages/DevicesPage.vue'), meta: { titleKey: 'devices.title' } },

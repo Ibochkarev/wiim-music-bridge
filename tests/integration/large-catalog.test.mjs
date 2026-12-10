@@ -69,7 +69,8 @@ async function startServer() {
     udn: 'uuid:big',
     localCatalog,
     yandexClient: client,
-    yandexCatalog: catalog,
+    catalogs: [['yandex', catalog]],
+    registry: { resolveRadio: () => { throw new Error('no radio'); } },
     admin,
     api: { handle: async () => false },
   });

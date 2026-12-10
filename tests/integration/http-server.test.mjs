@@ -85,7 +85,8 @@ async function startServer(overrides = {}) {
     udn: 'uuid:00000000-0000-0000-0000-000000000000',
     localCatalog,
     yandexClient: client,
-    yandexCatalog: catalog,
+    catalogs: [['yandex', catalog]],
+    registry: { resolveRadio: () => { throw new Error('no radio'); } },
     admin,
     api: { handle: async () => false },
   });

@@ -15,6 +15,10 @@ import { loadConfig, ensureDeviceUuid, PROJECT_ROOT } from './config/config.mjs'
 import { createLocalCatalog } from './catalog/local.mjs';
 import { createYandexClient } from './providers/yandex/adapter-client.mjs';
 import { createYandexCatalog } from './catalog/yandex.mjs';
+import { createLosslessCatalog } from './catalog/lossless.mjs';
+import { createStationStore } from './providers/lossless/station-store.mjs';
+import { createLosslessRadio } from './providers/lossless/lossless-radio.mjs';
+import { createProviderRegistry } from './providers/registry.mjs';
 import { createAdmin } from './admin/admin.mjs';
 import { createApi } from './api/router.mjs';
 import { createRequestHandler } from './http-server.mjs';
@@ -45,6 +49,17 @@ const yandexCatalog = createYandexCatalog({
   language: config.language,
   queryFile: path.join(config.cacheDir, 'search-query.txt'),
 });
+
+// Lossless Radio: user stations live in the data dir, curated ones in code.
+const stationStore = createStationStore({ dataDir: config.dataDir, log });
+const lossless = createLosslessRadio({ store: stationStore, log });
+const losslessCatalog = createLosslessCatalog({ radio: lossless, baseUrl: config.baseUrl, language: config.language });
+
+// Provider registry: one catalog per source, shared by DLNA and the Web API.
+const registry = createProviderRegistry();
+registry.registerCatalog('yandex', yandexCatalog);
+registry.registerCatalog('lossless', losslessCatalog);
+registry.registerRadioResolver('lossless', (id) => lossless.resolve(id));
 
 // Playback subsystem: WiiM controller + server queue + state + SSE.
 const events = createEventHub();
@@ -90,7 +105,7 @@ handleTrackEnd = async () => {
   }
 };
 
-const api = createApi({ yandexClient, yandexCatalog, controller, queue, player, state, events, config });
+const api = createApi({ yandexClient, yandexCatalog, lossless, stationStore, controller, queue, player, state, events, config });
 const staticHandler = createStaticHandler({ root: path.join(PROJECT_ROOT, 'frontend', 'dist'), log });
 
 const admin = createAdmin({
@@ -100,7 +115,7 @@ const admin = createAdmin({
   getRuntime: () => ({ ssdp: ssdp.stats() }),
 });
 
-const handler = createRequestHandler({ config, udn, localCatalog, yandexClient, yandexCatalog, admin, api, staticHandler });
+const handler = createRequestHandler({ config, udn, localCatalog, yandexClient, catalogs: registry.catalogEntries(), registry, admin, api, staticHandler });
 const server = http.createServer(handler);
 
 /** @type {import('node:https').Server|null} */

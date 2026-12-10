@@ -15,3 +15,4 @@ assets/*.mp3
 assets/*.flac
 assets/*.wav
 assets/*.m4a
+data/

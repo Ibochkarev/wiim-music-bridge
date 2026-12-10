@@ -121,6 +121,15 @@ export const api = {
   likeTrack: (id: string) => request('/admin/yandex/like?id=' + encodeURIComponent(id), { method: 'POST' }),
   unlikeTrack: (id: string) => request('/admin/yandex/unlike?id=' + encodeURIComponent(id), { method: 'POST' }),
 
+  // Lossless Radio
+  losslessSummary: () => request<any>('/api/lossless/summary'),
+  losslessStations: (category = '') => request<{ ok: boolean; items: any[]; total: number }>('/api/lossless/stations' + (category ? '?category=' + encodeURIComponent(category) : '')),
+  addLosslessStation: (body: any) => request<any>('/api/lossless/stations', { method: 'POST', body: JSON.stringify(body) }),
+  validateLosslessStation: (id: string) => request<any>('/api/lossless/stations/' + encodeURIComponent(id) + '/validate', { method: 'POST' }),
+  favoriteLosslessStation: (id: string, favorite: boolean) => request<any>('/api/lossless/stations/' + encodeURIComponent(id) + '/favorite', { method: 'POST', body: JSON.stringify({ favorite }) }),
+  removeLosslessStation: (id: string) => request<any>('/api/lossless/stations/' + encodeURIComponent(id), { method: 'DELETE' }),
+  playRadio: (body: any) => request('/api/playback/radio', { method: 'POST', body: JSON.stringify(body) }),
+
   // Devices
   devices: () => request<DevicesResponse>('/api/devices'),
   discoverDevices: () => request<DevicesResponse>('/api/devices/discover', { method: 'POST' }),

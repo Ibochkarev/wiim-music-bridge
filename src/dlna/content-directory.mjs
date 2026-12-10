@@ -4,14 +4,13 @@ import { extractSearchTerm, detectSearchKind, paginate } from './search-criteria
 import { log, warn } from '../utils/log.mjs';
 
 /**
- * ContentDirectory service: Browse/Search over the Yandex Music catalog.
+ * ContentDirectory service: Browse/Search over all registered provider
+ * catalogs. Object IDs are namespaced as `<providerId>:...`.
  *
- * Local test media is still served over HTTP (`/media/...`) but is not part
- * of the browse tree anymore.
- *
- * @param {{ yandexCatalog: any, friendlyName: string, searchCaps?: string }} deps
+ * @param {{ catalogs?: Array<[string, any]>, friendlyName: string, searchCaps?: string }} deps
  */
-export function createContentDirectory({ yandexCatalog, friendlyName, searchCaps: advertisedSearchCaps = '' }) {
+export function createContentDirectory({ catalogs = [], friendlyName, searchCaps: advertisedSearchCaps = '' }) {
+  const catalogById = new Map(catalogs);
   /**
    * Builds the DIDL payload for one browse request.
    *
@@ -23,16 +22,24 @@ export function createContentDirectory({ yandexCatalog, friendlyName, searchCaps
    */
   async function browseResult(objectId, browseFlag, startingIndex, requestedCount) {
     const flag = browseFlag || 'BrowseDirectChildren';
-    const yandexEnabled = Boolean(yandexCatalog && yandexCatalog.enabled);
 
-    /** Root containers, in display order. */
+    /** Root containers, in provider registration order. */
     const rootChildren = [];
-    if (yandexEnabled) rootChildren.push(didlContainer('yandex:root', '0', yandexCatalog.rootTitle, null));
+    for (const [providerId, catalog] of catalogs) {
+      if (catalog && catalog.enabled === false) continue;
+      const container = catalog.rootContainer ? catalog.rootContainer() : didlContainer(`${providerId}:root`, '0', catalog.rootTitle, null);
+      rootChildren.push(container);
+    }
 
     if (flag === 'BrowseMetadata') {
       const meta = [];
       if (objectId === '0') meta.push(didlContainer('0', '-1', friendlyName, rootChildren.length));
-      else if (yandexEnabled && yandexCatalog.metadata(objectId)) meta.push(yandexCatalog.metadata(objectId));
+      else {
+        const providerId = String(objectId).split(':')[0];
+        const catalog = catalogById.get(providerId);
+        const metadata = catalog && catalog.metadata ? catalog.metadata(objectId) : null;
+        if (metadata) meta.push(metadata);
+      }
       return { result: meta.join(''), numberReturned: meta.length, totalMatches: meta.length, updateID: '1' };
     }
 
@@ -45,10 +52,12 @@ export function createContentDirectory({ yandexCatalog, friendlyName, searchCaps
       };
     }
 
-    if (yandexEnabled && objectId.startsWith('yandex:')) {
-      // The Yandex catalog pages against the provider API itself, so the
-      // generic slicing below must not run twice.
-      const page = await yandexCatalog.browse(objectId, startingIndex, requestedCount);
+    const providerId = String(objectId).split(':')[0];
+    const catalog = catalogById.get(providerId);
+    if (catalog && catalog.browse) {
+      // Provider catalogs page against their own API, so the generic slicing
+      // below must not run twice.
+      const page = await catalog.browse(objectId, startingIndex, requestedCount);
       if (page) {
         return {
           result: page.items.join(''),
@@ -121,9 +130,10 @@ export function createContentDirectory({ yandexCatalog, friendlyName, searchCaps
 
     const query = extractSearchTerm(criteria);
     const kind = detectSearchKind(criteria);
-    if (query && yandexCatalog && yandexCatalog.enabled) {
+    const searchable = catalogs.find(([, catalog]) => catalog && catalog.enabled !== false && typeof catalog.searchByType === 'function');
+    if (query && searchable) {
       try {
-        const data = await yandexCatalog.searchByType(query, kind, containerId || 'yandex:search');
+        const data = await searchable[1].searchByType(query, kind, containerId || `${searchable[0]}:search`);
         const page = paginate(data.items, Number(argsMap.StartingIndex || 0), Number(argsMap.RequestedCount || 0));
         const didl = didlEnvelope(page.items.join(''));
         const body =

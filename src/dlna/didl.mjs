@@ -177,3 +177,20 @@ export function yandexTrackToDidl(t, parentID, baseUrl) {
     `\n</item>`
   );
 }
+
+/**
+ * Radio station as a DIDL-Lite item. Radio is an infinite stream: no
+ * duration and no seek attributes are emitted.
+ * @param {{ id: string, parentID: string, title: string, url: string, mime: string, artUrl?: string|null }} station
+ * @returns {string}
+ */
+export function didlRadioItem({ id, parentID, title, url, mime, artUrl }) {
+  return (
+    `\n<item id="${xmlEscape(id)}" parentID="${xmlEscape(parentID)}" restricted="1">` +
+    `\n  <dc:title>${xmlEscape(title)}</dc:title>` +
+    `\n  <upnp:class>object.item.audioItem.audioBroadcast</upnp:class>` +
+    (artUrl ? `\n  <upnp:albumArtURI>${xmlEscape(artUrl)}</upnp:albumArtURI>` : '') +
+    `\n  <res protocolInfo="http-get:*:${xmlEscape(mime)}:*">${xmlEscape(url)}</res>` +
+    `\n</item>`
+  );
+}
