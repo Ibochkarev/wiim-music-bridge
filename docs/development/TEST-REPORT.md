@@ -11,11 +11,14 @@
 |---|---|---|
 | Unit: DIDL/XML escaping, Range-парсер, Search criteria, upstream allowlist | 17 | PASS |
 | Integration: adapter client (dedup, cancel, retry) | 4 | PASS |
-| Integration: HTTP/DLNA (descriptions, Browse, Search, Range/416, stream proxy, invalid id) | 5 | PASS |
+| Integration: HTTP/DLNA (descriptions, Browse, Search, Range/416, stream proxy, invalid id, URL refresh, HTTPS split) | 8 | PASS |
+| Integration: streaming stability (100 sequential, 10 concurrent, aborted clients) | 3 | PASS |
+| Integration: large catalog (10k items: Browse pages + Search pagination) | 2 | PASS |
 | `tsc --noEmit` (JSDoc types) | — | PASS |
 | `node --check` всех модулей | — | PASS |
 
 Запуск: `npm test`, `npm run typecheck`.
+Frontend: `npm run test -w wiim-music-bridge-web` (vitest, 8 тестов).
 
 ## Ручные тесты (WiiM Pro + WiiM Home)
 

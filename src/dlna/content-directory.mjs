@@ -55,7 +55,8 @@ export function createContentDirectory({ yandexCatalog, friendlyName, searchCaps
           numberReturned: page.items.length,
           totalMatches: page.total,
           updateID: '1',
-          alreadyPaged: true,
+          // Providers that page themselves set true; generic catalogs get sliced below.
+          alreadyPaged: page.alreadyPaged !== false,
         };
       }
     }
