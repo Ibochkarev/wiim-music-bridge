@@ -157,8 +157,7 @@ Please keep the stack (Node.js + Python) and avoid unnecessary dependencies.
 
 ## License
 
-License is not finalized yet: MIT, Apache-2.0 and GPL-3.0 are being considered and the
-choice belongs to the project owner. Until a `LICENSE` file is added, all rights are reserved.
+Apache License 2.0 — see [`LICENSE`](LICENSE).
 
 ## Disclaimer
 

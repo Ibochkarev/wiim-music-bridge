@@ -32,11 +32,10 @@
 | Auto tests | PARTIAL | 26 тестов (unit + integration) |
 | Docs | PASS | README EN/RU, installation, configuration, security, troubleshooting |
 | CI | PASS | GitHub Actions green (Node 22/24, Python, secrets check) |
-| License | **BLOCKED** | не выбрана владельцем (MIT / Apache-2.0 / GPL-3.0) |
+| License | PASS | Apache-2.0 (`LICENSE`, `package.json`) |
 
 ## Блокеры для 1.0.0
 
-1. **Лицензия** не выбрана → нет `LICENSE`, нет поля в `package.json`.
 2. Чистая установка по документации не проверена на новой машине.
 3. Linux ARM64 (Khadas VIM2 Max) не проверен.
 4. Истечение подписанного URL и восстановление после потери сети не проверены на устройстве.
