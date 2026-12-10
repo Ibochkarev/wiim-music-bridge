@@ -1,100 +1,166 @@
 # WiiM Music Bridge
 
-Локальный мост между музыкальными сервисами и устройствами WiiM: поднимает **UPnP/DLNA MediaServer**, который виден в **WiiM Home → Home Music Share**, и отдаёт каталог и аудиопоток без перекодирования. Первый провайдер — **Яндекс Музыка**.
+A local UPnP/DLNA bridge that lets you browse and play music services on **WiiM** devices through the familiar **WiiM Home** app.
+
+WiiM Home has no native integration for many music services. This project exposes them as a standard **UPnP/DLNA MediaServer**, so WiiM Home's *Home Music Share* can browse the catalog and the WiiM renderer plays the audio. The first provider is **Yandex Music**.
+
+## Features
+
+- UPnP/DLNA MediaServer: SSDP, ContentDirectory (Browse/Search), ConnectionManager, DIDL-Lite.
+- Yandex Music catalog: search, liked tracks/albums/artists/playlists, own playlists, albums, artists, listening history, new releases, chart, personal playlists (Playlist of the Day, Premiere, ...), My Wave.
+- HTTP audio streaming with `GET/HEAD/Range`, seek support, no transcoding.
+- Lossless FLAC when the service provides it, MP3 fallback otherwise.
+- Stable object IDs, provider-side pagination, in-memory caching.
+- Minimal admin UI (`/admin`): status, search with like buttons, live logs, stream diagnostics.
+- Optional HTTP Basic auth for admin endpoints.
+- Node.js + Python, no frontend build, no database.
+
+## Architecture
 
 ```text
-iPhone (WiiM Home) --UPnP Browse--> WiiM Music Bridge (DLNA MediaServer)
-WiiM Pro --HTTP Range--> WiiM Music Bridge --proxy--> Yandex Music stream
+                    iPhone
+                      |
+                      v
+                  WiiM Home
+                      |
+                Home Music Share
+                      |
+                      v
+              WiiM Music Bridge
+          +-----------+-----------+
+          |                       |
+          v                       v
+      Node.js                 Python
+  DLNA MediaServer        Yandex Music adapter
+  stream proxy            (yandex-music)
+          |                       |
+          +-----------+-----------+
+                      |
+                HTTP Stream
+                      |
+                      v
+                   WiiM Pro
 ```
 
-## Статус
+Node.js handles DLNA/UPnP, the catalog tree, HTTP streaming and the admin API.
+The Python adapter is the only component that talks to Yandex Music.
 
-PoC-гипотеза подтверждена на реальном оборудовании (WiiM Home + WiiM Pro): обнаружение сервера, каталог, воспроизведение MP3 и FLAC, поиск, избранное, Next/Previous, Pause/Resume/Seek.
+## Supported devices
 
-Идёт подготовка версии 1.0: модульная структура, тесты, типизация, расширение каталога Яндекс Музыки.
+- **WiiM Pro** (verified: discovery, browse, MP3/FLAC playback, next/previous, pause/resume, seek).
+- Other WiiM/Linkplay devices with DLNA Home Music Share are likely to work but are untested.
 
-Качество аудио маркируется как **Lossless Reported** (источник и поток подтверждены, рендерер фактический кодек не сообщает): `actualQuality` у WiiM пустой, HTTP API на порту 80 закрыт.
+## Supported providers
 
-## Требования
+- **Yandex Music** (primary; unofficial API).
 
-- Node.js >= 22 (проверено на 24)
-- Python 3.10+ с `yandex-music` (см. `requirements.txt`)
-- Локальная сеть, где DLNA multicast не блокируется
+## Requirements
 
-## Установка и запуск
+- Node.js >= 22
+- Python 3.10+ with the packages from `requirements.txt`
+- A LAN where DLNA multicast is allowed
+
+## Installation
 
 ```bash
 git clone https://github.com/Ibochkarev/wiim-music-bridge.git
 cd wiim-music-bridge
 
+npm ci
 python3 -m venv .venv
 .venv/bin/pip install -r requirements.txt
 
-cp .env.example .env    # вписать YANDEX_MUSIC_TOKEN
-
-npm start              # или: node src/main.mjs --port 8899
+cp .env.example .env    # add YANDEX_MUSIC_TOKEN
+npm start
 ```
 
-Подключение из WiiM Home: **Browse → Home Music Share → WiiM Music Bridge**.
+See `docs/installation.md` for Linux/systemd setup.
 
-LAN-адрес для DLNA определяется автоматически; при необходимости задайте `--advertise-ip`
-(или `WMB_ADVERTISE_IP`) вручную, например если включён VPN.
+## Configuration
 
-Токен Яндекс Музыки хранится только в `.env` и не выводится в логи.
+All settings live in `.env` (CLI flags override some of them):
 
-## Структура проекта
-
-```text
-src/
-├── main.mjs                  # entrypoint, lifecycle
-├── http-server.mjs           # HTTP routes
-├── config/config.mjs         # CLI/.env, автодетект LAN IP
-├── dlna/                     # SSDP, device/service descriptions, SOAP, DIDL, ContentDirectory, ConnectionManager
-├── catalog/                  # локальный тестовый каталог + дерево Яндекс Музыки
-├── providers/yandex/         # Node-сторона адаптера: очередь, retry, dedup, cancel, кэш
-├── streaming/                # локальные файлы и passthrough-прокси с Range
-├── admin/                    # диагностические endpoints
-└── utils/                    # логирование
-scripts/
-└── yandex_adapter.py         # Python-адаптер Яндекс Музыки (единственный, кто ходит в API)
-tests/unit/                   # node:test
-docs/                         # аудит, архитектура, тест-матрица
+```env
+YANDEX_MUSIC_TOKEN=...
+WMB_LANGUAGE=en                 # en | ru catalog titles
+WMB_ADMIN_PASSWORD=...           # protects /admin
 ```
 
-Диагностика (браузер): `http://<LAN-IP>:8899/admin` — статус, поиск Яндекс Музыки
-с лайками, живые логи. Защищается Basic-auth, если задан `WMB_ADMIN_PASSWORD`:
+Full reference: `docs/configuration.md`.
 
-```text
-http://<LAN-IP>:8899/admin/api/status
-http://<LAN-IP>:8899/admin/yandex/resolve?id=158480148
-http://<LAN-IP>:8899/admin/yandex/search?q=Miyagi
-```
-
-## Разработка
+## Running
 
 ```bash
-npm test               # unit-тесты (node:test)
-npm run typecheck      # JSDoc-типы через tsc --noEmit
-node --check src/main.mjs
+npm start
+# or
+node src/main.mjs --port 8899 --name "WiiM Music Bridge"
 ```
 
-## Ограничения
+The server prints its LAN URL, e.g. `http://192.168.1.10:8899`. If a VPN is active and the
+wrong interface is detected, set `WMB_ADVERTISE_IP`.
 
-- Не модифицируем WiiM Home и не делаем reverse engineering.
-- Не обходим DRM/подписки.
-- Не перекодируем аудио: только passthrough и fallback на доступный формат.
-- FLAC доступен не для каждого трека; если Яндекс его не отдаёт — MP3 320/192.
-- Используются неофициальные API Яндекс Музыки; возможны изменения.
-- NAS/Synology не участвует в аудиотракте.
+## Connecting from WiiM Home
 
-## Документы
+1. Open WiiM Home on your phone (same LAN).
+2. **Browse → Home Music Share → WiiM Music Bridge**.
+3. Open **Yandex Music** and browse or play.
 
-- `docs/development/POC-AUDIT.md` — аудит PoC и состояние репозитория.
-- `docs/research/technical-audit.md` — аудит среды, источники, риски.
-- `docs/research/dlna-server-poc.md` — минимальный DLNA MediaServer.
-- `docs/research/yandex-music-poc.md` — интеграция Яндекс Музыки.
-- `docs/research/audio-quality-test.md` — проверка качества.
-- `docs/research/final-verdict.md` — итоговое решение.
-- `docs/architecture/proposed-architecture.md` — архитектура.
-- `docs/architecture/architecture-decisions.md` — ADR.
-- `docs/testing/test-matrix.md` — матрица тестов.
+Use `/admin` in a browser to run a Yandex search; the results also become the
+`Search: <query>` folder in WiiM Home (re-enter the folder to refresh).
+
+## Audio quality
+
+Quality is reported at three levels:
+
+- **Source reported** — what Yandex says (`flac-mp4`, `mp3` 320/192...).
+- **Stream observed** — what the proxy actually sends (ffprobe-verified FLAC 44.1 kHz/16-bit
+  or MP3, byte count matches `Content-Length`).
+- **Renderer reported** — WiiM does not expose the decoded format (`actualQuality` is empty).
+
+We therefore say **Lossless Reported**, never "Lossless Verified". Details:
+`docs/research/audio-quality-test.md`.
+
+## Limitations
+
+- Unofficial Yandex Music API: it can change or break without notice.
+- FLAC is not available for every track; MP3 fallback is used.
+- DLNA `Search` from the WiiM Home UI has not been observed; folder-based search is used.
+- `protocolInfo` is conservative (`audio/mpeg`) while the real MIME is sent in HTTP.
+- Podcasts and audiobooks are not implemented yet (roadmap).
+- No transcoding, ever: if a format is unavailable, a different available format is used.
+
+## Troubleshooting
+
+`docs/troubleshooting.md` (server not visible, playback issues, search, VPN, port conflicts).
+
+## Security
+
+- Admin endpoints use HTTP Basic auth when `WMB_ADMIN_PASSWORD` is set; keep the service in your LAN.
+- No port forwarding, no UPnP port mapping.
+- The token stays in `.env` (chmod 600) and is never logged.
+- See `SECURITY.md` to report a vulnerability privately.
+
+## Roadmap
+
+- [ ] Podcasts and audiobooks
+- [ ] Search categories (albums/artists/playlists) over DLNA Search
+- [ ] Provider interface for additional services (e.g. Zvuk)
+- [ ] Docker image (only if SSDP multicast is verified)
+- [ ] Verified ARM64 deployment (Khadas VIM2 Max)
+
+See `CHANGELOG.md` for the current state.
+
+## Contributing
+
+Issues and PRs are welcome: `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md`.
+Please keep the stack (Node.js + Python) and avoid unnecessary dependencies.
+
+## License
+
+License is not finalized yet: MIT, Apache-2.0 and GPL-3.0 are being considered and the
+choice belongs to the project owner. Until a `LICENSE` file is added, all rights are reserved.
+
+## Disclaimer
+
+This is an independent project. It is not affiliated with, endorsed by, or supported by
+WiiM, Linkplay, or Yandex. Music playback requires your own valid subscription and account.

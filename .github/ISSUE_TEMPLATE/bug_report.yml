@@ -1,0 +1,51 @@
+name: Bug report
+description: Something does not work as expected
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Do not paste your Yandex Music token or signed stream URLs. Remove them from logs.
+  - type: input
+    id: version
+    attributes:
+      label: Version / commit
+      placeholder: main@abc1234 or 0.2.0
+    validations:
+      required: true
+  - type: dropdown
+    id: platform
+    attributes:
+      label: Platform
+      options: [Linux ARM64, Linux x64, macOS, Other]
+    validations:
+      required: true
+  - type: input
+    id: devices
+    attributes:
+      label: WiiM device / WiiM Home version
+      placeholder: WiiM Pro, firmware..., WiiM Home 3.6.13
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behavior
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual behavior
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs (redacted)
+      description: Output of `/admin/api/logs` or journalctl, with secrets removed.
+      render: text

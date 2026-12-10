@@ -1,0 +1,32 @@
+[Unit]
+Description=WiiM Music Bridge (UPnP/DLNA bridge for WiiM devices)
+Documentation=https://github.com/Ibochkarev/wiim-music-bridge
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=wiim
+Group=wiim
+WorkingDirectory=/opt/wiim-music-bridge
+EnvironmentFile=/etc/wiim-music-bridge/wiim-music-bridge.env
+ExecStart=/usr/bin/node /opt/wiim-music-bridge/src/main.mjs
+Restart=on-failure
+RestartSec=5
+KillSignal=SIGTERM
+TimeoutStopSec=15
+
+# Hardening: the bridge only needs network, its config and its cache.
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=read-only
+ReadWritePaths=/opt/wiim-music-bridge/.cache
+ProtectKernelTunables=true
+ProtectControlGroups=true
+RestrictSUIDSGID=true
+LockPersonality=true
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+
+[Install]
+WantedBy=multi-user.target

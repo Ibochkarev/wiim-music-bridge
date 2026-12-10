@@ -1,0 +1,66 @@
+# Streaming
+
+Как WiiM Music Bridge передаёт аудио на WiiM без перекодирования.
+
+## Схема
+
+```text
+WiiM Pro --HTTP GET/HEAD + Range--> Node proxy (/yandex/stream/<trackId>)
+                                        |
+                                        +--> provider adapter: resolve(trackId)
+                                        |        -> signed direct URL + codec
+                                        |
+                                        +--> fetch(direct URL, forwarded Range)
+                                        |
+                                        v
+                                    Yandex CDN (strm.yandex.net)
+```
+
+- URL трека: `http://<bridge>:8899/yandex/stream/<trackId>` (без расширения; допускается `.mp3/.flac/.m4a/.aac`).
+- Прокси принимает только track ID провайдера (`[A-Za-z0-9:_-]{1,64}`), не произвольный URL.
+- Upstream allowlist: `*.yandex.net`, `*.yandex.ru`, `*.yandex.com` (проверяется финальный URL после redirect).
+
+## HTTP
+
+- `GET`, `HEAD`; `Range` пробрасывается upstream.
+- Коды/заголовки upstream (`200/206/416`, `Content-Length`, `Content-Range`, `Accept-Ranges`,
+  `Content-Type`, `ETag`, `Last-Modified`) передаются клиенту.
+- `ContentFeatures.DLNA.ORG: *`, `transferMode.dlna.org: Streaming`, `Server: WiiM-Music-Bridge/...`.
+- Backpressure: запись ждёт `drain`.
+- При отключении рендерера upstream чтение отменяется (`reader.cancel`, abort).
+- Таймауты: 20 с на заголовки upstream, 30 с на чтение блока.
+- Локальные файлы (`/media/...`) отдают `200/206/400/416` по `src/streaming/range.mjs`.
+
+## Форматы
+
+| Источник | Codec (API) | HTTP Content-Type | Примечание |
+|---|---|---|---|
+| FLAC в MP4 | `flac-mp4` | `audio/mp4` | ffprobe: flac, 44.1 kHz, stereo, 16-bit |
+| FLAC | `flac` | `audio/flac` | |
+| MP3 | `mp3` | `audio/mpeg` | 320/192 kbps |
+
+`protocolInfo` в DIDL пока `http-get:*:audio/mpeg:*` для всех элементов: кодек известен только
+после resolve, а WiiM корректно проигрывает потоки, ориентируясь на реальные байты
+(подтверждено на MP3 и FLAC). Это зафиксированное компромиссное решение, а не заявление
+о формате.
+
+## Подписанные URL
+
+- `get-file-info`/`get-download-info` возвращают временные подписанные URL.
+- Кэш: 5 минут на трек; параллельные запросы одного трека делят один resolve.
+- При upstream `401/403` кэш инвалидируется и выполняется один повторный resolve
+  (не более одного раза на запрос).
+- Если рендерер отключился, resolve отменяется.
+
+## Fallback
+
+1. FLAC через подписанный `get-file-info` (если сервис отдаёт).
+2. Лучший MP3/AAC из `get_download_info` (обычно MP3 320).
+3. Если трек недоступен — ошибка провайдера; DLNA-сервер продолжает работать.
+
+## Ограничения
+
+- Качество на рендерере инструментально не подтверждается: WiiM не отдаёт
+  `actualQuality`, HTTP API на порту 80 закрыт.
+- Истечение URL проверено логикой и unit-тестами, но не воспроизведено на устройстве.
+- Транскодирование не выполняется ни в одном режиме.
