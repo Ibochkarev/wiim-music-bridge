@@ -63,7 +63,12 @@ The Python adapter is the only component that talks to Yandex Music.
 
 ## Supported providers
 
-- **Yandex Music** (primary; unofficial API).
+- **Yandex Music** (primary; unofficial API): collection, search, albums, artists,
+  playlists, history, discovery, My Wave.
+- **Radio Record**: stations grouped by category, podcasts and episodes (official API).
+- **Lossless Radio**: curated and user-added internet radio with verified codec/resolution
+  metadata (FLAC/WAV/MP3/AAC), SSRF-safe URL validation.
+- **PromoDJ**: Top 100 mixes for the year or month, streamed through the bridge.
 
 ## Requirements
 

@@ -6,6 +6,20 @@ versioning follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+- Provider registry shared by DLNA and the Web API.
+- Radio streaming mode (infinite streams, ICY passthrough, reconnect, abort).
+- Lossless Radio provider: curated + user stations, categories, favorites, validation,
+  SSRF protection with DNS/IP checks and IP pinning, Web UI and DLNA.
+- Radio Record provider: official station catalog with categories and icons,
+  podcasts and episodes from the official API, Web UI and DLNA.
+- PromoDJ provider: Top 100 mixes (year/month), real covers, Web UI and DLNA.
+- `POST /api/playback/radio`, generic `/stream/<provider>/<id>` endpoint.
+- Radio artwork in the player state; LIVE label for infinite streams.
+
+### Changed
+- ContentDirectory accepts multiple provider catalogs; radio resolvers may be async.
+
 ## [0.2.0] - 2026-12-10
 
 Second proof-of-concept release: modular server, Web UI/Web Player, WiiM control,
