@@ -14,6 +14,8 @@ const REQUEST_TIMEOUT_MS = 20_000;
 export function createPromoDJ({ log, fetchImpl = fetch } = {}) {
   /** @type {Map<string, { at: number, mixes: any[] }>} */
   const caches = new Map();
+  /** @type {Map<string, { at: number, cover: string|null }>} */
+  const detailsCache = new Map();
 
   /** @param {string} url */
   async function get(url) {
@@ -57,6 +59,23 @@ export function createPromoDJ({ log, fetchImpl = fetch } = {}) {
   }
 
   /**
+   * Extra mix metadata from its page (currently the og:image cover).
+   * @param {string} id
+   * @returns {Promise<{ cover: string|null }>}
+   */
+  async function mixDetails(id) {
+    const key = String(id);
+    const cached = detailsCache.get(key);
+    if (cached && Date.now() - cached.at < 30 * 60_000) return { cover: cached.cover };
+    const found = await mix(key);
+    if (!found) throw new Error('PromoDJ mix not found');
+    const html = await (await get(found.pageUrl)).text();
+    const cover = (/<meta[^>]+property="og:image"[^>]+content="([^"]+)"/i.exec(html) || [])[1] || null;
+    detailsCache.set(key, { at: Date.now(), cover });
+    return { cover };
+  }
+
+  /**
    * @param {string} itemId mix id
    * @returns {Promise<{ url: string, mime: string, title: string, infinite: boolean }>}
    */
@@ -67,5 +86,5 @@ export function createPromoDJ({ log, fetchImpl = fetch } = {}) {
     return { url: found.downloadUrl, mime: 'audio/mpeg', title: found.title, infinite: false };
   }
 
-  return { top100, mix, resolve };
+  return { top100, mix, mixDetails, resolve };
 }

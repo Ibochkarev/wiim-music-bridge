@@ -222,8 +222,9 @@ export function createApi({ yandexClient, yandexCatalog, lossless, stationStore,
       if (promoDJ && pdjMixMatch && req.method === 'GET') {
         const mix = await promoDJ.mix(pdjMixMatch[1]);
         if (!mix) return fail(res, 404, ErrorCode.NOT_FOUND, 'Mix not found'), true;
+        const details = await promoDJ.mixDetails(mix.id).catch(() => ({ cover: null }));
         return ok(res, {
-          mix: { id: mix.id, position: mix.position, title: mix.title, author: mix.author, durationSec: mix.durationSec, styles: mix.styles, lossless: Boolean(mix.losslessUrl), stream: `/stream/promodj/${mix.id}`, pageUrl: mix.pageUrl },
+          mix: { id: mix.id, position: mix.position, title: mix.title, author: mix.author, durationSec: mix.durationSec, styles: mix.styles, lossless: Boolean(mix.losslessUrl), cover: details.cover, stream: `/stream/promodj/${mix.id}`, pageUrl: mix.pageUrl },
         }), true;
       }
 

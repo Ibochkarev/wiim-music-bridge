@@ -1,10 +1,11 @@
 <script setup lang="ts">
-import { onMounted, ref } from 'vue';
+import { nextTick, onBeforeUnmount, onMounted, ref } from 'vue';
 import { Play } from 'lucide-vue-next';
 import { api } from '../services/api';
 import { useToast } from '../composables/useToast';
 import { useI18n } from '../i18n';
 import { formatTime } from '../utils/format';
+import CoverArt from '../components/ui/CoverArt.vue';
 import EmptyState from '../components/ui/EmptyState.vue';
 import ErrorState from '../components/ui/ErrorState.vue';
 
@@ -25,6 +26,9 @@ const toast = useToast();
 const period = ref<'1y' | '1m'>('1y');
 const mixes = ref<Mix[]>([]);
 const total = ref(0);
+// Covers are fetched lazily when a row becomes visible (one request per mix).
+const covers = ref<Record<string, string | null>>({});
+let observer: IntersectionObserver | null = null;
 const loading = ref(false);
 const error = ref<string | null>(null);
 
@@ -35,6 +39,7 @@ async function load(more = false): Promise<void> {
     const data: any = await api.promodjTop100(more ? mixes.value.length : 0, 25, period.value);
     mixes.value = more ? [...mixes.value, ...data.items] : data.items;
     total.value = data.total;
+    void nextTick(observeCovers);
   } catch (e: any) {
     error.value = e?.message ?? 'error';
   } finally {
@@ -44,7 +49,8 @@ async function load(more = false): Promise<void> {
 
 async function play(mix: Mix): Promise<void> {
   try {
-    await api.playRadio({ provider: 'promodj', id: mix.id, title: mix.title, mime: 'audio/mpeg' });
+    const details: any = covers.value[mix.id] !== undefined ? { mix: { cover: covers.value[mix.id] } } : await api.promodjMix(mix.id);
+    await api.playRadio({ provider: 'promodj', id: mix.id, title: mix.title, mime: 'audio/mpeg', cover: details.mix?.cover ?? undefined });
     toast.success(mix.title);
   } catch (e: any) {
     toast.error(e?.message ?? 'error');
@@ -58,7 +64,40 @@ function selectPeriod(value: '1y' | '1m'): void {
   void load();
 }
 
-onMounted(() => load());
+/**
+ * Observes cover placeholders and loads each mix cover once when visible.
+ */
+function observeCovers(): void {
+  document.querySelectorAll<HTMLElement>('[data-cover-id]').forEach((el) => {
+    if (el.dataset.observed) return;
+    el.dataset.observed = '1';
+    observer?.observe(el);
+  });
+}
+
+onMounted(() => {
+  observer = new IntersectionObserver(
+    (entries) => {
+      for (const entry of entries) {
+        if (!entry.isIntersecting) continue;
+        const el = entry.target as HTMLElement;
+        const id = el.dataset.coverId;
+        observer?.unobserve(el);
+        if (!id || covers.value[id] !== undefined) continue;
+        covers.value[id] = null;
+        api.promodjMix(id)
+          .then((data: any) => {
+            covers.value[id] = data.mix?.cover ?? null;
+          })
+          .catch(() => {});
+      }
+    },
+    { rootMargin: '120px' }
+  );
+  void load();
+});
+
+onBeforeUnmount(() => observer?.disconnect());
 </script>
 
 <template>
@@ -78,6 +117,9 @@ onMounted(() => load());
     <ul class="mixes">
       <li v-for="mix in mixes" :key="mix.id" class="mix">
         <span class="position muted">{{ mix.position ?? '·' }}</span>
+        <div class="mix-cover" :data-cover-id="mix.id">
+          <CoverArt :src="covers[mix.id]" :alt="mix.title" />
+        </div>
         <div class="meta">
           <span class="title">{{ mix.title }}</span>
           <span class="muted small">
@@ -114,7 +156,7 @@ onMounted(() => load());
 }
 .mix {
   display: grid;
-  grid-template-columns: 2rem minmax(0, 1fr) auto auto auto;
+  grid-template-columns: 2rem 2.75rem minmax(0, 1fr) auto auto auto;
   align-items: center;
   gap: var(--space-3);
   padding: var(--space-2);
@@ -126,6 +168,9 @@ onMounted(() => load());
 .position {
   text-align: right;
   font-variant-numeric: tabular-nums;
+}
+.mix-cover {
+  width: 2.75rem;
 }
 .meta {
   display: flex;
@@ -158,7 +203,7 @@ onMounted(() => load());
 }
 @media (max-width: 30rem) {
   .mix {
-    grid-template-columns: 1.5rem minmax(0, 1fr) auto;
+    grid-template-columns: 1.5rem 2.5rem minmax(0, 1fr) auto;
   }
   .duration,
   .badge {
