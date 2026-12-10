@@ -156,7 +156,7 @@ export function createYandexCatalog({ client, baseUrl, defaultQuery, language = 
       'yandex:root': () =>
         staticPage([
           didlContainer('yandex:collection', 'yandex:root', L.myCollection, 6),
-          didlContainer('yandex:discovery', 'yandex:root', L.discovery, 3),
+          didlContainer('yandex:discovery', 'yandex:root', L.discovery, 4),
           didlContainer('yandex:search', 'yandex:root', `${L.search}: ${lastQuery}`, null),
         ]),
       'yandex:collection': () =>
@@ -173,6 +173,7 @@ export function createYandexCatalog({ client, baseUrl, defaultQuery, language = 
           didlContainer('yandex:new-releases', 'yandex:discovery', L.newReleases, null),
           didlContainer('yandex:chart', 'yandex:discovery', L.chart, null),
           didlContainer('yandex:wave', 'yandex:discovery', L.wave, null),
+          didlContainer('yandex:personal', 'yandex:discovery', L.personal, null),
         ]),
     };
     if (staticContainers[objectId]) return staticContainers[objectId]();
@@ -221,6 +222,12 @@ export function createYandexCatalog({ client, baseUrl, defaultQuery, language = 
 
     // My Wave is dynamic: every browse returns a fresh personal batch.
     if (objectId === 'yandex:wave') return tracksPage(await client.wave(Math.min(count, 25)), objectId);
+
+    if (objectId === 'yandex:personal') {
+      const data = await client.personal(20);
+      const items = playlistItems(data.playlists, objectId);
+      return { items, total: Number(data.total ?? items.length), alreadyPaged: true };
+    }
 
     if (objectId === 'yandex:search') {
       const data = await client.search(lastQuery, 25);

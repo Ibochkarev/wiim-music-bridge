@@ -175,6 +175,10 @@ export function createYandexClient(config) {
     });
   }
 
+  function personal(limit = 20) {
+    return cachedList(`personal:${limit}`, () => run(['personal', '--limit', String(limit)]));
+  }
+
   function history(offset = 0, limit = 50) {
     return cachedList(`history:${offset}:${limit}`, () => run(['history', '--offset', String(offset), '--limit', String(limit)]));
   }
@@ -294,5 +298,5 @@ export function createYandexClient(config) {
     activeChildren.clear();
   }
 
-  return { enabled, search, liked, likedAlbums, likedArtists, likedPlaylists, playlists, playlist, album, artist, history, newReleases, chart, wave, like, unlike, resolve, invalidate, stats, shutdown };
+  return { enabled, search, liked, likedAlbums, likedArtists, likedPlaylists, playlists, playlist, album, artist, history, newReleases, chart, wave, personal, like, unlike, resolve, invalidate, stats, shutdown };
 }

@@ -30,7 +30,9 @@
 | Albums | Album metadata / similar | `albums_with_tracks`, `albums_similar_entities` | DEFERRED | |
 | Discovery | New Releases | `new_releases` | IMPLEMENTED | 100 альбомов; открываются как `yandex:album:<id>` |
 | Discovery | Chart | `chart` | IMPLEMENTED | Плейлист чарта, 100 треков |
-| Discovery | Landing / feed / genres | `landing`, `feed`, `genres` | INVESTIGATING | `genres` вернул 36 жанров (с schema-warning библиотеки) |
+| Discovery | Personal playlists / Плейлист дня | `landing(['personalplaylists'])` | IMPLEMENTED | `yandex:personal`: Дежавю, Мой 2026, Премьера, Тайник, Плейлист дня |
+| Discovery | Genres | `genres` | INVESTIGATING | 36 жанров, но контент жанра требует landing-блоков |
+| Discovery | Feed | `feed` | INVESTIGATING | Структура не разобрана |
 | My Wave | Rotor stations / sessions / feedback | `rotor_station_tracks` | IMPLEMENTED_WITH_LIMITATIONS | `yandex:wave` отдаёт свежий персональный батч на каждый Browse; feedback/next семантика не реализована |
 | History | Recently played | `music_history` | IMPLEMENTED | 211 записей у тестового аккаунта; вложенная структура `MusicHistoryTab -> MusicHistoryGroup -> tracks[]`, треки добираются batch-запросом |
 | Podcasts | Catalog/episodes | `podcasts` | DEFERRED | P2 |

@@ -391,6 +391,20 @@ def cmd_unlike(args):
     ok = client.users_likes_tracks_remove(args.track)
     print(json.dumps({'ok': bool(ok), 'liked': False, 'track': args.track}, ensure_ascii=False))
 
+def cmd_personal(args):
+    client = get_client()
+    land = client.landing(['personalplaylists'])
+    out = []
+    for block in (land or []):
+        for entity in (getattr(block, 'entities', None) or []):
+            generated = getattr(entity, 'data', None)
+            pl = getattr(generated, 'data', None) if generated is not None else None
+            if pl is None or getattr(pl, 'kind', None) is None:
+                continue
+            out.append(playlist_card(pl, owner=getattr(getattr(pl, 'owner', None), 'uid', None)))
+    limit = max(1, args.limit or 20)
+    print(json.dumps({'playlists': out[:limit], 'total': len(out)}, ensure_ascii=False))
+
 def main():
     p = argparse.ArgumentParser()
     sub = p.add_subparsers(dest='cmd', required=True)
@@ -410,6 +424,7 @@ def main():
     w = sub.add_parser('wave'); w.add_argument('--station', default='user:onyourwave'); w.add_argument('--limit', type=int, default=10); w.set_defaults(func=cmd_wave)
     lk = sub.add_parser('like'); lk.add_argument('track'); lk.set_defaults(func=cmd_like)
     ul = sub.add_parser('unlike'); ul.add_argument('track'); ul.set_defaults(func=cmd_unlike)
+    pe = sub.add_parser('personal'); pe.add_argument('--limit', type=int, default=20); pe.set_defaults(func=cmd_personal)
     args = p.parse_args()
     args.func(args)
 

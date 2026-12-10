@@ -16,6 +16,7 @@ const LABELS = {
     newReleases: 'New Releases',
     chart: 'Chart',
     wave: 'My Wave',
+    personal: 'Made for You',
     podcasts: 'Podcasts',
   },
   ru: {
@@ -32,6 +33,7 @@ const LABELS = {
     newReleases: 'Новые релизы',
     chart: 'Чарт',
     wave: 'Моя волна',
+    personal: 'Для вас',
     podcasts: 'Подкасты',
   },
 };
