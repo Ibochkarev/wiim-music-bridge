@@ -1,3 +1,7 @@
+/**
+ * Leveled logging helpers. Never log tokens or signed stream URLs.
+ * Level is read from WMB_LOG_LEVEL at call time (error|warn|info|debug).
+ */
 // Minimal leveled logging. Secrets and signed URLs must never be logged.
 
 const LEVELS = { error: 0, warn: 1, info: 2, debug: 3 };

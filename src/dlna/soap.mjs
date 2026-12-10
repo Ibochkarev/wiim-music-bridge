@@ -1,5 +1,10 @@
 // SOAP envelope helpers and the tiny argument parser used by the PoC.
 
+/**
+ * Wraps a SOAP action response body in an Envelope.
+ * @param {string} body
+ * @returns {string}
+ */
 export function soapEnvelope(body) {
   return (
     `<?xml version="1.0" encoding="UTF-8"?>\n` +
@@ -10,6 +15,11 @@ export function soapEnvelope(body) {
 
 // Very small parser for flat Browse/Search arguments. Enough for the PoC;
 // replace with a real XML parser if nested arguments are ever needed.
+/**
+ * Extracts flat action arguments from a SOAP request body.
+ * @param {string} xml
+ * @returns {Record<string, string>}
+ */
 export function parseSoapArgs(xml) {
   const args = {};
   const tagRe = /<([A-Za-z0-9_]+)>([\s\S]*?)<\/\1>/g;
@@ -42,6 +52,12 @@ export function parseSoapArgs(xml) {
   return args;
 }
 
+/**
+ * SCPD action definition.
+ * @param {string} name
+ * @param {Array<[string, string, string]>} args [name, direction, relatedStateVariable]
+ * @returns {string}
+ */
 export function actionDef(name, args) {
   return (
     `<action><name>${name}</name><argumentList>` +
@@ -55,7 +71,15 @@ export function actionDef(name, args) {
   );
 }
 
-export function stateVar(name, type, allowed, sendEvents = false) {
+/**
+ * SCPD state variable definition.
+ * @param {string} name
+ * @param {string} type
+ * @param {string[]|null} allowed
+ * @param {boolean} [sendEvents]
+ * @returns {string}
+ */
+export function stateVar(name, type, allowed = null, sendEvents = false) {
   const allowedXml = allowed
     ? `<allowedValueList>${allowed.map((v) => `<allowedValue>${v}</allowedValue>`).join('')}</allowedValueList>`
     : '';

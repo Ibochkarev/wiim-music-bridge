@@ -29,6 +29,13 @@ function readWithTimeout(reader, ms, controller) {
 // Proxies the resolved Yandex Music stream to the renderer without transcoding.
 // Range/HEAD are forwarded upstream; the upstream connection is aborted when
 // the renderer disconnects (skip/stop). Expired signed URLs are refreshed once.
+/**
+ * Proxies a resolved Yandex Music stream without transcoding.
+ * @param {import('node:http').IncomingMessage} req
+ * @param {import('node:http').ServerResponse} res
+ * @param {string} urlPath
+ * @param {{ client: any, serverName: string }} deps
+ */
 export async function serveYandexStream(req, res, urlPath, { client, serverName }) {
   const m = /^\/yandex\/stream\/([^/?#]+?)(?:\.(?:mp3|flac|m4a|aac))?$/i.exec(urlPath);
   if (!m) {

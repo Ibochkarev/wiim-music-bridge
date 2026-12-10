@@ -3,6 +3,13 @@ import { log } from '../utils/log.mjs';
 import { parseByteRange } from './range.mjs';
 
 // Serves local test media with GET/HEAD/Range support.
+/**
+ * Serves local media with GET/HEAD/Range support.
+ * @param {import('node:http').IncomingMessage} req
+ * @param {import('node:http').ServerResponse} res
+ * @param {string} urlPath
+ * @param {{ localCatalog: any, serverName: string }} deps
+ */
 export function serveMedia(req, res, urlPath, { localCatalog, serverName }) {
   const track = localCatalog.trackByMediaPath(urlPath);
   if (!track) {

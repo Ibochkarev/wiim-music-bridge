@@ -9,6 +9,10 @@ const __dirname = path.dirname(__filename);
 
 export const PROJECT_ROOT = path.resolve(__dirname, '..', '..');
 
+/**
+ * Reads the application version from package.json.
+ * @returns {string}
+ */
 export function readAppVersion() {
   try {
     const pkg = JSON.parse(fs.readFileSync(path.join(PROJECT_ROOT, 'package.json'), 'utf8'));
@@ -19,6 +23,10 @@ export function readAppVersion() {
 }
 
 // Load KEY=VALUE pairs from .env without overriding the real environment.
+/**
+ * Loads KEY=VALUE pairs from .env without overriding the real environment.
+ * @param {string} [envPath]
+ */
 export function loadDotEnv(envPath = path.join(PROJECT_ROOT, '.env')) {
   if (!fs.existsSync(envPath)) return;
   const lines = fs.readFileSync(envPath, 'utf8').split(/\r?\n/);
@@ -40,6 +48,10 @@ function isVirtualInterface(name) {
 }
 
 // Pick a LAN IPv4 address, ignoring VPN/tunnel interfaces when possible.
+/**
+ * Picks a LAN IPv4 address, ignoring VPN/tunnel interfaces when possible.
+ * @returns {string}
+ */
 export function detectLanIp() {
   const candidates = [];
   for (const [name, addrs] of Object.entries(os.networkInterfaces())) {
@@ -59,6 +71,11 @@ function defaultPythonBin() {
   return 'python3';
 }
 
+/**
+ * Resolves CLI arguments and environment into the runtime configuration.
+ * @param {string[]} [argv]
+ * @returns {any}
+ */
 export function loadConfig(argv = process.argv.slice(2)) {
   loadDotEnv();
   const getArg = (name, fallback) => {
@@ -93,6 +110,11 @@ export function loadConfig(argv = process.argv.slice(2)) {
   };
 }
 
+/**
+ * Returns the persistent device UUID, creating it on first run.
+ * @param {string} cacheDir
+ * @returns {string}
+ */
 export function ensureDeviceUuid(cacheDir) {
   fs.mkdirSync(cacheDir, { recursive: true });
   const uuidFile = path.join(cacheDir, 'device-uuid.txt');

@@ -1,3 +1,7 @@
+/**
+ * Application entrypoint: wires configuration, catalog, provider, DLNA server
+ * and SSDP together, and handles graceful shutdown.
+ */
 import { loadConfig, ensureDeviceUuid } from './config/config.mjs';
 import { createLocalCatalog } from './catalog/local.mjs';
 import { createYandexClient } from './providers/yandex/adapter-client.mjs';

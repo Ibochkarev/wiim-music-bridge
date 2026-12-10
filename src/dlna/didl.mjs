@@ -1,5 +1,10 @@
 // DIDL-Lite builders for the DLNA MediaServer.
 
+/**
+ * Escapes a value for XML text/attributes.
+ * @param {string} [s]
+ * @returns {string}
+ */
 export function xmlEscape(s = '') {
   return String(s)
     .replace(/&/g, '&amp;')
@@ -9,6 +14,11 @@ export function xmlEscape(s = '') {
     .replace(/'/g, '&apos;');
 }
 
+/**
+ * Formats seconds as H:MM:SS for DIDL `res@duration`.
+ * @param {number} sec
+ * @returns {string}
+ */
 export function formatDuration(sec) {
   const s = Math.max(0, Number(sec) || 0);
   const h = Math.floor(s / 3600);
@@ -17,6 +27,11 @@ export function formatDuration(sec) {
   return `${h}:${String(m).padStart(2, '0')}:${String(ss).padStart(2, '0')}`;
 }
 
+/**
+ * Wraps DIDL-Lite items in the standard envelope.
+ * @param {string} innerXml
+ * @returns {string}
+ */
 export function didlEnvelope(innerXml) {
   return (
     `<?xml version="1.0" encoding="UTF-8"?>\n` +
@@ -29,6 +44,12 @@ export function didlEnvelope(innerXml) {
   );
 }
 
+/**
+ * Local media file as a DIDL-Lite item.
+ * @param {any} track
+ * @param {string} baseUrl
+ * @returns {string}
+ */
 export function didlItem(track, baseUrl) {
   const resUrl = `${baseUrl}${track.urlPath}`;
   const protocolInfo = `http-get:*:${track.mime}:*`;
@@ -45,27 +66,96 @@ export function didlItem(track, baseUrl) {
   );
 }
 
+/**
+ * Generic storage-folder container.
+ * @param {string} id
+ * @param {string} parentID
+ * @param {string} title
+ * @param {number|null} [childCount]
+ * @returns {string}
+ */
 export function didlContainer(id, parentID, title, childCount) {
+  const count = childCount === null || childCount === undefined ? '' : ` childCount="${childCount}"`;
   return (
-    `\n<container id="${xmlEscape(id)}" parentID="${xmlEscape(parentID)}" restricted="1" searchable="1" childCount="${childCount}">` +
+    `\n<container id="${xmlEscape(id)}" parentID="${xmlEscape(parentID)}" restricted="1" searchable="1"${count}>` +
     `\n  <dc:title>${xmlEscape(title)}</dc:title>` +
     `\n  <upnp:class>object.container.storageFolder</upnp:class>` +
     `\n</container>`
   );
 }
 
-export function didlMusicAlbum(id, parentID, title, artist, childCount) {
+/**
+ * Music album container.
+ * @param {string} id
+ * @param {string} parentID
+ * @param {string} title
+ * @param {string} artist
+ * @param {number|null} childCount
+ * @param {string|null} [artUrl]
+ * @returns {string}
+ */
+export function didlMusicAlbum(id, parentID, title, artist, childCount = null, artUrl) {
+  const count = childCount === null || childCount === undefined ? '' : ` childCount="${childCount}"`;
   return (
-    `\n<container id="${xmlEscape(id)}" parentID="${xmlEscape(parentID)}" restricted="1" searchable="1" childCount="${childCount}">` +
+    `\n<container id="${xmlEscape(id)}" parentID="${xmlEscape(parentID)}" restricted="1" searchable="1"${count}>` +
     `\n  <dc:title>${xmlEscape(title)}</dc:title>` +
     `\n  <upnp:class>object.container.album.musicAlbum</upnp:class>` +
-    `\n  <upnp:artist>${xmlEscape(artist)}</upnp:artist>` +
+    (artist ? `\n  <upnp:artist>${xmlEscape(artist)}</upnp:artist>` : '') +
+    (artUrl ? `\n  <upnp:albumArtURI>${xmlEscape(artUrl)}</upnp:albumArtURI>` : '') +
+    `\n</container>`
+  );
+}
+
+/**
+ * Music artist container.
+ * @param {string} id
+ * @param {string} parentID
+ * @param {string} title
+ * @param {number|null} childCount
+ * @param {string|null} [artUrl]
+ * @returns {string}
+ */
+export function didlMusicArtist(id, parentID, title, childCount = null, artUrl) {
+  const count = childCount === null || childCount === undefined ? '' : ` childCount="${childCount}"`;
+  return (
+    `\n<container id="${xmlEscape(id)}" parentID="${xmlEscape(parentID)}" restricted="1" searchable="1"${count}>` +
+    `\n  <dc:title>${xmlEscape(title)}</dc:title>` +
+    `\n  <upnp:class>object.container.person.musicArtist</upnp:class>` +
+    (artUrl ? `\n  <upnp:albumArtURI>${xmlEscape(artUrl)}</upnp:albumArtURI>` : '') +
+    `\n</container>`
+  );
+}
+
+/**
+ * Playlist container.
+ * @param {string} id
+ * @param {string} parentID
+ * @param {string} title
+ * @param {number|null} childCount
+ * @param {string|null} [artUrl]
+ * @returns {string}
+ */
+export function didlPlaylistContainer(id, parentID, title, childCount = null, artUrl) {
+  const count = childCount === null || childCount === undefined ? '' : ` childCount="${childCount}"`;
+  return (
+    `\n<container id="${xmlEscape(id)}" parentID="${xmlEscape(parentID)}" restricted="1" searchable="1"${count}>` +
+    `\n  <dc:title>${xmlEscape(title)}</dc:title>` +
+    `\n  <upnp:class>object.container.playlistContainer</upnp:class>` +
+    (artUrl ? `\n  <upnp:albumArtURI>${xmlEscape(artUrl)}</upnp:albumArtURI>` : '') +
     `\n</container>`
   );
 }
 
 // Yandex Music track. The stream URL is resolved lazily by the proxy;
 // protocolInfo is deliberately conservative (see docs/development/POC-AUDIT.md).
+/**
+ * Yandex Music track as a DIDL-Lite item.
+ * The stream URL is resolved lazily by the HTTP proxy.
+ * @param {any} t
+ * @param {string} parentID
+ * @param {string} baseUrl
+ * @returns {string}
+ */
 export function yandexTrackToDidl(t, parentID, baseUrl) {
   const id = `ytrack:${t.track_id || t.id}`;
   const title = t.title || `Track ${t.id}`;

@@ -5,8 +5,12 @@ import { log, warn } from '../utils/log.mjs';
 
 // ContentDirectory service: Browse/Search over the local test catalog and
 // the Yandex Music catalog.
+/**
+ * ContentDirectory service (Browse/Search).
+ * @param {{ localCatalog: any, yandexCatalog: any, friendlyName: string }} deps
+ */
 export function createContentDirectory({ localCatalog, yandexCatalog, friendlyName }) {
-  async function browseResult(baseUrl, objectId, browseFlag) {
+  async function browseResult(baseUrl, objectId, browseFlag, startingIndex, requestedCount) {
     const tracks = localCatalog.list();
     const flag = browseFlag || 'BrowseDirectChildren';
     const yandexEnabled = yandexCatalog && yandexCatalog.enabled;
@@ -40,9 +44,11 @@ export function createContentDirectory({ localCatalog, yandexCatalog, friendlyNa
     }
 
     if (yandexEnabled && objectId.startsWith('yandex:')) {
-      const page = await yandexCatalog.browse(objectId);
+      // The Yandex catalog pages against the provider API itself, so the
+      // generic slicing below must not run twice.
+      const page = await yandexCatalog.browse(objectId, startingIndex, requestedCount);
       if (page) {
-        return { result: page.items.join(''), numberReturned: page.items.length, totalMatches: page.total, updateID: '1' };
+        return { result: page.items.join(''), numberReturned: page.items.length, totalMatches: page.total, updateID: '1', alreadyPaged: true };
       }
     }
 
@@ -57,11 +63,11 @@ export function createContentDirectory({ localCatalog, yandexCatalog, friendlyNa
     log(
       `[SOAP] Browse ObjectID=${JSON.stringify(objectId)} BrowseFlag=${JSON.stringify(browseFlag)} StartingIndex=${startingIndex} RequestedCount=${requestedCount} Filter=${JSON.stringify(argsMap.Filter || '')} Sort=${JSON.stringify(argsMap.SortCriteria || '')}`
     );
-    const full = await browseResult(baseUrl, objectId, browseFlag);
+    const full = await browseResult(baseUrl, objectId, browseFlag, startingIndex, requestedCount);
     let itemsXml = full.result;
     let returned = full.numberReturned;
     let total = full.totalMatches;
-    if (browseFlag !== 'BrowseMetadata' && (startingIndex > 0 || requestedCount > 0)) {
+    if (!full.alreadyPaged && browseFlag !== 'BrowseMetadata' && (startingIndex > 0 || requestedCount > 0)) {
       const parts = full.result.split(/\n(?=<item |<container )/g).filter(Boolean);
       total = parts.length;
       const slice = requestedCount > 0 ? parts.slice(startingIndex, startingIndex + requestedCount) : parts.slice(startingIndex);

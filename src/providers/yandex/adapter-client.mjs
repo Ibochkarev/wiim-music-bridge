@@ -8,9 +8,14 @@ const LIST_CACHE_TTL_MS = 60_000;
 // The Python adapter is the only component that talks to Yandex Music:
 //   stdout -> one JSON document
 //   stderr -> diagnostics
+/**
+ * Node side of the Yandex Music provider: spawns the Python adapter, serializes
+ * calls, retries, deduplicates resolves and cancels abandoned ones.
+ * @param {any} config
+ */
 export function createYandexClient(config) {
   const enabled = Boolean(config.yandexEnabled);
-  const cache = { search: new Map(), liked: null, likedAt: 0, track: new Map() };
+  const cache = { search: new Map(), lists: new Map(), track: new Map() };
   const inflight = new Map(); // trackId -> { promise, holders }
   const activeChildren = new Set();
 
@@ -108,12 +113,45 @@ export function createYandexClient(config) {
     return data;
   }
 
-  async function liked(limit = 50) {
-    if (cache.liked && Date.now() - cache.likedAt < LIST_CACHE_TTL_MS) return cache.liked;
-    const data = await run(['liked', '--limit', String(limit)]);
-    cache.liked = data;
-    cache.likedAt = Date.now();
-    return data;
+  function cachedList(key, fn) {
+    const hit = cache.lists.get(key);
+    if (hit && Date.now() - hit.at < LIST_CACHE_TTL_MS) return Promise.resolve(hit.data);
+    return fn().then((data) => {
+      cache.lists.set(key, { at: Date.now(), data });
+      return data;
+    });
+  }
+
+  function liked(offset = 0, limit = 50) {
+    return cachedList(`liked:${offset}:${limit}`, () => run(['liked', '--offset', String(offset), '--limit', String(limit)]));
+  }
+
+  function likedAlbums(offset = 0, limit = 50) {
+    return cachedList(`liked-albums:${offset}:${limit}`, () => run(['liked-albums', '--offset', String(offset), '--limit', String(limit)]));
+  }
+
+  function likedArtists(offset = 0, limit = 50) {
+    return cachedList(`liked-artists:${offset}:${limit}`, () => run(['liked-artists', '--offset', String(offset), '--limit', String(limit)]));
+  }
+
+  function likedPlaylists(offset = 0, limit = 50) {
+    return cachedList(`liked-playlists:${offset}:${limit}`, () => run(['liked-playlists', '--offset', String(offset), '--limit', String(limit)]));
+  }
+
+  function playlists(offset = 0, limit = 50) {
+    return cachedList(`playlists:${offset}:${limit}`, () => run(['playlists', '--offset', String(offset), '--limit', String(limit)]));
+  }
+
+  function playlist(id, offset = 0, limit = 100) {
+    return cachedList(`playlist:${id}:${offset}:${limit}`, () => run(['playlist', id, '--offset', String(offset), '--limit', String(limit)]));
+  }
+
+  function album(id, offset = 0, limit = 100) {
+    return cachedList(`album:${id}:${offset}:${limit}`, () => run(['album', id, '--offset', String(offset), '--limit', String(limit)]));
+  }
+
+  function artist(id, offset = 0, limit = 50) {
+    return cachedList(`artist:${id}:${offset}:${limit}`, () => run(['artist', id, '--offset', String(offset), '--limit', String(limit)]));
   }
 
   function resolve(trackId) {
@@ -171,5 +209,5 @@ export function createYandexClient(config) {
     activeChildren.clear();
   }
 
-  return { enabled, search, liked, resolve, invalidate, stats, shutdown };
+  return { enabled, search, liked, likedAlbums, likedArtists, likedPlaylists, playlists, playlist, album, artist, resolve, invalidate, stats, shutdown };
 }

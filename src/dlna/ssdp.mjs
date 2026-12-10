@@ -1,6 +1,10 @@
 import dgram from 'node:dgram';
 
 // SSDP advertisement + M-SEARCH responder for the DLNA MediaServer.
+/**
+ * SSDP advertisement + M-SEARCH responder.
+ * @param {{ host: string, port: number, serverName: string, udn: string, log: Function, warn: Function }} deps
+ */
 export function createSsdp({ host, port, serverName, udn, log, warn }) {
   const baseUrl = `http://${host}:${port}`;
   let socket;

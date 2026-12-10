@@ -1,0 +1,45 @@
+# Yandex Music Feature Matrix
+
+Статус: initial (Stage 3). Каждая строка должна быть подтверждена реальным API/устройством, а не только наличием метода в библиотеке.
+
+Статусы: `IMPLEMENTED`, `IMPLEMENTED_WITH_LIMITATIONS`, `INVESTIGATING`, `NOT_SUPPORTED_BY_API`, `NOT_SUPPORTED_BY_DLNA`, `DEFERRED`, `NOT_TESTED`.
+
+## Проверено в этой итерации (реальный аккаунт)
+
+| Группа | Функция | API (yandex-music 3.2.3) | Статус | Примечание |
+|---|---|---|---|---|
+| Collection | Liked Tracks | `users_likes_tracks` + `tracks` | IMPLEMENTED | Пагинация через adapter offset/limit; total из API |
+| Collection | Liked Albums | `users_likes_albums` | IMPLEMENTED | 123 у тестового аккаунта |
+| Collection | Liked Artists | `users_likes_artists` | IMPLEMENTED | 223 |
+| Collection | Liked Playlists | `users_likes_playlists` | IMPLEMENTED | 29 |
+| Collection | My Playlists | `users_playlists_list` | IMPLEMENTED | 31 |
+| Playlists | Playlist tracks | `users_playlists` + `fetch_tracks` | IMPLEMENTED | Пагинация по шорт-листу + batch `tracks` |
+| Albums | Album tracks | `albums_with_tracks` | IMPLEMENTED | `volumes` в 3.2.3 — список списков треков |
+| Artists | Popular tracks | `artists_tracks` | IMPLEMENTED | page/page_size |
+| Search | Track search | `search(type_='track')` | IMPLEMENTED | Контейнер `Search: <query>` + SOAP Search |
+| Streaming | Resolve + FLAC (signed) | `get-file-info` | IMPLEMENTED | `Lossless Reported`; MP3 fallback |
+| Streaming | MP3 320/192 | `get_download_info` | IMPLEMENTED | |
+| Likes | Like/unlike операции | `users_likes_*_add/remove` | DEFERRED | DLNA read-only; возможен admin endpoint позже |
+
+## Не реализовано пока (исследование API доступно)
+
+| Группа | Функция | API | Статус | Примечание |
+|---|---|---|---|---|
+| Search | Albums/Artists/Playlists/Podcasts in Search | `search(type_=...)` | DEFERRED | Сначала DLNA Search capabilities протокол |
+| Artists | Discography / albums | `artists_direct_albums` | DEFERRED | |
+| Albums | Album metadata / similar | `albums_with_tracks`, `albums_similar_entities` | DEFERRED | |
+| Discovery | Landing / feed / new releases / chart / genres | `landing`, `feed`, `new_releases`, `chart`, `genres` | INVESTIGATING | `genres` вернул 36 жанров (с schema-warning библиотеки) |
+| My Wave | Rotor stations / sessions / feedback | `rotor_*` методы | INVESTIGATING | Полноценная волна требует проверки session/feedback semantics |
+| History | Recently played | `music_history` | NOT_TESTED | Вложенная структура `MusicHistoryTab -> MusicHistoryGroup -> tracks[]` |
+| Podcasts | Catalog/episodes | `podcasts` | DEFERRED | P2 |
+| Audiobooks | Catalog/chapters/progress | библиотека | DEFERRED | P2 |
+| Lyrics | Text | `tracks_lyrics` | NOT_SUPPORTED_BY_DLNA | Нет представления в DLNA-каталоге |
+| Clips/video | Video content | `clips` | NOT_SUPPORTED_BY_DLNA | Не аудио-треки |
+| Cross-device progress | Audiobook/podcast resume | API | DEFERRED | Требует записи прогресса |
+
+## Ограничения, зафиксированные фактами
+
+- Renderer `actualQuality` пустой; `Lossless Verified` не используется.
+- Наличие FLAC индивидуально для трека; fallback на MP3 320/192.
+- Неофициальные API могут меняться; адаптер изолирован в `scripts/yandex_adapter.py`.
+- DLNA Search из UI WiiM Home не наблюдался; протокол нужно проверять отдельно с непустым `SearchCaps`.

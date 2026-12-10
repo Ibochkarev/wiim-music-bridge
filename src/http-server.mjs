@@ -12,6 +12,11 @@ import { serveMedia } from './streaming/media.mjs';
 import { serveYandexStream } from './streaming/yandex-proxy.mjs';
 import { log, warn } from './utils/log.mjs';
 
+/**
+ * Builds the HTTP server with DLNA, streaming and admin routes.
+ * @param {{ config: any, udn: string, localCatalog: any, yandexClient: any, yandexCatalog: any, admin: any }} deps
+ * @returns {import('node:http').Server}
+ */
 export function createHttpServer({ config, udn, localCatalog, yandexClient, yandexCatalog, admin }) {
   const contentDirectory = createContentDirectory({
     localCatalog,

@@ -1,63 +1,233 @@
-import { didlContainer, yandexTrackToDidl } from '../dlna/didl.mjs';
+import {
+  didlContainer,
+  didlMusicAlbum,
+  didlMusicArtist,
+  didlPlaylistContainer,
+  yandexTrackToDidl,
+} from '../dlna/didl.mjs';
+import { paginate } from '../dlna/search-criteria.mjs';
 
-// Yandex Music catalog tree exposed through ContentDirectory.
-// All Yandex-specific data comes from the Python adapter via the client.
+// UPnP clients may ask for up to 500 items per Browse; larger pages are not useful.
+const MAX_PAGE_SIZE = 500;
+
+/**
+ * Yandex Music catalog tree exposed through ContentDirectory.
+ *
+ * Object ID scheme (stable, human-readable):
+ *   yandex:root
+ *   yandex:collection
+ *   yandex:liked                 liked tracks
+ *   yandex:liked:albums
+ *   yandex:liked:artists
+ *   yandex:liked:playlists
+ *   yandex:playlists             user's own playlists
+ *   yandex:album:<albumId>
+ *   yandex:artist:<artistId>
+ *   yandex:playlist:<ownerUid>:<kind>
+ *   yandex:search                tracks for the current search query
+ *
+ * @param {{ client: ReturnType<typeof import('../providers/yandex/adapter-client.mjs').createYandexClient>, baseUrl: string, defaultQuery: string }} deps
+ */
 export function createYandexCatalog({ client, baseUrl, defaultQuery }) {
+  /** Current query used by the "Search: ..." container. @type {string} */
   let lastQuery = defaultQuery || '';
   const enabled = client.enabled;
 
-  function rootContainers() {
-    return [
-      didlContainer('yandex:liked', 'yandex:root', 'Liked Tracks', 100),
-      didlContainer('yandex:search', 'yandex:root', `Search: ${lastQuery}`, 25),
-    ];
+  /**
+   * Normalizes StartingIndex / RequestedCount from a UPnP Browse request.
+   * @param {number|string|undefined} startingIndex
+   * @param {number|string|undefined} requestedCount
+   * @returns {{ offset: number, count: number }}
+   */
+  function pageParams(startingIndex, requestedCount) {
+    const offset = Math.max(0, Number(startingIndex) || 0);
+    const count = Math.min(MAX_PAGE_SIZE, Math.max(1, Number(requestedCount) || 50));
+    return { offset, count };
   }
 
-  function metadata(objectId) {
-    if (objectId === 'yandex:root') return didlContainer('yandex:root', '0', 'Yandex Music', 2);
-    if (objectId === 'yandex:liked') return didlContainer('yandex:liked', 'yandex:root', 'Liked Tracks', 0);
-    if (objectId === 'yandex:search') return didlContainer('yandex:search', 'yandex:root', `Search: ${lastQuery}`, 0);
-    return null;
-  }
-
-  function tracksToDidl(tracks, parentID) {
+  /**
+   * @param {Array<any>} tracks
+   * @param {string} parentID
+   * @returns {string[]}
+   */
+  function trackItems(tracks, parentID) {
     return (tracks || []).map((t) => yandexTrackToDidl(t, parentID, baseUrl));
   }
 
-  async function browse(objectId) {
-    if (objectId === 'yandex:root') {
-      const items = rootContainers();
-      return { items, total: items.length };
-    }
-    if (objectId === 'yandex:liked') {
-      const data = await client.liked(50);
-      const items = tracksToDidl(data.tracks, 'yandex:liked');
-      return { items, total: items.length };
-    }
-    if (objectId === 'yandex:search') {
-      const data = await client.search(lastQuery, 25);
-      const items = tracksToDidl(data.tracks, 'yandex:search');
-      return { items, total: items.length };
+  /**
+   * @param {Array<any>} albums
+   * @param {string} parentID
+   * @returns {string[]}
+   */
+  function albumItems(albums, parentID) {
+    return (albums || []).map((a) =>
+      didlMusicAlbum(`yandex:album:${a.id}`, parentID, a.title || `Album ${a.id}`, a.artist || '', a.track_count ?? null, a.cover)
+    );
+  }
+
+  /**
+   * @param {Array<any>} artists
+   * @param {string} parentID
+   * @returns {string[]}
+   */
+  function artistItems(artists, parentID) {
+    return (artists || []).map((a) =>
+      didlMusicArtist(`yandex:artist:${a.id}`, parentID, a.name || `Artist ${a.id}`, null, a.cover)
+    );
+  }
+
+  /**
+   * @param {Array<any>} playlists
+   * @param {string} parentID
+   * @returns {string[]}
+   */
+  function playlistItems(playlists, parentID) {
+    return (playlists || []).map((p) =>
+      didlPlaylistContainer(
+        `yandex:playlist:${p.owner}:${p.kind}`,
+        parentID,
+        p.title || `Playlist ${p.kind}`,
+        p.track_count ?? null,
+        p.cover
+      )
+    );
+  }
+
+  /**
+   * @param {{ tracks?: any[], total?: number }} data
+   * @param {string} parentID
+   */
+  function tracksPage(data, parentID) {
+    const items = trackItems(data.tracks, parentID);
+    return { items, total: Number(data.total ?? items.length), alreadyPaged: true };
+  }
+
+  /**
+   * Metadata for a container, used for BrowseMetadata. Dynamic containers do
+   * not resolve their remote title here to avoid extra API calls.
+   * @param {string} objectId
+   * @returns {string|null}
+   */
+  function metadata(objectId) {
+    const staticMeta = {
+      'yandex:root': ['0', 'Yandex Music', 2],
+      'yandex:collection': ['yandex:root', 'My Collection', 5],
+      'yandex:liked': ['yandex:collection', 'Liked Tracks', null],
+      'yandex:liked:albums': ['yandex:collection', 'Liked Albums', null],
+      'yandex:liked:artists': ['yandex:collection', 'Liked Artists', null],
+      'yandex:liked:playlists': ['yandex:collection', 'Liked Playlists', null],
+      'yandex:playlists': ['yandex:collection', 'My Playlists', null],
+      'yandex:search': ['yandex:root', `Search: ${lastQuery}`, null],
+    };
+    const meta = staticMeta[objectId];
+    if (meta) return didlContainer(objectId, meta[0], meta[1], meta[2]);
+    if (/^yandex:(album|artist|playlist):/.test(objectId)) {
+      const [, kind, id] = objectId.split(':');
+      return didlContainer(objectId, 'yandex:collection', `${kind} ${id}`, null);
     }
     return null;
   }
 
+  /**
+   * BrowseDirectChildren for a Yandex container.
+   * Returns null when the object ID is unknown.
+   * @param {string} objectId
+   * @param {number|string} [startingIndex]
+   * @param {number|string} [requestedCount]
+   * @returns {Promise<{ items: string[], total: number, alreadyPaged: boolean }|null>}
+   */
+  async function browse(objectId, startingIndex, requestedCount) {
+    const { offset, count } = pageParams(startingIndex, requestedCount);
+
+    /**
+     * Static container page: all children are known locally.
+     * @param {string[]} children
+     */
+    const staticPage = (children) => ({ items: children, total: children.length, alreadyPaged: true });
+
+    /** @type {Record<string, () => any>} */
+    const staticContainers = {
+      'yandex:root': () =>
+        staticPage([
+          didlContainer('yandex:collection', 'yandex:root', 'My Collection', 5),
+          didlContainer('yandex:search', 'yandex:root', `Search: ${lastQuery}`, null),
+        ]),
+      'yandex:collection': () =>
+        staticPage([
+          didlContainer('yandex:liked', 'yandex:collection', 'Liked Tracks', null),
+          didlContainer('yandex:liked:albums', 'yandex:collection', 'Liked Albums', null),
+          didlContainer('yandex:liked:artists', 'yandex:collection', 'Liked Artists', null),
+          didlContainer('yandex:liked:playlists', 'yandex:collection', 'Liked Playlists', null),
+          didlContainer('yandex:playlists', 'yandex:collection', 'My Playlists', null),
+        ]),
+    };
+    if (staticContainers[objectId]) return staticContainers[objectId]();
+
+    if (objectId === 'yandex:liked') return tracksPage(await client.liked(offset, count), 'yandex:liked');
+
+    if (objectId === 'yandex:liked:albums') {
+      const data = await client.likedAlbums(offset, count);
+      const items = albumItems(data.albums, objectId);
+      return { items, total: Number(data.total ?? items.length), alreadyPaged: true };
+    }
+    if (objectId === 'yandex:liked:artists') {
+      const data = await client.likedArtists(offset, count);
+      const items = artistItems(data.artists, objectId);
+      return { items, total: Number(data.total ?? items.length), alreadyPaged: true };
+    }
+    if (objectId === 'yandex:liked:playlists') {
+      const data = await client.likedPlaylists(offset, count);
+      const items = playlistItems(data.playlists, objectId);
+      return { items, total: Number(data.total ?? items.length), alreadyPaged: true };
+    }
+    if (objectId === 'yandex:playlists') {
+      const data = await client.playlists(offset, count);
+      const items = playlistItems(data.playlists, objectId);
+      return { items, total: Number(data.total ?? items.length), alreadyPaged: true };
+    }
+
+    const album = /^yandex:album:(\d+)$/.exec(objectId);
+    if (album) return tracksPage(await client.album(album[1], offset, count), objectId);
+
+    const artist = /^yandex:artist:(\d+)$/.exec(objectId);
+    if (artist) return tracksPage(await client.artist(artist[1], offset, count), objectId);
+
+    const playlist = /^yandex:playlist:(\d+):(\d+)$/.exec(objectId);
+    if (playlist) return tracksPage(await client.playlist(`${playlist[1]}:${playlist[2]}`, offset, count), objectId);
+
+    if (objectId === 'yandex:search') {
+      const data = await client.search(lastQuery, 25);
+      const all = trackItems(data.tracks, 'yandex:search');
+      const page = paginate(all, offset, count);
+      return { items: page.items, total: page.totalMatches, alreadyPaged: true };
+    }
+
+    return null;
+  }
+
+  /**
+   * Tracks for a ContentDirectory Search request.
+   * @param {string} query
+   * @param {string} [parentID]
+   * @returns {Promise<{ items: string[], total: number, query: string }>}
+   */
   async function searchTracks(query, parentID = 'yandex:search') {
     lastQuery = query;
     const data = await client.search(query, 25);
-    const items = tracksToDidl(data.tracks, parentID);
+    const items = trackItems(data.tracks, parentID);
     return { items, total: items.length, query };
   }
 
   return {
     enabled,
-    rootContainers,
     metadata,
     browse,
     searchTracks,
+    /** @returns {string} */
     get lastQuery() {
       return lastQuery;
     },
+    /** @param {string} q */
     setQuery(q) {
       lastQuery = q;
     },

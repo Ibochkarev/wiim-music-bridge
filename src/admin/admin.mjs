@@ -2,6 +2,10 @@ import { xmlEscape } from '../dlna/didl.mjs';
 
 // Admin/diagnostic HTTP endpoints. These are LAN-only for now; authentication
 // is part of the security phase before 1.0.
+/**
+ * Admin/diagnostic HTTP endpoints and landing page.
+ * @param {{ client: any, localCatalog: any, config: any }} deps
+ */
 export function createAdmin({ client, localCatalog, config }) {
   async function handle(req, res, url) {
     if (req.method === 'GET' && url.pathname === '/admin/yandex/resolve') {

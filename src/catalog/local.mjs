@@ -11,6 +11,10 @@ const MIME_BY_EXT = {
 };
 
 // Simple local media catalog used for smoke testing the DLNA server.
+/**
+ * Local media catalog used for smoke testing the DLNA server.
+ * @param {{ mediaDir: string }} deps
+ */
 export function createLocalCatalog({ mediaDir }) {
   function list() {
     if (!fs.existsSync(mediaDir)) return [];

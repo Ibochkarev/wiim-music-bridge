@@ -88,6 +88,66 @@ def track_to_dict(t):
         'available': bool(getattr(t, 'available', True)),
     }
 
+def cover_url(uri):
+    if not uri or not isinstance(uri, str):
+        return None
+    uri = uri.strip()
+    if not uri:
+        return None
+    if not uri.startswith('http://') and not uri.startswith('https://'):
+        uri = 'https://' + uri
+    return uri.replace('%%', '400x400')
+
+def short_id(s):
+    tid = getattr(s, 'track_id', None)
+    if tid:
+        return str(tid)
+    sid = getattr(s, 'id', None)
+    aid = getattr(s, 'album_id', None)
+    if sid and aid:
+        return f"{sid}:{aid}"
+    return str(sid) if sid else None
+
+def fetch_page_tracks(client, shorts, offset, limit):
+    page = shorts[offset:offset + limit]
+    ids = [i for i in (short_id(s) for s in page) if i]
+    if not ids:
+        return []
+    return [track_to_dict(t) for t in client.tracks(ids) if t]
+
+def page_bounds(args):
+    return max(0, args.offset or 0), max(1, args.limit or 50)
+
+def album_card(a):
+    return {
+        'id': str(a.id),
+        'title': a.title,
+        'artist': ', '.join(x.name for x in (a.artists or []) if getattr(x, 'name', None)),
+        'cover': cover_url(getattr(a, 'cover_uri', None)),
+        'track_count': getattr(a, 'track_count', None),
+    }
+
+def artist_card(a):
+    cover = None
+    c = getattr(a, 'cover', None)
+    if c is not None:
+        cover = cover_url(getattr(c, 'uri', None))
+    return {'id': str(a.id), 'name': a.name, 'cover': cover}
+
+def playlist_card(p, owner=None):
+    cover = getattr(p, 'cover', None)
+    uri = getattr(cover, 'uri', None) if cover else None
+    if not uri and cover is not None and getattr(cover, 'items_uri', None):
+        uri = cover.items_uri[0]
+    o = owner or getattr(getattr(p, 'owner', None), 'uid', None)
+    return {
+        'owner': str(o) if o is not None else '',
+        'kind': str(p.kind),
+        'title': p.title or 'Playlist',
+        'track_count': getattr(p, 'track_count', None),
+        'cover': cover_url(uri),
+    }
+
 def cmd_search(args):
     client = get_client()
     res = client.search(args.query, type_='track', page=0)
@@ -102,7 +162,8 @@ def cmd_liked(args):
     likes = client.users_likes_tracks()
     tracks = []
     # users_likes_tracks() returns TracksList or list-like; fetch tracks in batch
-    short = list(likes)[:args.limit] if likes else []
+    offset, limit = page_bounds(args)
+    short = list(likes)[offset:offset + limit] if likes else []
     ids = []
     for s in short:
         # TrackShort.track_id is already "trackId:albumId"
@@ -118,7 +179,7 @@ def cmd_liked(args):
         for t in full:
             if t:
                 tracks.append(track_to_dict(t))
-    print(json.dumps({'tracks': tracks}, ensure_ascii=False))
+    print(json.dumps({'tracks': tracks, 'total': len(likes) if likes else 0}, ensure_ascii=False))
 
 def cmd_resolve(args):
     client = get_client()
@@ -181,12 +242,91 @@ def cmd_resolve(args):
     }
     print(json.dumps(out, ensure_ascii=False))
 
+def cmd_liked_albums(args):
+    client = get_client()
+    likes = client.users_likes_albums() or []
+    offset, limit = page_bounds(args)
+    page = likes[offset:offset + limit]
+    albums = [album_card(l.album) for l in page if getattr(l, 'album', None)]
+    print(json.dumps({'albums': albums, 'total': len(likes)}, ensure_ascii=False))
+
+def cmd_liked_artists(args):
+    client = get_client()
+    likes = client.users_likes_artists() or []
+    offset, limit = page_bounds(args)
+    page = likes[offset:offset + limit]
+    artists = [artist_card(l.artist) for l in page if getattr(l, 'artist', None)]
+    print(json.dumps({'artists': artists, 'total': len(likes)}, ensure_ascii=False))
+
+def cmd_liked_playlists(args):
+    client = get_client()
+    likes = client.users_likes_playlists() or []
+    offset, limit = page_bounds(args)
+    page = likes[offset:offset + limit]
+    playlists = [playlist_card(l.playlist) for l in page if getattr(l, 'playlist', None)]
+    print(json.dumps({'playlists': playlists, 'total': len(likes)}, ensure_ascii=False))
+
+def cmd_playlists(args):
+    client = get_client()
+    items = client.users_playlists_list() or []
+    offset, limit = page_bounds(args)
+    page = items[offset:offset + limit]
+    playlists = [playlist_card(p) for p in page]
+    print(json.dumps({'playlists': playlists, 'total': len(items)}, ensure_ascii=False))
+
+def cmd_playlist(args):
+    client = get_client()
+    parts = str(args.playlist).split(':')
+    if len(parts) != 2:
+        die('playlist id must be owner:kind')
+    owner, kind = parts
+    pl = client.users_playlists(kind, user_id=owner)
+    if isinstance(pl, list):
+        pl = pl[0] if pl else None
+    if not pl:
+        die('playlist not found')
+    shorts = pl.fetch_tracks() or []
+    offset, limit = page_bounds(args)
+    tracks = fetch_page_tracks(client, list(shorts), offset, limit)
+    print(json.dumps({'tracks': tracks, 'total': len(shorts)}, ensure_ascii=False))
+
+def cmd_album(args):
+    client = get_client()
+    album = client.albums_with_tracks(args.album)
+    if not album:
+        die('album not found')
+    all_tracks = []
+    for volume in album.volumes or []:
+        all_tracks.extend(volume if isinstance(volume, list) else getattr(volume, 'tracks', []) or [])
+    offset, limit = page_bounds(args)
+    page = all_tracks[offset:offset + limit]
+    tracks = [track_to_dict(t) for t in page if t]
+    print(json.dumps({'tracks': tracks, 'total': len(all_tracks), 'title': album.title, 'cover': cover_url(getattr(album, 'cover_uri', None))}, ensure_ascii=False))
+
+def cmd_artist(args):
+    client = get_client()
+    offset, limit = page_bounds(args)
+    page_size = min(limit, 100)
+    page = offset // max(page_size, 1)
+    data = client.artists_tracks(args.artist, page=page, page_size=page_size)
+    if not data:
+        die('artist tracks not found')
+    tracks = [track_to_dict(t) for t in (data.tracks or []) if t]
+    print(json.dumps({'tracks': tracks, 'total': len(tracks)}, ensure_ascii=False))
+
 def main():
     p = argparse.ArgumentParser()
     sub = p.add_subparsers(dest='cmd', required=True)
     s = sub.add_parser('search'); s.add_argument('query'); s.add_argument('--limit', type=int, default=20); s.set_defaults(func=cmd_search)
-    l = sub.add_parser('liked'); l.add_argument('--limit', type=int, default=30); l.set_defaults(func=cmd_liked)
+    l = sub.add_parser('liked'); l.add_argument('--limit', type=int, default=30); l.add_argument('--offset', type=int, default=0); l.set_defaults(func=cmd_liked)
     r = sub.add_parser('resolve'); r.add_argument('track'); r.set_defaults(func=cmd_resolve)
+    la = sub.add_parser('liked-albums'); la.add_argument('--limit', type=int, default=50); la.add_argument('--offset', type=int, default=0); la.set_defaults(func=cmd_liked_albums)
+    lart = sub.add_parser('liked-artists'); lart.add_argument('--limit', type=int, default=50); lart.add_argument('--offset', type=int, default=0); lart.set_defaults(func=cmd_liked_artists)
+    lp = sub.add_parser('liked-playlists'); lp.add_argument('--limit', type=int, default=50); lp.add_argument('--offset', type=int, default=0); lp.set_defaults(func=cmd_liked_playlists)
+    pls = sub.add_parser('playlists'); pls.add_argument('--limit', type=int, default=50); pls.add_argument('--offset', type=int, default=0); pls.set_defaults(func=cmd_playlists)
+    pl = sub.add_parser('playlist'); pl.add_argument('playlist'); pl.add_argument('--limit', type=int, default=100); pl.add_argument('--offset', type=int, default=0); pl.set_defaults(func=cmd_playlist)
+    al = sub.add_parser('album'); al.add_argument('album'); al.add_argument('--limit', type=int, default=100); al.add_argument('--offset', type=int, default=0); al.set_defaults(func=cmd_album)
+    ar = sub.add_parser('artist'); ar.add_argument('artist'); ar.add_argument('--limit', type=int, default=50); ar.add_argument('--offset', type=int, default=0); ar.set_defaults(func=cmd_artist)
     args = p.parse_args()
     args.func(args)
 
