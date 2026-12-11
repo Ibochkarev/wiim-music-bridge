@@ -272,7 +272,7 @@ onMounted(load);
           <input :id="`edit-url-${station.id}`" v-model="editForm.url" class="input" type="url" :placeholder="t('lossless.url')" required />
           <div class="row">
             <button type="submit" class="btn sm primary">{{ t('lossless.save') }}</button>
-            <button type="button" class="btn sm ghost" @click="editingId = null"><X :size="14" aria-hidden="true" /></button>
+            <button type="button" class="btn sm ghost" :aria-label="t('common.cancel')" @click="editingId = null"><X :size="14" aria-hidden="true" /></button>
           </div>
         </form>
 

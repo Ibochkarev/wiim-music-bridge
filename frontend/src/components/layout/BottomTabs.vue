@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, watch } from 'vue';
+import { onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { House, Music, ListMusic, Speaker, Ellipsis, Disc3, Search, Activity, Settings, Radio, RadioTower, AudioLines } from 'lucide-vue-next';
 import { useI18n } from '../../i18n';
@@ -33,6 +33,23 @@ watch(
     moreOpen.value = false;
   }
 );
+
+/** The More sheet closes on outside click or Escape, like the row menus. */
+function onDocumentClick(event: MouseEvent): void {
+  if (!moreOpen.value) return;
+  if (!(event.target as HTMLElement).closest('.bottom')) moreOpen.value = false;
+}
+function onDocumentKeydown(event: KeyboardEvent): void {
+  if (event.key === 'Escape') moreOpen.value = false;
+}
+onMounted(() => {
+  document.addEventListener('click', onDocumentClick);
+  document.addEventListener('keydown', onDocumentKeydown);
+});
+onBeforeUnmount(() => {
+  document.removeEventListener('click', onDocumentClick);
+  document.removeEventListener('keydown', onDocumentKeydown);
+});
 
 /** @param {string} to */
 function go(to: string): void {

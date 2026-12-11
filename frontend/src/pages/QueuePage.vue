@@ -124,6 +124,10 @@ watch(
 }
 .sub-dur {
   flex: 0 0 auto;
+  font-variant-numeric: tabular-nums;
+}
+.now-meta .small {
+  font-variant-numeric: tabular-nums;
 }
 .now {
   display: flex;

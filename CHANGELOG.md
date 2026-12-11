@@ -91,6 +91,11 @@ versioning follows [Semantic Versioning](https://semver.org/).
   above the tab bar; the scrollable content is allowed to shrink in the flex shell.
 - Light theme rebuilt on true-neutral grays: no lavender cast, softer borders, stronger
   diffuse card shadows, deeper semantic colors for pills and status text.
+- Menus and sheets now close on Escape (track row menu, player menu, mobile More sheet —
+  the sheet also closes on outside click); tabular figures for queue/track times; the
+  podcast back link is a full-height touch target; the lossless edit cancel button is
+  labeled for screen readers. Audited Discovery, podcast episodes, devices details and
+  search results at 1440px/FullHD.
 - Micro-interaction pass: station/podcast cards lift on hover, row and player menus pop
   in with a short scale/fade, toasts clear the mobile tab bar and mini pill, the log-level
   select gets a custom chevron, skeletons are more visible on the light backdrop, smooth

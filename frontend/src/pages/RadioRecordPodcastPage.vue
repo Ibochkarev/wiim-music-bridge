@@ -81,6 +81,16 @@ onMounted(load);
 <style scoped>
 .back {
   text-decoration: none;
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+  padding: 0 var(--space-2);
+  margin-left: calc(-1 * var(--space-2));
+  border-radius: var(--radius-md);
+}
+.back:hover {
+  color: var(--color-text-primary);
 }
 .episodes {
   list-style: none;

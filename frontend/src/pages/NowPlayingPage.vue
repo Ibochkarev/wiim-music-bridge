@@ -133,8 +133,17 @@ const menuOpen = ref(false);
 function closeMenu(): void {
   menuOpen.value = false;
 }
-onMounted(() => document.addEventListener('click', closeMenu));
-onBeforeUnmount(() => document.removeEventListener('click', closeMenu));
+function onDocumentKeydown(event: KeyboardEvent): void {
+  if (event.key === 'Escape') closeMenu();
+}
+onMounted(() => {
+  document.addEventListener('click', closeMenu);
+  document.addEventListener('keydown', onDocumentKeydown);
+});
+onBeforeUnmount(() => {
+  document.removeEventListener('click', closeMenu);
+  document.removeEventListener('keydown', onDocumentKeydown);
+});
 
 async function menuLike(): Promise<void> {
   menuOpen.value = false;
