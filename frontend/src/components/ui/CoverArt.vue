@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue';
+import { computed, ref, watch, type Component } from 'vue';
 
 /** Album art with a deterministic fallback (initials). */
-const props = defineProps<{ src?: string | null; alt?: string }>();
+const props = defineProps<{ src?: string | null; alt?: string; icon?: Component }>();
 
 // External cover URLs can expire or 404; never show a broken image icon.
 const failed = ref(false);
@@ -27,7 +27,10 @@ const initials = computed(() =>
 <template>
   <div class="cover">
     <img v-if="showImage" :src="src!" :alt="alt || ''" loading="lazy" referrerpolicy="no-referrer" @error="failed = true" />
-    <span v-else class="fallback" aria-hidden="true">{{ initials }}</span>
+    <span v-else class="fallback" aria-hidden="true">
+      <component :is="icon" v-if="icon" />
+      <template v-else>{{ initials }}</template>
+    </span>
   </div>
 </template>
 
@@ -49,6 +52,11 @@ const initials = computed(() =>
 .fallback {
   font-size: var(--text-lg);
   font-weight: 650;
+  line-height: 1;
   color: var(--color-text-muted);
+}
+.fallback :deep(svg) {
+  width: 1.75em;
+  height: 1.75em;
 }
 </style>

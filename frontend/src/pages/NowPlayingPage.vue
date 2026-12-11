@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue';
 import { useRouter } from 'vue-router';
-import { Heart, ListMusic, Pause, Play, SkipBack, SkipForward, Square, Volume2, VolumeX } from 'lucide-vue-next';
+import { Heart, ListMusic, Pause, Play, Radio as RadioIcon, SkipBack, SkipForward, Square, Volume2, VolumeX } from 'lucide-vue-next';
 import { usePlayer } from '../composables/usePlayer';
 import { useToast } from '../composables/useToast';
 import { useI18n } from '../i18n';
@@ -112,7 +112,7 @@ async function likeCurrent(): Promise<void> {
     <div v-if="coverSrc" class="ambient" :style="{ backgroundImage: 'url(' + coverSrc + ')' }" aria-hidden="true" />
 
     <section class="card hero">
-      <CoverArt :src="coverSrc" :alt="album || title" class="hero-cover" />
+      <CoverArt :src="coverSrc" :alt="album || title" :icon="live && !coverSrc ? RadioIcon : undefined" class="hero-cover" />
       <div class="hero-meta">
         <h2 class="title">{{ title }}</h2>
         <p class="artist muted">{{ artist }}</p>

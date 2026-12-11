@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import { useRouter } from 'vue-router';
-import { ChevronUp, Pause, Play, SkipBack, SkipForward } from 'lucide-vue-next';
+import { ChevronUp, Pause, Play, Radio as RadioIcon, SkipBack, SkipForward } from 'lucide-vue-next';
 import { usePlayer } from '../../composables/usePlayer';
 import { useI18n } from '../../i18n';
 import { formatTime } from '../../utils/format';
@@ -27,7 +27,7 @@ const offline = computed(() => !isOnline.value);
 <template>
   <footer class="mini" aria-label="Mini player">
     <button type="button" class="info" :aria-label="t('player.openNowPlaying')" :title="t('player.openNowPlaying')" @click="router.push('/now-playing')">
-      <CoverArt :src="currentQueueItem?.cover ?? playback?.track?.cover" :alt="playback?.track?.album || title" class="art" />
+      <CoverArt :src="currentQueueItem?.cover ?? playback?.track?.cover" :alt="playback?.track?.album || title" :icon="isLive ? RadioIcon : undefined" class="art" />
       <span class="text">
         <span class="title">{{ title }}</span>
         <span class="artist muted">{{ artist }}</span>
