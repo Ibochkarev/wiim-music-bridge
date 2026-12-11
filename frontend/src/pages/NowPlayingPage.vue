@@ -137,7 +137,7 @@ async function likeCurrent(): Promise<void> {
           :max="Math.max(duration, 1)"
           step="1"
           :value="position"
-          :aria-label="t('common.play')"
+          :aria-label="t('player.seek')"
           :disabled="!isOnline || !duration"
           :style="{ '--fill': progress + '%' }"
           @change="onSeek"

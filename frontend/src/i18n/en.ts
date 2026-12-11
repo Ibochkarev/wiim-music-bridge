@@ -148,6 +148,7 @@ const en = {
   'player.wiimOffline': 'WiiM offline',
   'player.unknownTrack': 'Unknown track',
   'player.volume': 'Volume',
+  'player.seek': 'Seek',
   'player.mute': 'Mute',
   'player.unmute': 'Unmute',
   'player.openNowPlaying': 'Open Now Playing',

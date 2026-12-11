@@ -149,6 +149,7 @@ const ru: Record<MessageKey, string> = {
   'player.wiimOffline': 'WiiM не в сети',
   'player.unknownTrack': 'Неизвестный трек',
   'player.volume': 'Громкость',
+  'player.seek': 'Перемотка',
   'player.mute': 'Без звука',
   'player.unmute': 'Включить звук',
   'player.openNowPlaying': 'Открыть «Сейчас играет»',
