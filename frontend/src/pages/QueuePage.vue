@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed } from 'vue';
+import { computed, nextTick, ref, watch } from 'vue';
 import { X } from 'lucide-vue-next';
 import { usePlayer } from '../composables/usePlayer';
 import { useI18n } from '../i18n';
@@ -18,10 +18,30 @@ const isLive = computed(() => {
   return !(Number(track.durationSec) || Number(playback.value?.durationSec) || 0);
 });
 
-/** Destructive action: always ask first. */
-function confirmClear(): void {
-  if (window.confirm(t('queue.confirmClear'))) void clearQueue();
+// Two-step inline confirm instead of a native dialog: first click arms the
+// action (with a cancel), second click clears the queue.
+const clearing = ref(false);
+function onClearClick(): void {
+  if (!clearing.value) {
+    clearing.value = true;
+    return;
+  }
+  clearing.value = false;
+  void clearQueue();
 }
+
+// Jump straight to the current track when a long queue is opened.
+const scrolledToCurrent = ref(false);
+watch(
+  () => queue.value?.items.length,
+  async (length) => {
+    if (!length || scrolledToCurrent.value) return;
+    scrolledToCurrent.value = true;
+    await nextTick();
+    document.querySelector('.row-item.current')?.scrollIntoView({ block: 'center' });
+  },
+  { immediate: true }
+);
 </script>
 
 <template>
@@ -46,7 +66,14 @@ function confirmClear(): void {
     <section v-if="queue?.items.length">
       <div class="row head">
         <h2 class="section-title">{{ t('queue.serverQueue') }}</h2>
-        <button type="button" class="btn sm danger" :disabled="!queue?.items.length" @click="confirmClear">{{ t('queue.clearQueue') }}</button>
+        <div class="row head-actions">
+          <template v-if="clearing">
+            <span class="muted small">{{ t('queue.confirmClear') }}</span>
+            <button type="button" class="btn sm danger" @click="onClearClick">{{ t('queue.clearQueue') }}</button>
+            <button type="button" class="btn sm ghost" @click="clearing = false">{{ t('common.cancel') }}</button>
+          </template>
+          <button v-else type="button" class="btn sm danger" @click="onClearClick">{{ t('queue.clearQueue') }}</button>
+        </div>
       </div>
 
       <ul class="queue">
@@ -54,7 +81,7 @@ function confirmClear(): void {
           <CoverArt :src="item.cover" :alt="item.title" class="art" />
           <div class="meta">
             <span class="title">{{ item.title }}</span>
-            <span class="muted small">{{ item.artist }}<template v-if="item.durationSec"> · {{ formatTime(item.durationSec) }}</template></span>
+            <span class="muted small sub-line" :title="item.artist"><span class="sub-text">{{ item.artist }}</span><span v-if="item.durationSec" class="sub-dur">&nbsp;· {{ formatTime(item.durationSec) }}</span></span>
           </div>
           <button type="button" class="btn sm" :disabled="!isOnline" @click="playIndex(index)">{{ t('queue.play') }}</button>
           <button type="button" class="btn sm ghost" :aria-label="t('common.remove')" @click="removeFromQueue(item.id)"><X :size="16" aria-hidden="true" /></button>
@@ -68,6 +95,26 @@ function confirmClear(): void {
 .head {
   justify-content: space-between;
   align-items: center;
+}
+.head .section-title {
+  min-width: 0;
+}
+.head-actions {
+  gap: var(--space-2);
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+.sub-line {
+  display: flex;
+  min-width: 0;
+}
+.sub-text {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.sub-dur {
+  flex: 0 0 auto;
 }
 .now {
   display: flex;
