@@ -125,6 +125,14 @@ async function onAdd(): Promise<void> {
   justify-content: space-between;
   gap: var(--space-3);
 }
+/* Long mono URLs (device.xml, ContentDirectory, …) must wrap inside the
+   card on narrow screens instead of overflowing the viewport. */
+.facts li > span:last-child {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  text-align: right;
+}
 .head {
   justify-content: space-between;
   align-items: center;

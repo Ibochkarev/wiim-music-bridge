@@ -78,11 +78,17 @@ const AUDIT_FN = `() => {
     }
     return false;
   };
+  const deliberateEllipsis = (el) => {
+    const cs = getComputedStyle(el);
+    return cs.textOverflow === 'ellipsis' && cs.whiteSpace === 'nowrap';
+  };
   for (const el of document.querySelectorAll('*')) {
     if (!visible(el)) continue;
     const r = el.getBoundingClientRect();
-    // Cards inside a horizontal scroller legitimately extend past the viewport.
-    if (r.right > vw + 1 && r.width < vw * 2 && !inHScroller(el)) {
+    const pos0 = getComputedStyle(el).position;
+    // Cards inside a horizontal scroller legitimately extend past the viewport;
+    // absolutely-positioned decor (player ambient bleed) does too, by design.
+    if (r.right > vw + 1 && r.width < vw * 2 && !inHScroller(el) && pos0 !== 'absolute' && pos0 !== 'fixed') {
       outRight.push({ el: label(el), text: text(el), right: Math.round(r.right), overflow: Math.round(r.right - vw) });
     }
     const cs = getComputedStyle(el);
@@ -93,17 +99,19 @@ const AUDIT_FN = `() => {
       const pos = getComputedStyle(d).position;
       if (pos === 'absolute' || pos === 'fixed') return false;
       if (inHScroller(d)) return false; // scrollable row content extends on purpose
+      if (deliberateEllipsis(d)) return false; // single-line row subtitles truncate on purpose
       const dr = d.getBoundingClientRect();
       return dr.right > r.right + 2 && (d.innerText || '').trim() && d.children.length === 0;
     });
-    const selfTextClipped = el.children.length === 0 && el.scrollWidth > el.clientWidth + 2 && (el.innerText || '').trim();
-    if (!srOnly && (inFlowOverflow || selfTextClipped) && el.clientWidth > 0
+    const selfTextClipped = el.children.length === 0 && el.scrollWidth > el.clientWidth + 2 && (el.innerText || '').trim() && !deliberateEllipsis(el);
+    if (!srOnly && !deliberateEllipsis(el) && (inFlowOverflow || selfTextClipped) && el.clientWidth > 0
         && (cs.overflowX === 'hidden' || cs.overflowX === 'clip')
         && (el.innerText || '').trim()) {
       clipped.push({ el: label(el), text: text(el), scrollW: el.scrollWidth, clientW: el.clientWidth });
     }
     const nativeCtl = el.tagName === 'INPUT' && ['checkbox', 'radio'].includes(el.getAttribute('type') || '');
-    if ((/^(BUTTON|A|INPUT|SELECT|TEXTAREA)$/.test(el.tagName) && !nativeCtl) || el.getAttribute('role') === 'button') {
+    const isSkipLink = el.classList && el.classList.contains('skip'); // keyboard-only, offscreen by design
+    if (!isSkipLink && ((/^(BUTTON|A|INPUT|SELECT|TEXTAREA)$/.test(el.tagName) && !nativeCtl) || el.getAttribute('role') === 'button')) {
       if (r.width > 0 && (r.width < 44 || r.height < 44)) smallTargets44++;
       if (r.width > 0 && (r.width < 24 || r.height < 24)) {
         smallTargets.push({ el: label(el), text: text(el), w: Math.round(r.width), h: Math.round(r.height) });

@@ -563,6 +563,20 @@ function menuStop(): void {
   min-width: 2.5rem;
   min-height: 2.5rem;
 }
+@media (pointer: coarse) {
+  .sm-btn {
+    min-width: 2.75rem;
+    min-height: 2.75rem;
+  }
+  .range {
+    height: 2.75rem;
+  }
+  .range::-webkit-slider-thumb,
+  .range::-moz-range-thumb {
+    width: 1.125rem;
+    height: 1.125rem;
+  }
+}
 .range.volume {
   flex: 1;
   min-width: 0;

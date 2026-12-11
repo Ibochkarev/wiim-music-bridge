@@ -223,6 +223,12 @@ img {
   border-color: var(--color-accent);
   outline: none;
 }
+/* After `.input` above: same specificity, so this must come later to win. */
+@media (pointer: coarse) {
+  .input {
+    min-height: 2.75rem;
+  }
+}
 input::placeholder {
   color: var(--color-text-muted);
   opacity: 1;

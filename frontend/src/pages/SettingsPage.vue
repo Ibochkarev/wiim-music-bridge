@@ -175,6 +175,11 @@ onMounted(async () => {
   background: var(--color-accent);
   color: var(--color-accent-contrast);
 }
+@media (pointer: coarse) {
+  .seg {
+    min-height: 2.75rem;
+  }
+}
 .info {
   display: grid;
   grid-template-columns: minmax(8rem, max-content) 1fr;
