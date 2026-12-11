@@ -7,6 +7,9 @@ versioning follows [Semantic Versioning](https://semver.org/).
 ## [Unreleased]
 
 ### Added
+- 120-minute stability soak on WiiM Pro (Radio Paradise Main, FLAC): 120/120 polls
+  PLAYING, 0 failures, backend RSS flat (80 MB → 76 MB). New reusable
+  `scripts/stability-soak.mjs` (polls transport/health/RSS, restores volume, stops playback).
 - Hi-Res re-check on WiiM Pro: FLAC 24-bit/44.1 kHz verified playing (bridge probe +
   device state; test station not curated). 24/96 (SuperStereo demo is AAC 96 kHz;
   Klasu Pro unreachable) and 24/192 (Mother Earth unreachable from the bridge network)

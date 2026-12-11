@@ -68,6 +68,8 @@
 ## E. Блокеры до 1.0
 
 1. Длительная стабильность (1–2 ч) для Radio Calico, Radio Record и пользовательских потоков.
+   120-мин соук на Radio Paradise (Main) пройден: 120/120 опросов PLAYING, 0 сбоев, RSS не растёт
+   (`scripts/stability-soak.mjs`, итог `.cache/soak/result.json`). Остальные источники не прогонялись.
 2. Hi-Res 24/96 и 24/192: достижимого FLAC-потока не нашлось (SuperStereo — AAC, Klasu Pro и Mother Earth недостижимы из сети моста); FLAC 24/44.1 на WiiM — PASS (SECTOR, не в каталоге).
 3. Истечение подписанного URL на реальном устройстве не воспроизведено.
 4. ARM64 / Khadas VIM2 Max — нужен доступ к устройству.

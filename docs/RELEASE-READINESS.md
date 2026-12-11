@@ -87,7 +87,9 @@ BLOCKED: нет доступа. Аудит будет `KHADAS-AUDIT.md` посл
 
 ## Открытые проблемы
 
-1. Длительная стабильность не проверена.
+1. Длительная стабильность проверена частично: 120-мин соук Radio Paradise (Main) FLAC на WiiM Pro
+   пройден (120 опросов PLAYING, 0 сбоев, RSS без роста; `scripts/stability-soak.mjs`).
+   Radio Calico, Radio Record и пользовательские потоки ещё не прогонялись.
 2. URL expiry на реальном устройстве не воспроизведён.
 3. Hi-Res-станции 24/96 и 24/192 недоступны из сети моста (SuperStereo — AAC; Klasu Pro/Mother Earth не отвечают).
 4. Docker SSDP/DLNA на Linux не проверен.
@@ -106,7 +108,7 @@ BLOCKED: нет доступа. Аудит будет `KHADAS-AUDIT.md` посл
 | WiiM Home не нарушен | PASS |
 | Web Player основные команды | PASS (11/11) |
 | Все 4 провайдера играют на WiiM | PASS |
-| Streaming без критических проблем | PARTIAL (длительные прогоны нет) |
+| Streaming без критических проблем | PARTIAL (120-мин соук Radio Paradise PASS; других источников нет) |
 | CD 16/44.1 подтверждён на устройстве | PASS |
 | Hi-Res подтверждён на устройстве | OPEN (BLOCKED: сеть) |
 | URL expiry проверен или согласован | OPEN |
