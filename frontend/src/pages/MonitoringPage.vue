@@ -3,6 +3,7 @@ import { computed, nextTick, ref } from 'vue';
 import { api } from '../services/api';
 import type { LogEntry, RecentStream, ServerStatus } from '../types/api';
 import { usePolling } from '../composables/usePolling';
+import { useToast } from '../composables/useToast';
 import { useI18n } from '../i18n';
 import { friendlyError } from '../utils/errors';
 import { formatUptime, timeAgo } from '../utils/format';
@@ -10,6 +11,7 @@ import ErrorState from '../components/ui/ErrorState.vue';
 import EmptyState from '../components/ui/EmptyState.vue';
 
 const { t, locale } = useI18n();
+const toast = useToast();
 const status = ref<ServerStatus | null>(null);
 const logs = ref<LogEntry[]>([]);
 const level = ref('all');
@@ -42,10 +44,20 @@ const filtered = computed(() =>
   )
 );
 
-async function clearLogs(): Promise<void> {
-  if (!window.confirm(t('monitoring.confirmClearLogs'))) return;
-  await api.clearLogs();
-  await poll.refresh();
+// Two-step inline confirm (same pattern as Queue): arm first, then clear.
+const clearingLogs = ref(false);
+async function onClearClick(): Promise<void> {
+  if (!clearingLogs.value) {
+    clearingLogs.value = true;
+    return;
+  }
+  clearingLogs.value = false;
+  try {
+    await api.clearLogs();
+    await poll.refresh();
+  } catch (e: any) {
+    toast.error(friendlyError(e, t));
+  }
 }
 </script>
 
@@ -91,7 +103,12 @@ async function clearLogs(): Promise<void> {
             <input v-model="autoscroll" type="checkbox" />
             {{ t('monitoring.autoscroll') }}
           </label>
-          <button type="button" class="btn sm danger" @click="clearLogs">{{ t('monitoring.clearLogs') }}</button>
+          <template v-if="clearingLogs">
+            <span class="muted small">{{ t('monitoring.confirmClearLogs') }}</span>
+            <button type="button" class="btn sm danger" @click="onClearClick">{{ t('monitoring.clearLogs') }}</button>
+            <button type="button" class="btn sm ghost" @click="clearingLogs = false">{{ t('common.cancel') }}</button>
+          </template>
+          <button v-else type="button" class="btn sm danger" @click="onClearClick">{{ t('monitoring.clearLogs') }}</button>
         </div>
       </div>
       <div ref="logsEl" class="logbox" role="log" aria-live="polite">
@@ -204,12 +221,24 @@ async function clearLogs(): Promise<void> {
   .stream {
     grid-template-columns: 1fr 1fr;
   }
+  /* Six labels in two columns only confuse; values are self-describing. */
+  .head-row {
+    display: none;
+  }
   .range {
     grid-column: span 2;
   }
-  .filter,
+  .controls {
+    flex-wrap: wrap;
+  }
   .select {
-    width: 100%;
+    flex: 0 1 8.5rem;
+    width: auto;
+  }
+  .filter {
+    flex: 1 1 9rem;
+    width: auto;
+    min-width: 0;
   }
 }
 </style>

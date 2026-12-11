@@ -73,6 +73,8 @@ versioning follows [Semantic Versioning](https://semver.org/).
   the clear-queue header and the list (was flush).
 - Devices: spacing between the section header and the add-device form, and inside the advanced
   details section (were flush); audited all pages for similar flush adjacencies.
+- Monitoring: inline two-step clear-logs confirmation instead of a native dialog, compact mobile
+  log controls, and no confusing duplicated table header on phones.
 
 ## [0.2.0] - 2026-12-10
 
