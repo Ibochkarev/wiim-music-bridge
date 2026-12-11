@@ -26,7 +26,7 @@ import CoverArt from '../components/ui/CoverArt.vue';
 const router = useRouter();
 const { t } = useI18n();
 const toast = useToast();
-const { playback, currentQueueItem, isPlaying, isOnline, toggle, next, previous, stop, seek, volume, mute, queue } = usePlayer();
+const { playback, currentQueueItem, currentTrackId, isPlaying, isOnline, toggle, next, previous, stop, seek, volume, mute, queue } = usePlayer();
 
 // Local position while dragging; synced from the renderer otherwise.
 const position = ref(0);
@@ -42,10 +42,7 @@ const duration = computed(() => playback.value?.durationSec || playback.value?.t
 const progress = computed(() => (duration.value > 0 ? Math.min(100, (position.value / duration.value) * 100) : 0));
 // The renderer may not expose a cover/title for tracks started from WiiM Home:
 // enrich from the provider by track id (metadata only, no stream resolve).
-const currentTrackId = computed(() => {
-  const match = /\/yandex\/stream\/([^/?#]+)/.exec(playback.value?.track?.uri || '');
-  return match ? decodeURIComponent(match[1]) : null;
-});
+// `currentTrackId` comes from usePlayer (queue item or parsed stream URI).
 const providerTrack = ref<MusicItem | null>(null);
 watch(
   currentTrackId,
@@ -118,7 +115,7 @@ function onVolume(event: Event): void {
 }
 
 async function likeCurrent(): Promise<void> {
-  const trackId = currentQueueItem.value?.trackId;
+  const trackId = currentTrackId.value;
   if (!trackId) return;
   try {
     await api.likeTrack(trackId);
@@ -187,7 +184,7 @@ function menuStop(): void {
             <MoreHorizontal :size="20" aria-hidden="true" />
           </button>
           <div v-if="menuOpen" class="menu" role="menu" @click.stop>
-            <button type="button" role="menuitem" :disabled="!currentQueueItem" @click="menuLike">
+            <button type="button" role="menuitem" :disabled="!currentTrackId" @click="menuLike">
               <Heart :size="15" aria-hidden="true" /> {{ t('common.like') }}
             </button>
             <button type="button" role="menuitem" @click="menuOpen = false; router.push('/queue')">
@@ -220,7 +217,7 @@ function menuStop(): void {
       </div>
 
       <div class="row transport">
-        <button type="button" class="btn icon ghost round" :aria-label="t('common.like')" :disabled="!currentQueueItem" @click="likeCurrent">
+        <button type="button" class="btn icon ghost round" :aria-label="t('common.like')" :disabled="!currentTrackId" @click="likeCurrent">
           <Heart :size="20" aria-hidden="true" />
         </button>
         <button type="button" class="btn icon ghost round" :disabled="!isOnline" :aria-label="t('common.previous')" @click="previous()">
@@ -531,6 +528,7 @@ function menuStop(): void {
 .transport {
   align-items: center;
   justify-content: space-between;
+  flex-wrap: nowrap;
 }
 .big-play {
   width: 4.5rem;
@@ -730,15 +728,35 @@ function menuStop(): void {
 /* Very short screens: compact rhythm so the player fits without scrolling. */
 @media (max-height: 40rem) {
   .art {
-    width: min(100%, 9rem);
+    width: min(100%, 8rem);
   }
   .big-play {
-    width: 3.5rem;
-    height: 3.5rem;
-    min-width: 3.5rem;
+    width: 3.25rem;
+    height: 3.25rem;
+    min-width: 3.25rem;
   }
   .title {
     font-size: var(--text-lg);
+  }
+}
+/* Short narrow screens (small phones): tighten further so transport stays visible. */
+@media (max-height: 40rem) and (max-width: 49.9375rem) {
+  .player {
+    padding: var(--space-3);
+  }
+  .stage {
+    gap: var(--space-2);
+    padding-top: 0;
+  }
+  .art {
+    width: min(100%, 6.5rem);
+  }
+  .device-pill {
+    min-height: 2.5rem;
+  }
+  .bar-btn {
+    width: 2.5rem;
+    height: 2.5rem;
   }
 }
 </style>

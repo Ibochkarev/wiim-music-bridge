@@ -135,6 +135,21 @@ versioning follows [Semantic Versioning](https://semver.org/).
   larger corner radii (cards 22px, covers 16px), pill-shaped buttons and round icon buttons,
   filled status pills (no longer stretched full-width), gradient cover fallbacks, cover and
   equalizer chip on the Queue "Now on WiiM" card, filled topbar device chip.
+- Dev-mode mutations fixed: the Vite proxy now rewrites the Origin header, so the bridge's
+  CSRF guard accepts POSTs from the dev server (play, queue, volume, add station previously
+  failed with a raw 403 "Forbidden" in dev); cross-origin/403 errors are mapped to a
+  localized message instead of the raw status text.
+- Lossless Radio: station removal uses the inline two-step confirmation instead of a native
+  dialog, and the summary hero uses two explicit columns (an auto-fit grid with a full-width
+  note row used to squeeze both metrics into narrow wrapped columns).
+- Now Playing: the favorite action works for tracks started outside our queue (the Yandex
+  track id is parsed from the stream URI in `usePlayer`), and the mini player is hidden on
+  the Now Playing page on wide screens where the full transport already duplicates it.
+- Overview log lines wrap again: a stray `nowrap`/ellipsis rule overrode the intended wrap
+  and clipped every long line.
+- Reusable UI audit (`scripts/ui-audit.mjs`, Chrome DevTools MCP): every route at 1440x990
+  and FullHD with horizontal-overflow, clipped-text, small-target, broken-image,
+  unlabeled-input and console-error checks plus screenshots in `.cache/ui-audit/`.
 
 ## [0.2.0] - 2026-12-10
 

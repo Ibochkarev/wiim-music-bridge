@@ -143,6 +143,14 @@ details .facts {
 .add .input {
   max-width: 16rem;
 }
+summary {
+  cursor: pointer;
+  padding: var(--space-3) 0;
+  border-radius: var(--radius-sm);
+}
+summary:hover {
+  color: var(--color-accent-text);
+}
 .devices {
   list-style: none;
   padding: 0;

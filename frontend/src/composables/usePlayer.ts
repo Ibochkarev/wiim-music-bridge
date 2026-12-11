@@ -81,6 +81,18 @@ export function usePlayer() {
   });
 
   /**
+   * Yandex track id of what is playing, even when the track is not in our
+   * queue (e.g. started from WiiM Home): parsed from the stream URI, so
+   * actions like "like" stay available for queue-less playback.
+   */
+  const currentTrackId = computed(() => {
+    if (currentQueueItem.value?.trackId) return String(currentQueueItem.value.trackId);
+    const uri = playback.value?.track?.uri ?? '';
+    const match = /\/yandex\/stream\/([^/?#]+)/.exec(uri);
+    return match ? decodeURIComponent(match[1]) : null;
+  });
+
+  /**
    * Runs an API command, surfacing failures as toasts.
    * @param {string} label
    * @param {() => Promise<unknown>} fn
@@ -156,6 +168,7 @@ export function usePlayer() {
     transportState,
     currentTrack,
     currentQueueItem,
+    currentTrackId,
     connect,
     disconnect,
     refreshAll,

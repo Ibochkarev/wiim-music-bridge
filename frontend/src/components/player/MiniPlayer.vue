@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue';
-import { useRouter } from 'vue-router';
+import { useRoute, useRouter } from 'vue-router';
 import { ChevronUp, Pause, Play, Radio as RadioIcon, SkipBack, SkipForward } from 'lucide-vue-next';
 import { usePlayer } from '../../composables/usePlayer';
 import { useI18n } from '../../i18n';
@@ -8,7 +8,11 @@ import { formatTime } from '../../utils/format';
 import CoverArt from '../ui/CoverArt.vue';
 
 const router = useRouter();
+const route = useRoute();
 const { t } = useI18n();
+// On the Now Playing page the full transport is already on screen; the mini
+// bar would just duplicate it (phones keep the pill as persistent transport).
+const onNowPlaying = computed(() => route.name === 'now-playing');
 const { playback, currentQueueItem, isPlaying, isOnline, toggle, next, previous } = usePlayer();
 
 const title = computed(() => playback.value?.track?.title || t('player.nothingPlaying'));
@@ -26,7 +30,7 @@ const deviceName = computed(() => playback.value?.device?.name ?? t('player.wiim
 </script>
 
 <template>
-  <footer class="mini" aria-label="Mini player">
+  <footer class="mini" :class="{ 'on-now-playing': onNowPlaying }" aria-label="Mini player">
     <div v-if="!isLive" class="top-progress" aria-hidden="true"><span :style="{ width: progress + '%' }" /></div>
     <button type="button" class="info" :aria-label="t('player.openNowPlaying')" :title="t('player.openNowPlaying')" @click="router.push('/now-playing')">
       <CoverArt :src="currentQueueItem?.cover ?? playback?.track?.cover" :alt="playback?.track?.album || title" :icon="isLive ? RadioIcon : undefined" class="art" />
@@ -79,6 +83,12 @@ const deviceName = computed(() => playback.value?.device?.name ?? t('player.wiim
   box-shadow: 0 -0.25rem 1rem rgb(0 0 0 / 0.06);
   min-height: var(--mini-player-height);
   z-index: 15;
+}
+/* Wide screens: the Now Playing page has its own transport (see script). */
+@media (min-width: 40rem) {
+  .mini.on-now-playing {
+    display: none;
+  }
 }
 .info {
   display: flex;

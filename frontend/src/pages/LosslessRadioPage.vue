@@ -165,8 +165,15 @@ async function play(station: LosslessStation): Promise<void> {
   }
 }
 
+/** Inline two-step confirm (same pattern as Queue/Monitoring), no native dialog. */
+const confirmRemoveId = ref<string | null>(null);
+
 async function remove(station: LosslessStation): Promise<void> {
-  if (!window.confirm(t('lossless.confirmRemove'))) return;
+  if (confirmRemoveId.value !== station.id) {
+    confirmRemoveId.value = station.id;
+    return;
+  }
+  confirmRemoveId.value = null;
   try {
     await api.removeLosslessStation(station.id);
     await load();
@@ -276,7 +283,12 @@ onMounted(load);
           </div>
         </form>
 
-        <div class="row station-actions">
+        <div v-if="confirmRemoveId === station.id" class="row station-actions confirm-remove">
+          <span class="muted small">{{ t('lossless.confirmRemove') }}</span>
+          <button type="button" class="btn sm danger" @click="remove(station)">{{ t('common.remove') }}</button>
+          <button type="button" class="btn sm ghost" @click="confirmRemoveId = null">{{ t('common.cancel') }}</button>
+        </div>
+        <div v-else class="row station-actions">
           <button type="button" class="btn sm primary" @click="play(station)">
             <Play :size="14" aria-hidden="true" />
             {{ t('lossless.play') }}
@@ -300,11 +312,18 @@ onMounted(load);
 </template>
 
 <style scoped>
+/* Two explicit columns: with auto-fit the full-width `.note` row kept every
+   empty track alive, squeezing both metrics into narrow first columns. */
 .summary {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   align-items: center;
   gap: var(--space-4);
+}
+@media (max-width: 26rem) {
+  .summary {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 .metric {
   display: flex;
@@ -385,6 +404,9 @@ onMounted(load);
   gap: var(--space-1);
   margin-top: auto;
   padding-top: var(--space-2);
+}
+.confirm-remove {
+  flex-wrap: wrap;
 }
 .edit-form {
   display: flex;

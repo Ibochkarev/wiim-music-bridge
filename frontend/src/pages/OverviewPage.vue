@@ -214,10 +214,6 @@ const playbackTone = computed(() => (playback.value?.transport?.state === 'PLAYI
 .level.warn {
   color: var(--color-warning);
 }
-.msg {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  min-width: 0;
-}
+/* Log text wraps (see `.logs .msg` above): a nowrap/ellipsis rule here used
+   to override the wrap and clip every long line with an ellipsis. */
 </style>
