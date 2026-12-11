@@ -385,8 +385,8 @@ async function likeCurrent(): Promise<void> {
   white-space: nowrap;
 }
 
-/* Side-by-side only when there is room (7" landscape 1024x600 and up). */
-@media (min-width: 64rem) {
+/* Side-by-side when there is room (7" landscape 800x480 and up). */
+@media (min-width: 50rem) {
   .player {
     display: grid;
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
@@ -400,8 +400,14 @@ async function likeCurrent(): Promise<void> {
   .player {
     gap: var(--space-2);
   }
+  .hero {
+    flex-wrap: nowrap;
+  }
+  .hero-meta {
+    min-width: 0;
+  }
   .hero-cover {
-    width: min(10rem, 30vw);
+    width: min(8rem, 24vw);
   }
   .hero,
   .controls {
