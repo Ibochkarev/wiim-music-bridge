@@ -6,6 +6,7 @@ import type { DiscoveryResponse, MusicItem } from '../types/api';
 import { usePlayer } from '../composables/usePlayer';
 import { useToast } from '../composables/useToast';
 import { useI18n } from '../i18n';
+import { friendlyError } from '../utils/errors';
 import TrackList from '../components/music/TrackList.vue';
 import ItemGrid from '../components/music/ItemGrid.vue';
 import EmptyState from '../components/ui/EmptyState.vue';
@@ -148,7 +149,7 @@ onMounted(loadCollection);
       <button type="button" class="btn sm" :class="{ primary: tab === 'wave' }" role="tab" :aria-selected="tab === 'wave'" @click="tab = 'wave'">{{ t('music.wave') }}</button>
     </div>
 
-    <ErrorState v-if="error" :message="error" :retry-label="t('common.retry')" @retry="tab === 'collection' ? loadCollection() : tab === 'discovery' ? loadDiscovery() : loadWave()" />
+    <ErrorState v-if="error" :message="friendlyError(error, t)" :retry-label="t('common.retry')" @retry="tab === 'collection' ? loadCollection() : tab === 'discovery' ? loadDiscovery() : loadWave()" />
     <SkeletonList v-if="loading" :rows="8" />
 
     <template v-if="tab === 'collection' && !loading && !error">

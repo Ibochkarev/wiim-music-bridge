@@ -6,6 +6,7 @@ import type { MusicItem } from '../types/api';
 import { usePlayer } from '../composables/usePlayer';
 import { useToast } from '../composables/useToast';
 import { useI18n } from '../i18n';
+import { friendlyError } from '../utils/errors';
 import TrackList from '../components/music/TrackList.vue';
 import CoverArt from '../components/ui/CoverArt.vue';
 import EmptyState from '../components/ui/EmptyState.vue';
@@ -84,7 +85,7 @@ async function onLike(item: MusicItem): Promise<void> {
       </div>
     </header>
 
-    <ErrorState v-if="error" :message="error" :retry-label="t('common.retry')" @retry="load" />
+    <ErrorState v-if="error" :message="friendlyError(error, t)" :retry-label="t('common.retry')" @retry="load" />
     <SkeletonList v-if="loading" :rows="8" />
 
     <template v-if="!loading && !error">

@@ -5,6 +5,7 @@ import type { LogEntry, ServerStatus } from '../types/api';
 import { usePolling } from '../composables/usePolling';
 import { usePlayer } from '../composables/usePlayer';
 import { useI18n } from '../i18n';
+import { friendlyError } from '../utils/errors';
 import { formatTime, formatUptime, qualityFromCodec, timeAgo } from '../utils/format';
 import { qualityKey, transportStateKey } from '../utils/quality';
 import StatusPill from '../components/ui/StatusPill.vue';
@@ -36,7 +37,7 @@ const playbackTone = computed(() => (playback.value?.transport?.state === 'PLAYI
 
 <template>
   <div class="stack">
-    <ErrorState v-if="poll.error.value" :message="poll.error.value" :retry-label="t('common.retry')" @retry="poll.refresh()" />
+    <ErrorState v-if="poll.error.value" :message="friendlyError(poll.error.value, t)" :retry-label="t('common.retry')" @retry="poll.refresh()" />
 
     <section class="card stack">
       <div class="card-head">

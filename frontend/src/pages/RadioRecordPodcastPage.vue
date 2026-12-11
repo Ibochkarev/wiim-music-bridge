@@ -5,6 +5,7 @@ import { Play } from 'lucide-vue-next';
 import { api } from '../services/api';
 import { useToast } from '../composables/useToast';
 import { useI18n } from '../i18n';
+import { friendlyError } from '../utils/errors';
 import CoverArt from '../components/ui/CoverArt.vue';
 import EmptyState from '../components/ui/EmptyState.vue';
 import ErrorState from '../components/ui/ErrorState.vue';
@@ -57,7 +58,7 @@ onMounted(load);
 <template>
   <div class="stack">
     <RouterLink to="/radiorecord" class="muted small back">← {{ t('radiorecord.podcasts') }}</RouterLink>
-    <ErrorState v-if="error" :message="error" :retry-label="t('common.retry')" @retry="load" />
+    <ErrorState v-if="error" :message="friendlyError(error, t)" :retry-label="t('common.retry')" @retry="load" />
     <SkeletonList v-if="loading" :rows="8" />
     <EmptyState v-else-if="!episodes.length && !error" :message="t('music.emptySection')" />
 

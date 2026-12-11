@@ -164,7 +164,8 @@ const en = {
   'quality.unavailable': 'Unavailable',
 
   'errors.unauthorized': 'Unauthorized. Check the admin password.',
-  'errors.offline': 'Server unreachable',
+  'errors.offline': 'Cannot reach the bridge. Check the network and try again.',
+  'errors.server': 'The bridge returned an error. Try again.',
   'errors.timeout': 'Request timed out',
   'errors.wiim_not_selected': 'No WiiM device selected',
   'errors.unknown': 'Unexpected error',

@@ -5,6 +5,7 @@ import type { ServerStatus } from '../types/api';
 import { usePolling } from '../composables/usePolling';
 import { usePlayer } from '../composables/usePlayer';
 import { useI18n } from '../i18n';
+import { friendlyError } from '../utils/errors';
 import { timeAgo } from '../utils/format';
 import StatusPill from '../components/ui/StatusPill.vue';
 import EmptyState from '../components/ui/EmptyState.vue';
@@ -41,7 +42,7 @@ async function onAdd(): Promise<void> {
 
 <template>
   <div class="stack">
-    <ErrorState v-if="poll.error.value" :message="poll.error.value" :retry-label="t('common.retry')" @retry="poll.refresh()" />
+    <ErrorState v-if="poll.error.value" :message="friendlyError(poll.error.value, t)" :retry-label="t('common.retry')" @retry="poll.refresh()" />
 
     <section class="card">
       <h2 class="section-title">{{ t('devices.dlnaServer') }}</h2>

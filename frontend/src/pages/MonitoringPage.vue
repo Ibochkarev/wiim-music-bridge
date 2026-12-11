@@ -4,6 +4,7 @@ import { api } from '../services/api';
 import type { LogEntry, RecentStream, ServerStatus } from '../types/api';
 import { usePolling } from '../composables/usePolling';
 import { useI18n } from '../i18n';
+import { friendlyError } from '../utils/errors';
 import { formatUptime, timeAgo } from '../utils/format';
 import ErrorState from '../components/ui/ErrorState.vue';
 import EmptyState from '../components/ui/EmptyState.vue';
@@ -50,7 +51,7 @@ async function clearLogs(): Promise<void> {
 
 <template>
   <div class="stack">
-    <ErrorState v-if="poll.error.value" :message="`${t('monitoring.staleData')}: ${poll.error.value}`" :retry-label="t('common.retry')" @retry="poll.refresh()" />
+    <ErrorState v-if="poll.error.value" :message="`${t('monitoring.staleData')}: ${friendlyError(poll.error.value, t)}`" :retry-label="t('common.retry')" @retry="poll.refresh()" />
 
     <section class="card metrics">
       <div class="metric"><span class="label">{{ t('overview.uptime') }}</span><span class="value">{{ status ? formatUptime(status.uptimeSec, locale) : '—' }}</span></div>

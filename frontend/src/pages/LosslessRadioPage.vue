@@ -4,6 +4,7 @@ import { Heart, Pencil, Play, Plus, RefreshCw, Trash2, X } from 'lucide-vue-next
 import { api } from '../services/api';
 import { useToast } from '../composables/useToast';
 import { tPlural, useI18n } from '../i18n';
+import { friendlyError } from '../utils/errors';
 import type { MessageKey } from '../i18n/en';
 import CoverArt from '../components/ui/CoverArt.vue';
 import StatusPill from '../components/ui/StatusPill.vue';
@@ -223,7 +224,7 @@ onMounted(load);
       </button>
     </div>
 
-    <ErrorState v-if="error" :message="error" :retry-label="t('common.retry')" @retry="load" />
+    <ErrorState v-if="error" :message="friendlyError(error, t)" :retry-label="t('common.retry')" @retry="load" />
     <SkeletonGrid v-if="loading" :cards="8" />
     <EmptyState
       v-else-if="!stations.length && !error"

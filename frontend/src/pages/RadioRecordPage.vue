@@ -5,6 +5,7 @@ import { Play } from 'lucide-vue-next';
 import { api } from '../services/api';
 import { useToast } from '../composables/useToast';
 import { useI18n } from '../i18n';
+import { friendlyError } from '../utils/errors';
 import CoverArt from '../components/ui/CoverArt.vue';
 import SkeletonGrid from '../components/ui/SkeletonGrid.vue';
 import EmptyState from '../components/ui/EmptyState.vue';
@@ -98,7 +99,7 @@ onMounted(loadStations);
       </button>
     </div>
 
-    <ErrorState v-if="error" :message="error" :retry-label="t('common.retry')" @retry="tab === 'stations' ? loadStations() : loadPodcasts()" />
+    <ErrorState v-if="error" :message="friendlyError(error, t)" :retry-label="t('common.retry')" @retry="tab === 'stations' ? loadStations() : loadPodcasts()" />
 
     <template v-if="tab === 'stations' && !error">
       <div class="row chips">

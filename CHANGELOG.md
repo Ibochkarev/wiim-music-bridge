@@ -51,6 +51,7 @@ versioning follows [Semantic Versioning](https://semver.org/).
 - Stream diagnostics no longer infer FLAC from `application/ogg` alone (only a verified probe sets the codec).
 - Design pass: stronger page title (28px), cool-tinted shadows, tabular figures in metrics,
   compact single-line mobile topbar.
+- Network/provider errors are mapped to localized, human-readable messages instead of raw `fetch failed`.
 
 ## [0.2.0] - 2026-12-10
 
