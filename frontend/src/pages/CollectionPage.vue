@@ -144,6 +144,9 @@ async function onLike(item: MusicItem): Promise<void> {
   position: relative;
   overflow: hidden;
   isolation: isolate;
+  width: 100%;
+  max-width: 64rem;
+  margin-inline: auto;
   border-radius: var(--radius-xl);
   border: 1px solid var(--color-border);
   padding: var(--space-4) var(--space-5) var(--space-5);

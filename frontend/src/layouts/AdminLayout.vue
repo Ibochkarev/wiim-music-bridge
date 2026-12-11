@@ -61,9 +61,11 @@ const { t } = useI18n();
   padding: var(--space-5);
   padding-bottom: var(--space-10);
 }
-/* Layout adapts to the viewport: the grids/cards stretch, no fixed cap. */
+/* Layout adapts to the viewport; very wide screens keep a readable measure. */
 .page {
   width: 100%;
+  max-width: 92.5rem;
+  margin-inline: auto;
 }
 .skip {
   position: absolute;

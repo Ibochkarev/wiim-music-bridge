@@ -284,6 +284,7 @@ function menuStop(): void {
 <style scoped>
 /* The player is always dark and immersive (WiiM Home pattern), in both app themes. */
 .player {
+  position: relative;
   color-scheme: dark;
   color: #fff;
   max-width: 30rem;

@@ -112,6 +112,7 @@ async function onLike(item: MusicItem): Promise<void> {
 
     <ErrorState v-if="error" :message="friendlyError(error, t)" :retry-label="t('common.retry')" @retry="doSearch" />
     <SkeletonList v-if="loading" :rows="8" />
+    <EmptyState v-if="!searched && !loading && !error" :message="t('search.initial')" />
 
     <template v-if="!loading && searched && !error">
       <p class="muted small">{{ tPlural('common.results', total) }}</p>
@@ -132,6 +133,7 @@ async function onLike(item: MusicItem): Promise<void> {
 }
 .search-form {
   flex-wrap: nowrap;
+  max-width: 56rem;
 }
 .search-form .input {
   flex: 1;

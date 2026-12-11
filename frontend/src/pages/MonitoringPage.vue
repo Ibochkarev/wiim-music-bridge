@@ -126,7 +126,7 @@ async function onClearClick(): Promise<void> {
 <style scoped>
 .metrics {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr));
   gap: var(--space-3);
 }
 .metric {

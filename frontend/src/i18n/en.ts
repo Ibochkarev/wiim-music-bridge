@@ -106,6 +106,7 @@ const en = {
   'search.type.artist': 'Artists',
   'search.type.playlist': 'Playlists',
   'search.noResults': 'No results',
+  'search.initial': 'Type a query to find tracks, albums, artists and playlists',
 
   'queue.title': 'Queue',
   'queue.nowOnWiim': 'Now on WiiM',

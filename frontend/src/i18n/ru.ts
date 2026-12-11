@@ -107,6 +107,7 @@ const ru: Record<MessageKey, string> = {
   'search.type.artist': 'Исполнители',
   'search.type.playlist': 'Плейлисты',
   'search.noResults': 'Ничего не найдено',
+  'search.initial': 'Введите запрос, чтобы найти треки, альбомы, исполнителей и плейлисты',
 
   'queue.title': 'Очередь',
   'queue.nowOnWiim': 'Сейчас на WiiM',

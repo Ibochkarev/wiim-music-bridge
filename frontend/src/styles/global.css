@@ -132,6 +132,10 @@ img {
 .btn:active:not(:disabled) {
   transform: translateY(1px) scale(0.99);
 }
+.btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
 .btn.primary {
   background: var(--color-accent);
   border-color: var(--color-accent);

@@ -127,7 +127,8 @@ const playbackTone = computed(() => (playback.value?.transport?.state === 'PLAYI
   gap: var(--space-3);
 }
 .stats {
-  grid-template-columns: repeat(auto-fill, minmax(10rem, 1fr));
+  /* auto-fit: the four tiles share the full card width even on wide screens. */
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr));
 }
 .stat {
   display: flex;
@@ -193,7 +194,14 @@ const playbackTone = computed(() => (playback.value?.transport?.state === 'PLAYI
 .logs li {
   display: flex;
   gap: var(--space-2);
-  align-items: baseline;
+  align-items: flex-start;
+}
+.logs li > span {
+  flex: 0 0 auto;
+}
+.logs .msg {
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 .level {
   text-transform: uppercase;

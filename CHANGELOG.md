@@ -91,6 +91,11 @@ versioning follows [Semantic Versioning](https://semver.org/).
   above the tab bar; the scrollable content is allowed to shrink in the flex shell.
 - Light theme rebuilt on true-neutral grays: no lavender cast, softer borders, stronger
   diffuse card shadows, deeper semantic colors for pills and status text.
+- Wide-screen polish (1440px and FullHD audited): page content capped at 1480px and centered,
+  collection header capped at 1024px, search form capped at 896px with an initial empty
+  state, four-tile stat rows now stretch full width (auto-fit), overview log lines wrap
+  instead of clipping, disabled buttons dimmed, and the player ambient no longer overflows
+  the viewport on tall screens (sheet is positioned).
 - Design-system pass across all pages: deeper indigo accent instead of pastel lavender,
   larger corner radii (cards 22px, covers 16px), pill-shaped buttons and round icon buttons,
   filled status pills (no longer stretched full-width), gradient cover fallbacks, cover and
