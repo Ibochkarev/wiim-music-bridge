@@ -75,6 +75,8 @@ versioning follows [Semantic Versioning](https://semver.org/).
   details section (were flush); audited all pages for similar flush adjacencies.
 - Monitoring: inline two-step clear-logs confirmation instead of a native dialog, compact mobile
   log controls, and no confusing duplicated table header on phones.
+- Settings: language switcher no longer stretches to full card width; diagnostics stack
+  label/value on phones so long paths wrap cleanly instead of mid-word.
 
 ## [0.2.0] - 2026-12-10
 

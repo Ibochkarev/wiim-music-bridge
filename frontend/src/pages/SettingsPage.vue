@@ -150,6 +150,7 @@ onMounted(async () => {
 }
 .segmented {
   display: inline-flex;
+  align-self: flex-start;
   border: 1px solid var(--color-border);
   border-radius: var(--radius-md);
   overflow: hidden;
@@ -183,5 +184,12 @@ onMounted(async () => {
 }
 .small {
   font-size: var(--text-xs);
+}
+/* Long paths need the full row width on phones instead of mid-word breaks. */
+@media (max-width: 39.9375rem) {
+  .info {
+    grid-template-columns: 1fr;
+    gap: var(--space-1) var(--space-4);
+  }
 }
 </style>
