@@ -36,6 +36,29 @@ Web UI at 1440×990 (dark theme):
 
 ![Music collection](assets/readme/music.png)
 
+<details>
+<summary>All sections</summary>
+
+![Search](assets/readme/sections/search.png)
+
+![Queue](assets/readme/sections/queue.png)
+
+![Devices](assets/readme/sections/devices.png)
+
+![Monitoring](assets/readme/sections/monitoring.png)
+
+![Settings](assets/readme/sections/settings.png)
+
+![PromoDJ](assets/readme/sections/promodj.png)
+
+![Lossless Radio](assets/readme/sections/lossless.png)
+
+![Playlist](assets/readme/sections/collection.png)
+
+![Podcast episodes](assets/readme/sections/podcast.png)
+
+</details>
+
 ## Architecture
 
 ```text

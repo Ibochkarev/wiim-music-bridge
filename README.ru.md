@@ -34,6 +34,29 @@ Web UI на 1440×990 (тёмная тема):
 
 ![Коллекция музыки](assets/readme/music.png)
 
+<details>
+<summary>Все разделы</summary>
+
+![Поиск](assets/readme/sections/search.png)
+
+![Очередь](assets/readme/sections/queue.png)
+
+![Устройства](assets/readme/sections/devices.png)
+
+![Мониторинг](assets/readme/sections/monitoring.png)
+
+![Настройки](assets/readme/sections/settings.png)
+
+![PromoDJ](assets/readme/sections/promodj.png)
+
+![Lossless Radio](assets/readme/sections/lossless.png)
+
+![Плейлист](assets/readme/sections/collection.png)
+
+![Эпизоды подкаста](assets/readme/sections/podcast.png)
+
+</details>
+
 ## Архитектура
 
 ```text
