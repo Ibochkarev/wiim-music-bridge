@@ -52,6 +52,7 @@ const live = computed(() => Boolean(playback.value?.track) && duration.value <= 
 const title = computed(() => playback.value?.track?.title || providerTrack.value?.title || t('player.nothingPlaying'));
 const artist = computed(() => playback.value?.track?.artist || providerTrack.value?.artist || (live.value ? t('player.liveStream') : ''));
 const album = computed(() => playback.value?.track?.album || providerTrack.value?.album || '');
+const showAlbum = computed(() => Boolean(album.value) && album.value.toLowerCase() !== title.value.toLowerCase());
 const remaining = computed(() => Math.max(0, duration.value - position.value));
 
 // What the server knows about the stream quality (the renderer reports none).
@@ -121,12 +122,10 @@ async function likeCurrent(): Promise<void> {
           <div class="meta">
             <h2 class="title">{{ title }}</h2>
             <p class="artist muted">{{ artist }}</p>
-            <p v-if="album" class="album muted small">{{ album }}</p>
-            <div class="row pills">
+            <p v-if="showAlbum" class="album muted small">{{ album }}</p>
+            <div class="row pills" :title="streamMime">
               <StatusPill :label="t(transportStateKey(playback?.transport?.state))" :tone="isOnline ? 'ok' : 'warning'" />
               <StatusPill :label="playback?.device?.name ?? t('player.wiimOffline')" :tone="isOnline ? 'info' : 'warning'" />
-            </div>
-            <div class="row pills" :title="streamMime">
               <StatusPill v-for="part in streamParts" :key="part" :label="part" tone="neutral" />
               <StatusPill v-if="!streamParts.length" :label="t('quality.unknown')" tone="unknown" />
             </div>
@@ -269,7 +268,7 @@ async function likeCurrent(): Promise<void> {
   overflow-wrap: anywhere;
 }
 .artist {
-  font-size: var(--text-lg);
+  font-size: var(--text-md);
 }
 .small {
   font-size: var(--text-xs);
@@ -287,7 +286,7 @@ async function likeCurrent(): Promise<void> {
   appearance: none;
   -webkit-appearance: none;
   height: 2rem;
-  background: linear-gradient(to right, var(--color-accent) var(--fill, 0%), var(--color-surface-secondary) var(--fill, 0%)) center / 100% 0.375rem no-repeat;
+  background: linear-gradient(to right, var(--color-accent) var(--fill, 0%), var(--color-surface-secondary) var(--fill, 0%)) center / 100% 0.25rem no-repeat;
   border-radius: var(--radius-full);
   cursor: pointer;
 }

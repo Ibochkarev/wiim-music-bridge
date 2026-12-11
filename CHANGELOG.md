@@ -57,6 +57,8 @@ versioning follows [Semantic Versioning](https://semver.org/).
 - Now Playing redesigned as one Tidal/Yandex-style panel: artwork beside metadata, timeline and
   transport in a single card; equal-height spacing removed, larger track title, no duplicate live label,
   compact mobile artwork so transport fits the viewport; radio icon instead of a bare initial.
+- Player polish: single status/quality pill row, hidden album line when it repeats the title,
+  container-scaled cover fallback, thinner progress track.
 
 ## [0.2.0] - 2026-12-10
 

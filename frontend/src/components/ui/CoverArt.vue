@@ -36,6 +36,7 @@ const initials = computed(() =>
 
 <style scoped>
 .cover {
+  container-type: inline-size;
   aspect-ratio: 1;
   width: 100%;
   border-radius: var(--radius-md);
@@ -50,13 +51,13 @@ const initials = computed(() =>
   object-fit: cover;
 }
 .fallback {
-  font-size: var(--text-lg);
+  font-size: max(var(--text-lg), 18cqmin);
   font-weight: 650;
   line-height: 1;
   color: var(--color-text-muted);
 }
 .fallback :deep(svg) {
-  width: 1.75em;
-  height: 1.75em;
+  width: 1.4em;
+  height: 1.4em;
 }
 </style>
