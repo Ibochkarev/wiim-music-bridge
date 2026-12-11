@@ -52,21 +52,25 @@
 
 :root[data-theme='light'] {
   color-scheme: light;
-  --color-background: #f7f7f9;
+  /* True-neutral grays (no hue cast); white cards carry soft diffuse shadows
+     instead of hard outlines. */
+  --color-background: #f4f4f4;
   --color-surface: #ffffff;
-  --color-surface-secondary: #f0f0f4;
-  --color-surface-hover: #ebebf1;
-  --color-border: #e2e2ea;
-  --color-text-primary: #17171c;
-  --color-text-secondary: #55555f;
-  --color-text-muted: #6f6f7a;
+  --color-surface-secondary: #efefef;
+  --color-surface-hover: #e7e7e7;
+  --color-border: #e2e2e2;
+  --color-text-primary: #171717;
+  --color-text-secondary: #525252;
+  --color-text-muted: #737373;
   --color-accent: #4f46e5;
-  --color-accent-hover: #4338ca;
+  --color-accent-hover: #4138c9;
   --color-accent-contrast: #ffffff;
-  --color-success: #0b7d57;
-  --color-warning: #8f6414;
-  --color-danger: #c53030;
-  --color-info: #2b6cb0;
+  --color-success: #067647;
+  --color-warning: #8f5a00;
+  --color-danger: #c81e1e;
+  --color-info: #1f63ad;
+  --shadow-sm: 0 1px 2px rgb(0 0 0 / 0.05), 0 6px 20px rgb(0 0 0 / 0.07);
+  --shadow-md: 0 2px 4px rgb(0 0 0 / 0.06), 0 12px 32px rgb(0 0 0 / 0.11);
 }
 
 :root[data-theme='dark'] {
