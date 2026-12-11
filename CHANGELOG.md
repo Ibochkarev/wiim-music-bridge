@@ -6,6 +6,12 @@ versioning follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+- Yandex genres tree (36 genres, 159 subgenres) in the Web UI Discovery tab and in DLNA
+  (Discovery → Genres), joined with playable wave stations: 27 top genres and 134
+  subgenres resolve to `genre:<id>` rotor stations. Audiobook genres exist in the tree
+  but have no playable station/API yet.
+
 ### Fixed
 - Mobile (390px) audit pass: long mono URLs in Devices "Advanced" wrap inside the card
   instead of overflowing the viewport; inputs, the settings segmented control, player

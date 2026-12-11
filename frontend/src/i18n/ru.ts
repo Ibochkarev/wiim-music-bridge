@@ -94,6 +94,7 @@ const ru: Record<MessageKey, string> = {
   'music.newReleases': 'Новые релизы',
   'music.chart': 'Чарт',
   'music.madeForYou': 'Для вас',
+  'music.genres': 'Жанры',
   'music.shake': 'Встряхнуть',
   'music.tracks': 'треки',
   'music.emptySection': 'В этом разделе пусто',

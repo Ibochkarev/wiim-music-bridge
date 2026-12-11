@@ -93,6 +93,16 @@ export const api = {
   shakeWave: () => request<{ ok: boolean; shaken: boolean }>('/api/music/wave/shake', { method: 'POST' }),
   // Discovery is heavier on the provider side: allow more time.
   discovery: () => request<DiscoveryResponse>('/api/music/discovery', {}, 30_000),
+  genres: () =>
+    request<{
+      ok: boolean;
+      genres: Array<{
+        id: string;
+        title: string;
+        presetId: string | null;
+        subs: Array<{ id: string; title: string; presetId: string | null }>;
+      }>;
+    }>('/api/music/genres', {}, 60_000),
   trackInfo: (id: string) => request<{ ok: boolean; track: MusicItem }>(`/api/music/track/${encodeURIComponent(id)}`),
   album: (id: string, offset = 0, limit = 50) => list(`/api/music/album/${id}`, offset, limit),
   artist: (id: string, offset = 0, limit = 50) => list(`/api/music/artist/${id}`, offset, limit),

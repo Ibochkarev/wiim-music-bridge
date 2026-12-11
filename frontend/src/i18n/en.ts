@@ -93,6 +93,7 @@ const en = {
   'music.newReleases': 'New releases',
   'music.chart': 'Chart',
   'music.madeForYou': 'Made for you',
+  'music.genres': 'Genres',
   'music.shake': 'Shake',
   'music.tracks': 'tracks',
   'music.emptySection': 'Nothing in this section',

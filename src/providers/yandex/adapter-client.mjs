@@ -234,6 +234,14 @@ export function createYandexClient(config) {
   }
 
   /**
+   * Genre tree (top genres + subgenres) joined with playable wave presets.
+   * @returns {Promise<{genres: Array<{id: string, title: string, presetId: string|null, subs: Array<{id: string, title: string, presetId: string|null}>}>}>}
+   */
+  function genres() {
+    return cachedList('genres', () => run(['genres'], { timeoutMs: 60_000 }));
+  }
+
+  /**
    * Track metadata (title/artist/album/cover) without resolving a stream.
    * @param {string} trackId
    */
@@ -360,5 +368,5 @@ export function createYandexClient(config) {
     activeChildren.clear();
   }
 
-  return { enabled, search, liked, likedAlbums, likedArtists, likedPlaylists, playlists, playlist, album, artist, history, newReleases, chart, wave, wavePresets, waveShake, collection, personal, discovery, trackInfo, like, unlike, resolve, invalidate, stats, shutdown };
+  return { enabled, search, liked, likedAlbums, likedArtists, likedPlaylists, playlists, playlist, album, artist, history, newReleases, chart, wave, wavePresets, waveShake, collection, personal, discovery, genres, trackInfo, like, unlike, resolve, invalidate, stats, shutdown };
 }

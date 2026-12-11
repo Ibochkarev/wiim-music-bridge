@@ -633,6 +633,42 @@ def wave_presets(client):
         pass
     return out
 
+def cmd_genres(args):
+    """Genre tree joined with playable wave presets (`genre:<id>` stations).
+
+    Only ids that exist as rotor stations are playable; the rest keep
+    presetId=null so the UI/DLNA layers can hide or disable them.
+    """
+    client = get_client()
+    # The library prints schema-mismatch reports for /genres; keep stdout clean.
+    real_stdout = sys.stdout
+    try:
+        sys.stdout = sys.stderr
+        preset_ids = {p['id'] for p in wave_presets(client)}
+        genre_list = client.genres() or []
+    finally:
+        sys.stdout = real_stdout
+    out = []
+    for g in genre_list:
+        gid = getattr(g, 'id', None)
+        if not gid:
+            continue
+        subs = []
+        for s in (getattr(g, 'sub_genres', None) or []):
+            sid = getattr(s, 'id', None)
+            if not sid:
+                continue
+            pid = f'genre:{sid}'
+            subs.append({'id': sid, 'title': getattr(s, 'title', sid), 'presetId': pid if pid in preset_ids else None})
+        pid = f'genre:{gid}'
+        out.append({
+            'id': gid,
+            'title': getattr(g, 'title', gid),
+            'presetId': pid if pid in preset_ids else None,
+            'subs': subs,
+        })
+    print(json.dumps({'genres': out}, ensure_ascii=False))
+
 def cmd_wave_presets(args):
     client = get_client()
     presets = wave_presets(client)
@@ -664,6 +700,7 @@ def main():
     di = sub.add_parser('discovery'); di.add_argument('--limit', type=int, default=20); di.set_defaults(func=cmd_discovery)
     w = sub.add_parser('wave'); w.add_argument('--station', default='user:onyourwave'); w.add_argument('--limit', type=int, default=10); w.set_defaults(func=cmd_wave)
     wp = sub.add_parser('wave-presets'); wp.add_argument('--limit', type=int, default=50); wp.add_argument('--offset', type=int, default=0); wp.set_defaults(func=cmd_wave_presets)
+    gr = sub.add_parser('genres'); gr.set_defaults(func=cmd_genres)
     wsh = sub.add_parser('wave-shake'); wsh.set_defaults(func=cmd_wave_shake)
     lk = sub.add_parser('like'); lk.add_argument('track'); lk.set_defaults(func=cmd_like)
     ul = sub.add_parser('unlike'); ul.add_argument('track'); ul.set_defaults(func=cmd_unlike)

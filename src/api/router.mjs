@@ -477,6 +477,11 @@ export function createApi({ yandexClient, yandexCatalog, lossless, stationStore,
         return ok(res, { ...trackPage(data), station: station || 'user:onyourwave' }), true;
       }
 
+      if (req.method === 'GET' && pathname === '/api/music/genres') {
+        const data = await yandexClient.genres();
+        return ok(res, { genres: data.genres || [] }), true;
+      }
+
       if (req.method === 'GET' && pathname === '/api/music/discovery') {
         // One adapter process for all Discovery sections (see Yandex-API limits).
         const data = await yandexClient.discovery(20);

@@ -201,6 +201,7 @@ export function createYandexCatalog({ client, baseUrl, defaultQuery, language = 
           didlContainer('yandex:chart', 'yandex:discovery', L.chart, null),
           didlContainer('yandex:wave', 'yandex:discovery', L.wave, null),
           didlContainer('yandex:wave-presets', 'yandex:discovery', L.wavePresets, null),
+          didlContainer('yandex:genres', 'yandex:discovery', L.genres, null),
           didlContainer('yandex:personal', 'yandex:discovery', L.personal, null),
         ]),
     };
@@ -254,6 +255,28 @@ export function createYandexCatalog({ client, baseUrl, defaultQuery, language = 
       const items = (data.presets || []).map((p) => didlContainer(`yandex:wave:${p.id}`, objectId, p.name, null));
       return { items, total: Number(data.total ?? items.length), alreadyPaged: true };
     }
+    // Genres: playable top genres open a subgenre list whose entries are
+    // wave stations (`yandex:wave:<presetId>`), same as wave presets.
+    if (objectId === 'yandex:genres') {
+      const data = await client.genres();
+      const items = (data.genres || [])
+        .filter((g) => g.presetId || (g.subs || []).some((s) => s.presetId))
+        .map((g) => didlContainer(`yandex:genre:${g.id}`, objectId, g.title, null));
+      return { items, total: items.length, alreadyPaged: true };
+    }
+    const genreNode = /^yandex:genre:([\w-]+)$/.exec(objectId);
+    if (genreNode) {
+      const data = await client.genres();
+      const genre = (data.genres || []).find((g) => g.id === genreNode[1]);
+      if (!genre) return { items: [], total: 0, alreadyPaged: true };
+      const items = [];
+      if (genre.presetId) items.push(didlContainer(`yandex:wave:${genre.presetId}`, objectId, genre.title, null));
+      for (const sub of genre.subs || []) {
+        if (sub.presetId) items.push(didlContainer(`yandex:wave:${sub.presetId}`, objectId, sub.title, null));
+      }
+      return { items, total: items.length, alreadyPaged: true };
+    }
+
     if (objectId === 'yandex:wave') return tracksPage(await client.wave(Math.min(count, 25)), objectId);
     const waveStation = /^yandex:wave:(.+)$/.exec(objectId);
     if (waveStation) return tracksPage(await client.wave(Math.min(count, 25), waveStation[1]), objectId);

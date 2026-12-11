@@ -33,6 +33,15 @@ const history = ref<MusicItem[]>([]);
 
 // Discovery / wave
 const discovery = ref<DiscoveryResponse | null>(null);
+type GenreSub = { id: string; title: string; presetId: string | null };
+type GenreGroup = { id: string; title: string; presetId: string | null; subs: GenreSub[] };
+const genres = ref<GenreGroup[]>([]);
+/** Only genres/subs that map to a playable wave station. */
+const playableGenres = computed(() =>
+  genres.value
+    .map((g) => ({ ...g, subs: g.subs.filter((s) => s.presetId) }))
+    .filter((g) => g.presetId || g.subs.length > 0),
+);
 const wave = ref<MusicItem[]>([]);
 const waveStation = ref<string | undefined>(undefined);
 const wavePresets = ref<Array<{ id: string; title: string; color?: string | null; icon?: string | null }>>([]);
@@ -67,7 +76,19 @@ const loadCollection = () =>
 const loadDiscovery = () =>
   guard(async () => {
     discovery.value = await api.discovery();
+    // Genres are a bonus section: never fail the whole tab because of them.
+    try {
+      genres.value = (await api.genres()).genres;
+    } catch {
+      genres.value = [];
+    }
   });
+
+/** Play a genre/subgenre by switching to the Wave tab on its station. */
+function playGenre(presetId: string): void {
+  tab.value = 'wave';
+  selectStation(presetId);
+}
 
 const loadWave = () =>
   guard(async () => {
@@ -197,6 +218,24 @@ onMounted(loadCollection);
         <TrackList v-if="discovery.chart.length" :items="discovery.chart" @play="onPlay" @queue="onQueue" @like="onLike" />
         <EmptyState v-else :message="t('music.emptySection')" />
       </section>
+      <section v-if="playableGenres.length">
+        <h2 class="section-title">{{ t('music.genres') }}</h2>
+        <div v-for="g in playableGenres" :key="g.id" class="genre-group">
+          <button v-if="g.presetId" type="button" class="genre-head" @click="playGenre(g.presetId)">{{ g.title }}</button>
+          <h3 v-else class="genre-head-static">{{ g.title }}</h3>
+          <div v-if="g.subs.length" class="genre-chips">
+            <button
+              v-for="s in g.subs"
+              :key="s.id"
+              type="button"
+              class="btn sm"
+              @click="s.presetId && playGenre(s.presetId)"
+            >
+              {{ s.title }}
+            </button>
+          </div>
+        </div>
+      </section>
     </template>
 
     <template v-if="tab === 'wave' && !loading && !error">
@@ -233,6 +272,31 @@ onMounted(loadCollection);
 </template>
 
 <style scoped>
+.genre-group {
+  margin-bottom: var(--space-4);
+}
+.genre-head,
+.genre-head-static {
+  font-size: var(--text-md);
+  font-weight: 600;
+  color: var(--color-text-primary);
+  margin: 0 0 var(--space-2);
+  padding: 0;
+}
+button.genre-head {
+  border: none;
+  background: none;
+  cursor: pointer;
+  text-align: left;
+}
+button.genre-head:hover {
+  color: var(--color-accent-text);
+}
+.genre-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
 .tabs {
   display: flex;
   gap: var(--space-2);
