@@ -91,6 +91,9 @@ versioning follows [Semantic Versioning](https://semver.org/).
   above the tab bar; the scrollable content is allowed to shrink in the flex shell.
 - Light theme rebuilt on true-neutral grays: no lavender cast, softer borders, stronger
   diffuse card shadows, deeper semantic colors for pills and status text.
+- Accent color changed from indigo/lavender to steel blue in both themes (buttons,
+  links, focus rings, progress and equalizers follow the tokens; contrast verified
+  at 4.6:1 or better for every text pairing).
 - Reading measure on wide screens: track lists (Music, Search, Collection), the queue
   and PromoDJ mixes are capped at 1024px like the collection header, and Settings is a
   centered 1024px column instead of stretching full width; cover images decode async.
