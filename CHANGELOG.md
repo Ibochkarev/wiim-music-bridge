@@ -69,7 +69,8 @@ versioning follows [Semantic Versioning](https://semver.org/).
 - Search: inline input+button form, locale-grouped result counts (1 055 827), two-line card titles,
   no blank subtitle on artist cards, swipeable type tabs on phones.
 - Queue: inline two-step clear confirmation instead of a native dialog, auto-scroll to the current
-  track on open, uniform row heights with the duration always visible on phones.
+  track on open, uniform row heights with the duration always visible on phones, and spacing between
+  the clear-queue header and the list (was flush).
 
 ## [0.2.0] - 2026-12-10
 

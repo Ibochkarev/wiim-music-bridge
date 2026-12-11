@@ -95,6 +95,7 @@ watch(
 .head {
   justify-content: space-between;
   align-items: center;
+  margin-bottom: var(--space-3);
 }
 .head .section-title {
   min-width: 0;
