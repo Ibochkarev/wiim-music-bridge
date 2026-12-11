@@ -132,6 +132,12 @@ export function loadConfig(argv = process.argv.slice(2)) {
     pollIntervalMs: Number(process.env.WMB_POLL_INTERVAL_MS || 2000),
     // Requests per minute per client IP on protected endpoints.
     rateLimitPerMin: Number(process.env.WMB_RATE_LIMIT || 120),
+    // Extra Host names the browser API answers to (DNS-rebinding defense);
+    // loopback, the advertise IP and local interfaces are always allowed.
+    allowedHosts: String(getArg('--allowed-hosts', process.env.WMB_ALLOWED_HOSTS || ''))
+      .split(',')
+      .map((h) => h.trim().toLowerCase())
+      .filter(Boolean),
     // Advertised ContentDirectory search capabilities (empty string disables).
     searchCaps: process.env.WMB_SEARCH_CAPS ?? 'dc:title,upnp:artist,upnp:album',
   };

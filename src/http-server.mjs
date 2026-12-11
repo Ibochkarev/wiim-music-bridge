@@ -12,6 +12,8 @@ import { parseSoapArgs } from './dlna/soap.mjs';
 import { serveMedia } from './streaming/media.mjs';
 import { serveYandexStream } from './streaming/yandex-proxy.mjs';
 import { serveRadioStream } from './streaming/radio-proxy.mjs';
+import { createCsrfGuard } from './security/csrf.mjs';
+import { collectAllowedHosts, isAllowedHost } from './security/hosts.mjs';
 import { log, warn } from './utils/log.mjs';
 
 /**
@@ -30,6 +32,8 @@ export function createHttpServer(deps) {
  * @returns {(req: import('node:http').IncomingMessage, res: import('node:http').ServerResponse) => Promise<any>}
  */
 export function createRequestHandler({ config, udn, localCatalog, yandexClient, catalogs, registry, admin, api, staticHandler }) {
+  const allowedHosts = collectAllowedHosts(config);
+  const csrf = createCsrfGuard();
   const contentDirectory = createContentDirectory({
     catalogs,
     friendlyName: config.friendlyName,
@@ -263,6 +267,13 @@ export function createRequestHandler({ config, udn, localCatalog, yandexClient, 
       }
 
       if (!isPublicPath(url.pathname)) {
+        // DNS-rebinding defense: the Host must be one of ours (loopback, LAN
+        // interface addresses, configured hostnames). An attacker domain
+        // resolving here has Origin == Host, so the origin check below
+        // alone would wave it through.
+        if (!isAllowedHost(req, allowedHosts)) {
+          return sendText(res, 403, 'host not allowed');
+        }
         const rate = checkRateLimit(req.socket.remoteAddress || 'unknown');
         if (rate.limited) {
           res.writeHead(429, { 'Retry-After': String(rate.retryAfterSec), 'Content-Type': 'text/plain; charset=utf-8' });
@@ -272,8 +283,19 @@ export function createRequestHandler({ config, udn, localCatalog, yandexClient, 
           res.writeHead(401, { 'WWW-Authenticate': 'Basic realm="WiiM Music Bridge"' });
           return res.end('unauthorized');
         }
-        if (['POST', 'PUT', 'DELETE'].includes(req.method || '') && !isSameOriginRequest(req)) {
-          return sendText(res, 403, 'cross-origin request rejected');
+        if (req.method === 'GET' && url.pathname === '/api/csrf-token') {
+          res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', Server: config.serverName });
+          return res.end(JSON.stringify({ ok: true, token: csrf.token }));
+        }
+        if (['POST', 'PUT', 'DELETE'].includes(req.method || '')) {
+          // Token first (cross-origin pages cannot read it or set the
+          // header), origin check second as defense in depth.
+          if (!csrf.isValid(headerValue(req.headers['x-csrf-token']))) {
+            return sendText(res, 403, 'invalid csrf token');
+          }
+          if (!isSameOriginRequest(req)) {
+            return sendText(res, 403, 'cross-origin request rejected');
+          }
         }
       }
 

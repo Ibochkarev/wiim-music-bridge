@@ -280,6 +280,59 @@ test('Search detects the requested media class', async () => {
   }
 });
 
+test('csrf token endpoint issues a token and mutations require it', async () => {
+  const { base, close } = await startServer();
+  try {
+    const tokenRes = await fetch(`${base}/api/csrf-token`);
+    assert.equal(tokenRes.status, 200);
+    const { token } = await tokenRes.json();
+    assert.equal(typeof token, 'string');
+    assert.ok(token.length >= 32);
+
+    // Mutation without the token is rejected before reaching the handler.
+    const noToken = await fetch(`${base}/admin/api/logs/clear`, { method: 'POST' });
+    assert.equal(noToken.status, 403);
+
+    const wrongToken = await fetch(`${base}/admin/api/logs/clear`, {
+      method: 'POST',
+      headers: { 'x-csrf-token': 'wrong-token' },
+    });
+    assert.equal(wrongToken.status, 403);
+
+    const withToken = await fetch(`${base}/admin/api/logs/clear`, {
+      method: 'POST',
+      headers: { 'x-csrf-token': token },
+    });
+    assert.equal(withToken.status, 200);
+  } finally {
+    await close();
+  }
+});
+
+test('unknown Host is rejected (DNS-rebinding defense), configured hosts pass', async () => {
+  const http = await import('node:http');
+  const { base, close } = await startServer({ config: { allowedHosts: ['bridge.test'] } });
+  const port = Number(new URL(base).port);
+  const getWithHost = (host) =>
+    new Promise((resolve, reject) => {
+      const req = http.get({ host: '127.0.0.1', port, path: '/admin/api/logs', headers: { Host: host } }, (res) => {
+        res.resume();
+        res.on('end', () => resolve(res.statusCode));
+      });
+      req.on('error', reject);
+    });
+  try {
+    assert.equal(await getWithHost('evil.example.com'), 403);
+    assert.equal(await getWithHost('bridge.test'), 200);
+    assert.equal(await getWithHost(`127.0.0.1:${port}`), 200);
+    // DLNA descriptions stay reachable regardless of Host (renderer uses the IP).
+    const dlna = await fetch(`${base}/device.xml`, { headers: {} });
+    assert.equal(dlna.status, 200);
+  } finally {
+    await close();
+  }
+});
+
 test('rate limits protected endpoints but not DLNA', async () => {
   const { base, close } = await startServer({ config: { rateLimitPerMin: 3 } });
   try {

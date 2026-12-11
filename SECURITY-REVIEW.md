@@ -1,7 +1,7 @@
 # Security Review
 
-Дата: 2026-12-10
-Версия: 0.2.0, commit на момент проверки `b87cd2a`
+Дата: 2026-12-11
+Версия: 0.4.0 (main после релиза), commit на момент проверки — см. `git log`
 Тип проверки: **code-level security review + автоматические проверки**. Это не penetration test.
 
 ## 1. Что проверено
@@ -10,7 +10,8 @@
 |---|---|---|---|
 | Basic Auth | сравнение учётных данных | PASS | `timingSafeEqual` в `src/http-server.mjs` |
 | Защита маршрутов | `/admin/*`, `/api/*` требуют auth при заданном пароле | PASS | Публичны только DLNA/stream/healthz |
-| CSRF | Origin / Sec-Fetch-Site для POST/PUT/DELETE | PASS | Cross-origin отклоняется |
+| CSRF | HMAC-токен (`x-csrf-token`) + Origin/Sec-Fetch-Site для POST/PUT/DELETE | PASS | Токен из `GET /api/csrf-token`; cross-origin и form-POST отклоняются |
+| DNS rebinding | Host allowlist для `/api/*` и `/admin/*` | PASS | Loopback + LAN-интерфейсы + `WMB_ALLOWED_HOSTS`; чужой Host → 403 |
 | Rate limiting | лимит на защищённые endpoints | PASS | In-memory per IP, `WMB_RATE_LIMIT` (default 120/мин), 429 + Retry-After |
 | SSRF | streaming proxy | PASS | Только track ID провайдера; upstream allowlist `*.yandex.net/ru/com` по финальному URL |
 | Input validation | track ID, IPv4, query length, SOAP body size | PASS | Регулярки и лимиты |
@@ -38,7 +39,7 @@
 | Риск | Уровень | Комментарий |
 |---|---|---|
 | Basic auth без HTTPS | Medium (условно) | Base64 не шифрует. Рекомендуется включить HTTPS или reverse proxy; DLNA-порт остаётся HTTP |
-| Нет CSRF-токена | Low | Origin/Sec-Fetch-Site проверка покрывает сценарий; токен не нужен для same-origin SPA |
+| CSRF-токен stateless | Low | HMAC от per-process секрета; живёт до перезапуска, SPA переполучает при 403 |
 | Rate limit в памяти | Low | Сбрасывается при рестарте; достаточно для LAN |
 | Нет HSTS | Low | DLNA требует HTTP; HSTS сломал бы сценарий |
 | Сервер с��ушает `0.0.0.0` | Low | Требуется для DLNA; admin API защищён паролем (если задан) |

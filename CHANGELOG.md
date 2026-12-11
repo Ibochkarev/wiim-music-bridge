@@ -9,6 +9,11 @@ versioning follows [Semantic Versioning](https://semver.org/).
 ## [0.4.0] - 2026-12-11
 
 ### Added
+- CSRF tokens for browser-facing mutations: `GET /api/csrf-token` issues a per-process
+  HMAC token required in the `x-csrf-token` header (the SPA attaches and refreshes it
+  automatically), on top of the existing Origin check.
+- Host allowlist for the Web API/admin surface (loopback, LAN interfaces, `WMB_ALLOWED_HOSTS`)
+  as a DNS-rebinding defense; unknown Host headers get 403.
 - Yandex genres tree (36 genres, 159 subgenres) in the Web UI Discovery tab and in DLNA
   (Discovery → Genres), joined with playable wave stations: 27 top genres and 134
   subgenres resolve to `genre:<id>` rotor stations. Audiobook genres exist in the tree

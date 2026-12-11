@@ -25,20 +25,39 @@ export class ApiError extends Error {
 
 const DEFAULT_TIMEOUT_MS = 10_000;
 
+/** CSRF token cached from GET /api/csrf-token; refetched once after a 403. */
+let csrfToken: string | null = null;
+
+async function ensureCsrfToken(): Promise<string> {
+  if (csrfToken) return csrfToken;
+  const res = await fetch('/api/csrf-token');
+  if (!res.ok) throw new ApiError(res.status, 'csrf_fetch_failed', res.statusText);
+  const data = (await res.json()) as { token?: string };
+  if (!data.token) throw new ApiError(0, 'csrf_fetch_failed', 'Network error');
+  csrfToken = data.token;
+  return csrfToken;
+}
+
 /**
  * Fetch wrapper: JSON, HTTP error mapping, 10s timeout via AbortController.
+ * Mutating requests carry the CSRF token header; a 403 refreshes the token
+ * and retries once (the first attempt changed nothing server-side).
  * @param {string} path same-origin path, e.g. /api/playback/state
  * @param {RequestInit} [options]
  * @returns {Promise<T>}
  */
-async function request<T>(path: string, options: RequestInit = {}, timeoutMs = DEFAULT_TIMEOUT_MS): Promise<T> {
+async function request<T>(path: string, options: RequestInit = {}, timeoutMs = DEFAULT_TIMEOUT_MS, retried = false): Promise<T> {
+  const method = (options.method || 'GET').toUpperCase();
+  const mutating = method !== 'GET' && method !== 'HEAD';
   const controller = new AbortController();
   const timer = window.setTimeout(() => controller.abort(), timeoutMs);
   try {
+    const headers: Record<string, string> = { 'Content-Type': 'application/json', ...((options.headers as Record<string, string>) || {}) };
+    if (mutating) headers['x-csrf-token'] = await ensureCsrfToken();
     const res = await fetch(path, {
       ...options,
       signal: controller.signal,
-      headers: { 'Content-Type': 'application/json', ...(options.headers || {}) },
+      headers,
     });
     const text = await res.text();
     let data: any = {};
@@ -48,6 +67,11 @@ async function request<T>(path: string, options: RequestInit = {}, timeoutMs = D
       data = { raw: text };
     }
     if (!res.ok) {
+      // Stale/rotated CSRF token after a server restart: refresh and retry once.
+      if (mutating && res.status === 403 && !retried) {
+        csrfToken = null;
+        return request<T>(path, options, timeoutMs, true);
+      }
       const code = data?.error?.code ?? (res.status === 401 ? ErrorCode.Unauthorized : 'http_error');
       const message = data?.error?.message ?? res.statusText;
       throw new ApiError(res.status, code, message);

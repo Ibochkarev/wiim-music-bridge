@@ -28,7 +28,10 @@
 
 ## Известные ограничения (до 1.0)
 
-- Нет rate limiting и CSRF-защиты для admin-операций (Basic auth + LAN).
+- Мутации Web API/admin требуют CSRF-токен (`GET /api/csrf-token`, заголовок
+  `x-csrf-token`) плюс проверку Origin; Host заголовок обязан входить в allowlist
+  (loopback, LAN-интерфейсы, `WMB_ALLOWED_HOSTS`) — защита от DNS rebinding.
+  Токен stateless и живёт до перезапуска сервера; SPA переполучает его при 403.
 - Basic auth передаётся в base64: без TLS это не защита от прослушивания. Включите HTTPS (`WMB_TLS_CERT/WMB_TLS_KEY`) или reverse proxy; DLNA-порт при этом остаётся HTTP.
 - Адаптер использует неофициальные API Яндекса; это не влияет на безопасность,
   но может ломаться при изменениях.

@@ -19,6 +19,7 @@
 | `WMB_SEARCH_CAPS` | — | `dc:title,upnp:artist,upnp:album` | Реклама ContentDirectory Search; пусто — отключить |
 | `WMB_ADMIN_USER` | — | `admin` | Логин admin-панели |
 | `WMB_ADMIN_PASSWORD` | — | пусто | Пароль Basic-auth для `/admin*` и `/api/*`; пусто = без защиты (только LAN) |
+| `WMB_ALLOWED_HOSTS` | `--allowed-hosts` | пусто | Доп. Host-имена для Web API/admin (DNS-rebinding defense), через запятую; loopback и LAN-IP разрешены всегда |
 | `WMB_TLS_CERT` | `--tls-cert` | пусто | Путь к сертификату; вместе с ключом включает HTTPS для Web UI/API |
 | `WMB_TLS_KEY` | `--tls-key` | пусто | Путь к ключу |
 | `WMB_WEB_PORT` | `--web-port` | `8443` | HTTPS-порт Web UI (DLNA остаётся на `WMB_PORT`) |
