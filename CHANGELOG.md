@@ -45,6 +45,7 @@ versioning follows [Semantic Versioning](https://semver.org/).
 - Search tabs now re-run the search instead of rendering stale results of another type.
 - Yandex search pagination: "Load more" now fetches the next provider page instead of an empty slice.
 - Now Playing uses the two-column layout from 800px and fits 800x480 with almost no scrolling.
+- Russian plural forms for results/tracks/stations counts (1 результат, 2 результата, 5 результатов).
 
 ## [0.2.0] - 2026-12-10
 

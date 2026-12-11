@@ -3,7 +3,7 @@ import { computed, onMounted, ref } from 'vue';
 import { Heart, Pencil, Play, Plus, RefreshCw, Trash2, X } from 'lucide-vue-next';
 import { api } from '../services/api';
 import { useToast } from '../composables/useToast';
-import { useI18n } from '../i18n';
+import { tPlural, useI18n } from '../i18n';
 import type { MessageKey } from '../i18n/en';
 import CoverArt from '../components/ui/CoverArt.vue';
 import StatusPill from '../components/ui/StatusPill.vue';
@@ -190,8 +190,8 @@ onMounted(load);
         <span class="value big">{{ summary?.bestText ?? t('quality.unknown') }}</span>
       </div>
       <div class="metric">
-        <span class="label">{{ t('lossless.losslessCount', { count: summary?.lossless ?? 0 }) }}</span>
-        <span class="value">{{ t('lossless.stationsCount', { count: summary?.stations ?? 0 }) }}</span>
+        <span class="label">{{ tPlural('lossless.losslessCount', summary?.lossless ?? 0) }}</span>
+        <span class="value">{{ tPlural('lossless.stationsCount', summary?.stations ?? 0) }}</span>
       </div>
       <p class="muted small note">{{ t('lossless.note') }}</p>
     </section>

@@ -28,6 +28,18 @@ export function t(key: MessageKey, params?: Record<string, string | number>): st
   return text;
 }
 
+/**
+ * Count-aware label: picks one/few/many (Russian) or one/many (English).
+ * @param {MessageKey} key base key with One/Few/Many variants
+ * @param {number} count
+ * @returns {string}
+ */
+export function tPlural(key: MessageKey, count: number): string {
+  const rule = new Intl.PluralRules(locale.value).select(count);
+  const suffix = rule === 'one' ? 'One' : rule === 'few' ? 'Few' : 'Many';
+  return t(`${key}${suffix}` as MessageKey, { count });
+}
+
 export function setLanguage(lang: Language): void {
   locale.value = lang;
   localStorage.setItem(STORAGE_KEY, lang);

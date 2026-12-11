@@ -5,7 +5,7 @@ import { api } from '../services/api';
 import type { MusicItem } from '../types/api';
 import { usePlayer } from '../composables/usePlayer';
 import { useToast } from '../composables/useToast';
-import { useI18n } from '../i18n';
+import { tPlural, useI18n } from '../i18n';
 import TrackList from '../components/music/TrackList.vue';
 import ItemGrid from '../components/music/ItemGrid.vue';
 import EmptyState from '../components/ui/EmptyState.vue';
@@ -113,7 +113,7 @@ async function onLike(item: MusicItem): Promise<void> {
     <SkeletonList v-if="loading" :rows="8" />
 
     <template v-if="!loading && searched && !error">
-      <p class="muted small">{{ t('common.results', { count: total }) }}</p>
+      <p class="muted small">{{ tPlural('common.results', total) }}</p>
       <TrackList v-if="type === 'track' && items.length" :items="items" @play="onPlay" @queue="onQueue" @like="onLike" />
       <ItemGrid v-else-if="items.length" :items="items" />
       <EmptyState v-else :message="t('search.noResults')" :hint="t('search.hint')" />
