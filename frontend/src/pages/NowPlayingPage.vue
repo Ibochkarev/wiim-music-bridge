@@ -48,13 +48,12 @@ watch(
   { immediate: true }
 );
 const coverSrc = computed(() => currentQueueItem.value?.cover ?? playback.value?.track?.cover ?? providerTrack.value?.cover ?? null);
+const live = computed(() => Boolean(playback.value?.track) && duration.value <= 0);
 const title = computed(() => playback.value?.track?.title || providerTrack.value?.title || t('player.nothingPlaying'));
 const artist = computed(() => playback.value?.track?.artist || providerTrack.value?.artist || (live.value ? t('player.liveStream') : ''));
 const album = computed(() => playback.value?.track?.album || providerTrack.value?.album || '');
 const remaining = computed(() => Math.max(0, duration.value - position.value));
-const live = computed(() => Boolean(playback.value?.track) && duration.value <= 0);
 
-/** Next item in the server queue, shown as a small hint. */
 // What the server knows about the stream quality (the renderer reports none).
 const streamParts = computed(() => {
   const info = playback.value?.streamInfo;
@@ -111,92 +110,96 @@ async function likeCurrent(): Promise<void> {
   <div class="stack player">
     <div v-if="coverSrc" class="ambient" :style="{ backgroundImage: 'url(' + coverSrc + ')' }" aria-hidden="true" />
 
-    <section class="card hero">
-      <CoverArt :src="coverSrc" :alt="album || title" :icon="live && !coverSrc ? RadioIcon : undefined" class="hero-cover" />
-      <div class="hero-meta">
-        <h2 class="title">{{ title }}</h2>
-        <p class="artist muted">{{ artist }}</p>
-        <p v-if="album" class="album muted small">{{ album }}</p>
-        <div class="row pills">
-          <StatusPill :label="t(transportStateKey(playback?.transport?.state))" :tone="isOnline ? 'ok' : 'warning'" />
-          <StatusPill :label="playback?.device?.name ?? t('player.wiimOffline')" :tone="isOnline ? 'info' : 'warning'" />
+    <!-- One panel: artwork, metadata, progress and transport, as in Tidal/Yandex. -->
+    <section class="card player-card">
+      <div class="layout">
+        <div class="art-panel">
+          <CoverArt :src="coverSrc" :alt="album || title" :icon="live && !coverSrc ? RadioIcon : undefined" class="art" />
         </div>
-        <div class="row pills" :title="streamMime">
-          <StatusPill v-for="part in streamParts" :key="part" :label="part" tone="neutral" />
-          <StatusPill v-if="!streamParts.length" :label="t('quality.unknown')" tone="unknown" />
+
+        <div class="info-panel">
+          <div class="meta">
+            <h2 class="title">{{ title }}</h2>
+            <p class="artist muted">{{ artist }}</p>
+            <p v-if="album" class="album muted small">{{ album }}</p>
+            <div class="row pills">
+              <StatusPill :label="t(transportStateKey(playback?.transport?.state))" :tone="isOnline ? 'ok' : 'warning'" />
+              <StatusPill :label="playback?.device?.name ?? t('player.wiimOffline')" :tone="isOnline ? 'info' : 'warning'" />
+            </div>
+            <div class="row pills" :title="streamMime">
+              <StatusPill v-for="part in streamParts" :key="part" :label="part" tone="neutral" />
+              <StatusPill v-if="!streamParts.length" :label="t('quality.unknown')" tone="unknown" />
+            </div>
+          </div>
+
+          <div v-if="duration > 0" class="timeline">
+            <input
+              class="range"
+              type="range"
+              min="0"
+              :max="Math.max(duration, 1)"
+              step="1"
+              :value="position"
+              :aria-label="t('player.seek')"
+              :disabled="!isOnline || !duration"
+              :style="{ '--fill': progress + '%' }"
+              @change="onSeek"
+            />
+            <div class="row times muted small">
+              <span>{{ formatTime(position) }}</span>
+              <span>-{{ formatTime(remaining) }}</span>
+            </div>
+          </div>
+          <div v-else class="row live">
+            <span class="live-badge">LIVE</span>
+          </div>
+
+          <div class="row transport">
+            <button type="button" class="btn icon ghost" :disabled="!isOnline" :aria-label="t('common.previous')" @click="previous()">
+              <SkipBack :size="20" aria-hidden="true" />
+            </button>
+            <button type="button" class="btn icon primary big" :disabled="!isOnline" :aria-label="isPlaying ? t('common.pause') : t('common.play')" @click="toggle()">
+              <Pause v-if="isPlaying" :size="22" aria-hidden="true" />
+              <Play v-else :size="22" aria-hidden="true" />
+            </button>
+            <button type="button" class="btn icon ghost" :disabled="!isOnline" :aria-label="t('common.stop')" @click="stop()">
+              <Square :size="18" aria-hidden="true" />
+            </button>
+            <button type="button" class="btn icon ghost" :disabled="!isOnline" :aria-label="t('common.next')" @click="next()">
+              <SkipForward :size="20" aria-hidden="true" />
+            </button>
+          </div>
+
+          <div class="row utility">
+            <button type="button" class="btn icon ghost" :aria-label="t('common.like')" :disabled="!currentQueueItem" @click="likeCurrent">
+              <Heart :size="18" aria-hidden="true" />
+            </button>
+            <button type="button" class="btn icon ghost" :aria-label="t('nav.queue')" @click="router.push('/queue')">
+              <ListMusic :size="18" aria-hidden="true" />
+            </button>
+            <span class="spacer" />
+            <button type="button" class="btn icon ghost" :aria-label="playback?.muted ? t('player.unmute') : t('player.mute')" :disabled="!isOnline" @click="mute(!playback?.muted)">
+              <VolumeX v-if="playback?.muted" :size="18" aria-hidden="true" />
+              <Volume2 v-else :size="18" aria-hidden="true" />
+            </button>
+            <input
+              class="range volume"
+              type="range"
+              min="0"
+              max="100"
+              step="1"
+              :value="playback?.volume ?? 0"
+              :style="{ '--fill': (playback?.volume ?? 0) + '%' }"
+              :aria-label="t('player.volume')"
+              :disabled="!isOnline"
+              @change="onVolume"
+            />
+            <span class="muted small vol-value">{{ playback?.volume ?? '—' }}</span>
+          </div>
+
+          <p v-if="upNext && !live" class="muted small up-next">{{ t('player.upNext') }}: {{ upNext.title }} · {{ upNext.artist }}</p>
         </div>
       </div>
-    </section>
-
-    <section class="card controls">
-      <div v-if="duration > 0" class="seek">
-        <input
-          class="range"
-          type="range"
-          min="0"
-          :max="Math.max(duration, 1)"
-          step="1"
-          :value="position"
-          :aria-label="t('player.seek')"
-          :disabled="!isOnline || !duration"
-          :style="{ '--fill': progress + '%' }"
-          @change="onSeek"
-        />
-        <div class="row times muted small">
-          <span>{{ formatTime(position) }}</span>
-          <span>-{{ formatTime(remaining) }}</span>
-        </div>
-      </div>
-
-      <div v-else class="row live">
-        <span class="live-badge">LIVE</span>
-        <span class="muted small">{{ t('player.liveStream') }}</span>
-      </div>
-
-      <div class="row buttons">
-        <button type="button" class="btn icon ghost" :disabled="!isOnline" :aria-label="t('common.previous')" @click="previous()">
-          <SkipBack :size="20" aria-hidden="true" />
-        </button>
-        <button type="button" class="btn icon primary big" :disabled="!isOnline" :aria-label="isPlaying ? t('common.pause') : t('common.play')" @click="toggle()">
-          <Pause v-if="isPlaying" :size="22" aria-hidden="true" />
-          <Play v-else :size="22" aria-hidden="true" />
-        </button>
-        <button type="button" class="btn icon ghost" :disabled="!isOnline" :aria-label="t('common.stop')" @click="stop()">
-          <Square :size="18" aria-hidden="true" />
-        </button>
-        <button type="button" class="btn icon ghost" :disabled="!isOnline" :aria-label="t('common.next')" @click="next()">
-          <SkipForward :size="20" aria-hidden="true" />
-        </button>
-      </div>
-
-      <div class="row secondary">
-        <button type="button" class="btn icon ghost" :aria-label="t('common.like')" :disabled="!currentQueueItem" @click="likeCurrent">
-          <Heart :size="18" aria-hidden="true" />
-        </button>
-        <button type="button" class="btn icon ghost" :aria-label="t('nav.queue')" @click="router.push('/queue')">
-          <ListMusic :size="18" aria-hidden="true" />
-        </button>
-        <span class="spacer" />
-        <button type="button" class="btn icon ghost" :aria-label="playback?.muted ? t('player.unmute') : t('player.mute')" :disabled="!isOnline" @click="mute(!playback?.muted)">
-          <VolumeX v-if="playback?.muted" :size="18" aria-hidden="true" />
-          <Volume2 v-else :size="18" aria-hidden="true" />
-        </button>
-        <input
-          class="range volume"
-          type="range"
-          min="0"
-          max="100"
-          step="1"
-          :value="playback?.volume ?? 0"
-          :style="{ '--fill': (playback?.volume ?? 0) + '%' }"
-          :aria-label="t('player.volume')"
-          :disabled="!isOnline"
-          @change="onVolume"
-        />
-        <span class="muted small vol-value">{{ playback?.volume ?? '—' }}</span>
-      </div>
-
-      <p v-if="upNext && !live" class="muted small up-next">{{ t('player.upNext') }}: {{ upNext.title }} · {{ upNext.artist }}</p>
     </section>
 
     <section v-if="upcoming.length" class="card stack queue-preview">
@@ -216,7 +219,7 @@ async function likeCurrent(): Promise<void> {
 
 <style scoped>
 .player {
-  max-width: 56rem;
+  max-width: 62rem;
   margin: 0 auto;
 }
 /* Ambient cover glow behind the player (fixed, so no scroll repaint cost). */
@@ -230,22 +233,31 @@ async function likeCurrent(): Promise<void> {
   opacity: 0.18;
   pointer-events: none;
 }
-.hero {
-  display: flex;
-  gap: var(--space-5);
-  align-items: center;
-  flex-wrap: wrap;
+.player-card {
+  padding: var(--space-6);
 }
-.hero-cover {
-  width: min(15rem, 38vw);
-  flex: 0 0 auto;
+.layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-6);
+  align-items: start;
+}
+.art-panel {
+  width: min(100%, 18rem);
+  margin-inline: auto;
+}
+.art {
+  width: 100%;
   border-radius: var(--radius-xl);
-  overflow: hidden;
   box-shadow: var(--shadow-md);
 }
-.hero-meta {
-  flex: 1;
-  min-width: 12rem;
+.info-panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+  min-width: 0;
+}
+.meta {
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
@@ -263,14 +275,12 @@ async function likeCurrent(): Promise<void> {
   font-size: var(--text-xs);
 }
 .pills {
+  flex-wrap: wrap;
+}
+.pills:first-of-type {
   margin-top: var(--space-1);
 }
-.controls {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-3);
-}
-.seek .range {
+.timeline .range {
   width: 100%;
 }
 .range {
@@ -306,7 +316,7 @@ async function likeCurrent(): Promise<void> {
   font-variant-numeric: tabular-nums;
 }
 .live {
-  justify-content: center;
+  justify-content: flex-start;
   gap: var(--space-2);
 }
 .live-badge {
@@ -318,28 +328,29 @@ async function likeCurrent(): Promise<void> {
   border-radius: var(--radius-full);
   padding: 0.0625rem 0.5rem;
 }
-.buttons {
+.transport {
   justify-content: center;
-  gap: var(--space-3);
+  gap: var(--space-4);
 }
 /* Music-player convention: round transport controls. */
-.buttons .btn,
-.secondary .btn {
+.transport .btn,
+.utility .btn {
   border-radius: 50%;
 }
 .big {
   min-width: 3.5rem;
   min-height: 3.5rem;
 }
-.secondary {
-  justify-content: center;
+.utility {
   gap: var(--space-2);
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--color-border);
 }
-.secondary .spacer {
+.utility .spacer {
   flex: 1;
 }
 .range.volume {
-  max-width: 12rem;
+  width: 8rem;
 }
 .vol-value {
   min-width: 2ch;
@@ -353,7 +364,6 @@ async function likeCurrent(): Promise<void> {
   white-space: nowrap;
 }
 .queue-preview {
-  grid-column: 1 / -1;
   gap: var(--space-2);
 }
 .card-head {
@@ -387,36 +397,46 @@ async function likeCurrent(): Promise<void> {
   white-space: nowrap;
 }
 
-/* Side-by-side when there is room (7" landscape 800x480 and up). */
+/* Artwork beside the controls when there is room (Tidal/Yandex pattern). */
 @media (min-width: 50rem) {
-  .player {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    align-items: stretch;
-    gap: var(--space-4);
+  .layout {
+    grid-template-columns: minmax(0, 20rem) minmax(0, 1fr);
+    gap: var(--space-8);
   }
-  .controls {
-    justify-content: space-between;
+  .art-panel {
+    width: 100%;
+  }
+  .art {
+    border-radius: var(--radius-xl);
   }
 }
 
-/* Short screens: compact spacing so the player fits without scrolling. */
+/* Phones: keep artwork below the Tidal-style large block so transport stays reachable. */
+@media (max-width: 49.9375rem) {
+  .player-card {
+    padding: var(--space-4);
+  }
+  .layout {
+    gap: var(--space-4);
+  }
+  .art-panel {
+    width: min(100%, 14rem);
+  }
+  .info-panel {
+    gap: var(--space-4);
+  }
+}
+
+/* Short screens: compact rhythm so the player fits without scrolling. */
 @media (max-height: 40rem) {
   .player {
     gap: var(--space-2);
   }
-  .hero {
-    flex-wrap: nowrap;
-  }
-  .hero-meta {
-    min-width: 0;
-  }
-  .hero-cover {
-    width: min(8rem, 24vw);
-  }
-  .hero,
-  .controls {
+  .player-card {
     padding: var(--space-3);
+  }
+  .info-panel {
+    gap: var(--space-2);
   }
   .big {
     min-width: 3rem;
@@ -424,6 +444,15 @@ async function likeCurrent(): Promise<void> {
   }
   .title {
     font-size: var(--text-lg);
+  }
+}
+@media (max-height: 40rem) and (min-width: 50rem) {
+  .layout {
+    grid-template-columns: minmax(0, 10rem) minmax(0, 1fr);
+    gap: var(--space-4);
+  }
+  .art-panel {
+    width: 100%;
   }
 }
 </style>

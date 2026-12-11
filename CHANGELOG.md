@@ -54,8 +54,9 @@ versioning follows [Semantic Versioning](https://semver.org/).
 - Network/provider errors are mapped to localized, human-readable messages instead of raw `fetch failed`.
 - Empty states get an icon and calmer composition; duplicate search hint removed.
 - AAC 96 kbps is no longer labeled "Lossy 192"; a generic Lossy status is used for sub-192 bitrates.
-- Now Playing: equal-height player cards, larger track title, live subtitle for streams without an artist,
-  correct aria-label for the seek slider, radio icon instead of a bare initial when a station has no art.
+- Now Playing redesigned as one Tidal/Yandex-style panel: artwork beside metadata, timeline and
+  transport in a single card; equal-height spacing removed, larger track title, no duplicate live label,
+  compact mobile artwork so transport fits the viewport; radio icon instead of a bare initial.
 
 ## [0.2.0] - 2026-12-10
 
