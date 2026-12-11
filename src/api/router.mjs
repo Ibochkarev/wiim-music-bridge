@@ -414,11 +414,14 @@ export function createApi({ yandexClient, yandexCatalog, lossless, stationStore,
         const { offset, limit } = pageArgs(url);
         // Keep the WiiM Home "Search: <query>" folder in sync with the last search.
         if (yandexCatalog) yandexCatalog.setQuery(q);
-        const data = await yandexClient.search(q, Math.min(offset + limit, 100), type);
+        const PAGE_SIZE = 20; // the adapter returns one provider page per call
+        const page = Math.floor(offset / PAGE_SIZE);
+        const data = await yandexClient.search(q, PAGE_SIZE, type, page);
         const key = { track: 'tracks', album: 'albums', artist: 'artists', playlist: 'playlists' }[type] || 'tracks';
         const mapItem = { tracks: trackItem, albums: albumItem, artists: artistItem, playlists: playlistItem }[key];
         const all = (data[key] || []).map(mapItem);
-        return ok(res, { items: all.slice(offset, offset + limit), total: Number(data.total ?? all.length), offset, limit }), true;
+        const within = offset - page * PAGE_SIZE;
+        return ok(res, { items: all.slice(within, within + limit), total: Number(data.total ?? all.length), offset, limit }), true;
       }
 
       const listEndpoints = {

@@ -130,12 +130,13 @@ export function createYandexClient(config) {
    * @param {string} query
    * @param {number} [limit]
    * @param {string} [kind]
+   * @param {number} [page]
    */
-  function search(query, limit = 25, kind = 'track') {
-    const key = `${query}::${limit}::${kind}`;
+  function search(query, limit = 25, kind = 'track', page = 0) {
+    const key = `${query}::${limit}::${kind}::${page}`;
     const cached = cache.search.get(key);
     if (cached && Date.now() - cached.at < LIST_CACHE_TTL_MS) return Promise.resolve(cached.data);
-    return run(['search', query, '--limit', String(limit), '--type', kind]).then((data) => {
+    return run(['search', query, '--limit', String(limit), '--type', kind, '--page', String(page)]).then((data) => {
       cache.search.set(key, { at: Date.now(), data });
       return data;
     });

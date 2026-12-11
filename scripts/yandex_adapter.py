@@ -152,7 +152,8 @@ def playlist_card(p, owner=None):
 def cmd_search(args):
     client = get_client()
     kind = getattr(args, 'type', None) or 'track'
-    res = client.search(args.query, type_=kind, page=0)
+    page = max(0, getattr(args, 'page', 0) or 0)
+    res = client.search(args.query, type_=kind, page=page)
     limit = max(1, args.limit or 20)
     if kind == 'album':
         items = [album_card(a) for a in ((getattr(res, 'albums', None).results if res and getattr(res, 'albums', None) else []) or [])[:limit]]
@@ -633,7 +634,7 @@ def cmd_wave_shake(args):
 def main():
     p = argparse.ArgumentParser()
     sub = p.add_subparsers(dest='cmd', required=True)
-    s = sub.add_parser('search'); s.add_argument('query'); s.add_argument('--limit', type=int, default=20); s.add_argument('--type', default='track'); s.set_defaults(func=cmd_search)
+    s = sub.add_parser('search'); s.add_argument('query'); s.add_argument('--limit', type=int, default=20); s.add_argument('--page', type=int, default=0); s.add_argument('--type', default='track'); s.set_defaults(func=cmd_search)
     l = sub.add_parser('liked'); l.add_argument('--limit', type=int, default=30); l.add_argument('--offset', type=int, default=0); l.set_defaults(func=cmd_liked)
     r = sub.add_parser('resolve'); r.add_argument('track'); r.set_defaults(func=cmd_resolve)
     la = sub.add_parser('liked-albums'); la.add_argument('--limit', type=int, default=50); la.add_argument('--offset', type=int, default=0); la.set_defaults(func=cmd_liked_albums)
