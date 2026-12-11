@@ -6,6 +6,8 @@ versioning follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-11
+
 ### Added
 - Provider registry shared by DLNA and the Web API.
 - Radio streaming mode (infinite streams, ICY passthrough, reconnect, abort).

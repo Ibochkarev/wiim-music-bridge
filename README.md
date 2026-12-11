@@ -4,7 +4,7 @@ A local UPnP/DLNA bridge that lets you browse and play music services on **WiiM*
 
 WiiM Home has no native integration for many music services. This project exposes them as a standard **UPnP/DLNA MediaServer**, so WiiM Home's *Home Music Share* can browse the catalog and the WiiM renderer plays the audio. The first provider is **Yandex Music**.
 
-> Status: pre-1.0. Verified on a real WiiM Pro with WiiM Home; the Web UI/Web Player is under active development.
+> Status: pre-1.0 (latest release: v0.3.0). Verified on a real WiiM Pro with WiiM Home across all four providers; the Web UI/Web Player is under active development.
 
 ## Features
 
@@ -12,14 +12,29 @@ WiiM Home has no native integration for many music services. This project expose
 - Yandex Music catalog: search, liked tracks/albums/artists/playlists, own playlists, albums, artists, listening history, new releases, chart, personal playlists (Playlist of the Day, Premiere, ...), My Wave.
 - HTTP audio streaming with `GET/HEAD/Range`, seek support, no transcoding.
 - Lossless FLAC when the service provides it, MP3 fallback otherwise.
+- Radio streaming mode: infinite streams with ICY passthrough and reconnect; LIVE label
+  and stream quality (codec/resolution/bitrate) shown in Now Playing.
 - Stable object IDs, provider-side pagination, in-memory caching.
 - Web UI + Web Player (Vue 3 + TypeScript + Vite) at `/`: catalog, search, queue, device
-  selection, mini player / Now Playing, monitoring and settings.
+  selection, mini player / Now Playing, monitoring and settings. Light/dark/system themes,
+  EN/RU interface, responsive from FullHD down to phones.
 - WiiM controller: SSDP discovery, manual device add, AVTransport and RenderingControl
   (play/pause/stop/next/previous/seek/volume/mute), playback state over SSE.
 - Optional HTTP Basic auth for admin and control APIs.
 - Optional HTTPS for the Web UI/API (DLNA and media stay on HTTP for the renderer).
 - Node.js + Python; no database. The Vue frontend is built at development time and served by the same Node process.
+
+## Screenshots
+
+Web UI at 1440×990 (dark theme):
+
+![Now Playing](assets/readme/now-playing.png)
+
+![Overview](assets/readme/overview.png)
+
+![Radio Record stations](assets/readme/radio-record.png)
+
+![Music collection](assets/readme/music.png)
 
 ## Architecture
 
@@ -58,7 +73,7 @@ The Python adapter is the only component that talks to Yandex Music.
 
 ## Supported devices
 
-- **WiiM Pro** (verified: discovery, browse, MP3/FLAC playback, next/previous, pause/resume, seek).
+- **WiiM Pro** (verified: discovery, browse, playback, full transport matrix — play/pause/next/previous/seek/volume/mute/stop).
 - Other WiiM/Linkplay devices with DLNA Home Music Share are likely to work but are untested.
 
 ## Supported providers
@@ -159,7 +174,7 @@ We therefore say **Lossless Reported**, never "Lossless Verified". Details:
 - FLAC is not available for every track; MP3 fallback is used.
 - DLNA `Search` from the WiiM Home UI has not been observed; folder-based search is used.
 - `protocolInfo` is conservative (`audio/mpeg`) while the real MIME is sent in HTTP.
-- Podcasts and audiobooks are not implemented yet (roadmap).
+- Audiobooks are not implemented yet (roadmap); Radio Record podcasts and episodes are supported.
 - No transcoding, ever: if a format is unavailable, a different available format is used.
 
 ## Development
@@ -170,6 +185,9 @@ npm run typecheck        # JSDoc types (tsc --noEmit)
 npm run test -w wiim-music-bridge-web
 npm run typecheck:web
 npm run dev:web          # Vite dev server with proxy to :8899
+node scripts/ui-audit.mjs  # UI audit at 1440x990 + 1920x1080 via Chrome DevTools MCP
+#                          (needs the bridge and Vite dev server running; screenshots
+#                           and report.json land in .cache/ui-audit/)
 ```
 
 ## Troubleshooting

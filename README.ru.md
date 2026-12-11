@@ -6,7 +6,7 @@ WiiM Home не имеет встроенной интеграции со мно�
 
 Английская версия README (основная): [`README.md`](README.md).
 
-> Статус: pre-1.0. Проверено на реальном WiiM Pro с WiiM Home; Web UI/Web Player в активной разработке.
+> Статус: pre-1.0 (последний релиз: v0.3.0). Проверено на реальном WiiM Pro с WiiM Home по всем четырём провайдерам; Web UI/Web Player в активной разработке.
 
 ## Возможности
 
@@ -14,12 +14,25 @@ WiiM Home не имеет встроенной интеграции со мно�
 - Каталог Яндекс Музыки: поиск, избранные треки/альбомы/исполнители/плейлисты, свои плейлисты, альбомы, исполнители, история, новые релизы, чарт, персональные плейлисты (Плейлист дня, Премьера, ...), Моя волна.
 - HTTP-стриминг с `GET/HEAD/Range`, перемоткой и без перекодирования.
 - FLAC (lossless), когда сервис его отдаёт; иначе MP3 fallback.
+- Режим радио-потоков: бесконечные потоки с ICY-passthrough и reconnect; в Now Playing — метка LIVE и качество потока (кодек/разрешение/битрейт).
 - Стабильные ID объектов, пагинация на стороне провайдера, in-memory кэш.
-- Web UI + Web Player (Vue 3 + TypeScript + Vite) на `/`: каталог, поиск, очередь, выбор устройства, мини-плеер / Now Playing, мониторинг и настройки.
+- Web UI + Web Player (Vue 3 + TypeScript + Vite) на `/`: каталог, поиск, очередь, выбор устройства, мини-плеер / Now Playing, мониторинг и настройки. Темы светлая/тёмная/системная, интерфейс EN/RU, адаптив от FullHD до телефонов.
 - WiiM Controller: SSDP discovery, ручное добавление, AVTransport и RenderingControl (play/pause/stop/next/previous/seek/volume/mute), состояние через SSE.
 - Опциональная Basic-auth з��щита admin и control API.
 - Опциональный HTTPS для Web UI/API (DLNA и медиа остаются на HTTP для рендерера).
 - Node.js + Python; без базы данных. Vue-фронтенд собирается на этапе разработки и раздаётся тем же Node-процессом.
+
+## Скриншоты
+
+Web UI на 1440×990 (тёмная тема):
+
+![Сейчас играет](assets/readme/now-playing.png)
+
+![Обзор](assets/readme/overview.png)
+
+![Станции Radio Record](assets/readme/radio-record.png)
+
+![Коллекция музыки](assets/readme/music.png)
 
 ## Архитектура
 
@@ -36,7 +49,7 @@ Python-адаптер — единственный компонент, кото�
 
 ## Поддерживаемые устройства
 
-- **WiiM Pro** (проверено: обнаружение, browse, MP3/FLAC, next/previous, pause/resume, seek).
+- **WiiM Pro** (проверено: обнаружение, browse, воспроизведение, полная матрица транспорта — play/pause/next/previous/seek/volume/mute/stop).
 - Другие устройства WiiM/Linkplay с DLNA Home Music Share, вероятно, тоже подойдут, но не проверялись.
 
 ## Требования
@@ -99,7 +112,7 @@ WMB_ADMIN_PASSWORD=...           # защита /admin
 - FLAC есть не у каждого трека; тогда MP3.
 - DLNA `Search` из UI WiiM Home пока не наблюдался; работает поиск через папку.
 - `protocolInfo` консервативный (`audio/mpeg`), реальный MIME отдаётся в HTTP.
-- Подкасты и аудиокниги пока не реализованы.
+- Аудиокниги пока не реализованы; подкасты и эпизоды Radio Record поддерживаются.
 
 ## Разработка
 
@@ -109,6 +122,8 @@ npm run typecheck        # JSDoc-типы (tsc --noEmit)
 npm run test -w wiim-music-bridge-web
 npm run typecheck:web
 npm run dev:web          # Vite dev server с proxy на :8899
+node scripts/ui-audit.mjs  # аудит UI на 1440x990 + 1920x1080 через Chrome DevTools MCP
+#                          (нужны запущенные мост и Vite; скрины и report.json — в .cache/ui-audit/)
 ```
 
 ## Документация

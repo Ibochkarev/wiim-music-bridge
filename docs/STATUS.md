@@ -1,8 +1,8 @@
 # Project Status
 
-Снимок на 2026-12-10. Репозиторий: `github.com/Ibochkarev/wiim-music-bridge`, ветка `main`.
-Версия: `0.2.0` (pre-1.0). Опубликованы релизы `v0.1.0` и `v0.2.0`. Лицензия: Apache-2.0.
-Коммит на момент обновления: `fe58935` (последующие документальные коммиты не меняют код).
+Снимок на 2026-12-11. Репозиторий: `github.com/Ibochkarev/wiim-music-bridge`, ветка `main`.
+Версия: `0.3.0` (pre-1.0). Опубликованы релизы `v0.1.0`, `v0.2.0`, `v0.3.0`. Лицензия: Apache-2.0.
+Коммит кода на момент обновления: `f687b1c` (bump версии и документальные коммиты не меняют код).
 
 Легенда: ✅ PASS · ⚠️ PARTIAL · ⛔ BLOCKED · ❌ FAIL · ⬜ NOT TESTED.
 
@@ -17,9 +17,9 @@
 | 4. Provider Interface | ✅ PASS | Реестр провайдеров (`src/providers/registry.mjs`), единый `/stream/<provider>/<id>`, 4 провайдера, integration-тесты | `src/providers/*`, `PROVIDERS-IMPLEMENTATION-REPORT.md` | — |
 | 5. Admin UI / Web UI | ✅ PASS | Vue 3 SPA: 11 экранов, темы, en/ru, скелетоны, inline-ошибки, редактирование станций, параметры потока в «Сейчас играет», адаптив 1920→390 | `frontend/**`, `docs/admin-ui/*` | — |
 | 6. Безопасность | ⚠️ PARTIAL | Basic auth, CSRF Origin-check, allowlist, валидация, rate limiting, HTTPS, `.env` 600, CSP | `src/http-server.mjs`, `SECURITY-REVIEW.md` | Полный аудит, CSRF-токены; TLS для DLNA-порта невозможен по природе |
-| 7. Тестирование и QA | ⚠️ PARTIAL | **86 backend + 10 frontend** тестов, стресс, 10k каталог, Docker, чистая установка, браузерный UI-свип | `tests/**`, `docs/development/TEST-REPORT.md` | Длительные прогоны на устройстве |
+| 7. Тестирование и QA | ⚠️ PARTIAL | **87 backend + 10 frontend** тестов, стресс, 10k каталог, Docker, чистая установка, браузерный UI-свип | `tests/**`, `docs/development/TEST-REPORT.md` | Длительные прогоны на устройстве |
 | 8. Deployment и упаковка | ⚠️ PARTIAL | Native/systemd, Docker image + compose, ARM64-образ в VM | `deploy/*`, `docs/installation.md`, `ARM64-VALIDATION.md` | Реальное ARM-железо, SSDP в Docker на Linux |
-| 9. Open Source подготовка | ✅ PASS | README EN/RU, Apache-2.0, CONTRIBUTING/SECURITY/CoC/CHANGELOG, CI, релизы v0.1.0/v0.2.0 | корень репозитория, GitHub Releases | Теги следующих версий |
+| 9. Open Source подготовка | ✅ PASS | README EN/RU, Apache-2.0, CONTRIBUTING/SECURITY/CoC/CHANGELOG, CI, релизы v0.1.0/v0.2.0/v0.3.0 | корень репозитория, GitHub Releases | Теги следующих версий |
 | 10. Release Readiness | ⚠️ PARTIAL | Отчёт готовности, матрица совместимости WiiM | `docs/RELEASE-READINESS.md`, `LOSSLESS-WIIM-COMPATIBILITY.md` | Закрыть блокеры ниже |
 
 ## B. Поддержка провайдеров
@@ -55,14 +55,15 @@
 
 - WiiM Home: обнаружение, каталог, MP3/FLAC, Next/Previous, Pause/Resume/Seek — **11/11 команд**.
 - Web UI: все экраны, light/dark/system, en/ru, локализованные единицы времени,
-  адаптив 1920→390 (включая 7" 1024×600 и 800×480) без горизонтального overflow.
+  адаптив 1920→390 (включая 7" 1024×600 и 800×480) без горизонтального overflow;
+  скриптовый аудит 1440×990 и FullHD (`scripts/ui-audit.mjs`, Chrome DevTools MCP) — чисто.
 - Web Player: Play Now запускает поток на WiiM Pro; «Сейчас играет» показывает кодек/разрешение/битрейт
   из каталога и диагностики (WiiM не сообщает декодированный формат).
 - HTTPS для Web UI (`:8443`) с доверенным mkcert-сертификатом; DLNA/медиа остаются на HTTP (`:8899`).
 - Docker: образ собирается; контейнер отдаёт `/healthz`, SPA, admin API и реальный поиск.
 - Чистая установка из `git archive`: `npm ci`, venv + pip, frontend build, запуск без токена.
-- Тесты: **86 backend** (`node:test`), **10 frontend** (`vitest`); `tsc`/`vue-tsc` clean; CI зелёный.
-- Релизы: `v0.1.0` (PoC) и `v0.2.0` (Web UI/Player, WiiM Controller).
+- Тесты: **87 backend** (`node:test`), **10 frontend** (`vitest`); `tsc`/`vue-tsc` clean; CI зелёный.
+- Релизы: `v0.1.0` (PoC), `v0.2.0` (Web UI/Player, WiiM Controller) и `v0.3.0` (провайдеры Radio Record/PromoDJ/Lossless Radio, radio streaming, полировка Web UI).
 
 ## E. Блокеры до 1.0
 
