@@ -86,6 +86,9 @@ versioning follows [Semantic Versioning](https://semver.org/).
 - Collection detail pages restyled after WiiM Home: cover-wash gradient header, glass round
   back/refresh buttons, large centered cover, big round play button, find-on-page filter;
   the playing track's equalizer now overlays its cover thumbnail.
+- Mini player on phones is now a floating dark-glass pill (round cover, device name,
+  track · artist, white play/pause) with a progress hairline on its top edge, floating
+  above the tab bar; the scrollable content is allowed to shrink in the flex shell.
 
 ## [0.2.0] - 2026-12-10
 

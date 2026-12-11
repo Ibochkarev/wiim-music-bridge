@@ -56,6 +56,7 @@ const { t } = useI18n();
 }
 .content {
   flex: 1;
+  min-height: 0;
   overflow-y: auto;
   padding: var(--space-5);
   padding-bottom: var(--space-10);

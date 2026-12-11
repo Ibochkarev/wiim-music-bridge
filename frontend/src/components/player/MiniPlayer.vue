@@ -22,10 +22,12 @@ const positionLabel = computed(() => formatTime(playback.value?.positionSec));
 const isLive = computed(() => !(Number(playback.value?.durationSec) || Number(playback.value?.track?.durationSec) || 0));
 const durationLabel = computed(() => formatTime(playback.value?.durationSec || playback.value?.track?.durationSec));
 const offline = computed(() => !isOnline.value);
+const deviceName = computed(() => playback.value?.device?.name ?? t('player.wiimOffline'));
 </script>
 
 <template>
   <footer class="mini" aria-label="Mini player">
+    <div v-if="!isLive" class="top-progress" aria-hidden="true"><span :style="{ width: progress + '%' }" /></div>
     <button type="button" class="info" :aria-label="t('player.openNowPlaying')" :title="t('player.openNowPlaying')" @click="router.push('/now-playing')">
       <CoverArt :src="currentQueueItem?.cover ?? playback?.track?.cover" :alt="playback?.track?.album || title" :icon="isLive ? RadioIcon : undefined" class="art" />
       <span class="text">
@@ -33,10 +35,14 @@ const offline = computed(() => !isOnline.value);
         <span class="artist muted">{{ artist }}</span>
         <span v-if="offline" class="offline">{{ t('player.wiimOffline') }}</span>
       </span>
+      <span class="text m-text">
+        <span class="title">{{ deviceName }}</span>
+        <span class="artist">{{ title }}{{ artist ? ` · ${artist}` : '' }}</span>
+      </span>
       <ChevronUp :size="16" class="expand" aria-hidden="true" />
     </button>
     <div class="controls">
-      <button type="button" class="btn icon ghost" :disabled="offline" :aria-label="t('common.previous')" @click="previous()">
+      <button type="button" class="btn icon ghost prev-btn" :disabled="offline" :aria-label="t('common.previous')" @click="previous()">
         <SkipBack :size="18" aria-hidden="true" />
       </button>
       <button type="button" class="btn icon primary" :disabled="offline" :aria-label="isPlaying ? t('common.pause') : t('common.play')" @click="toggle()">
@@ -123,6 +129,12 @@ const offline = computed(() => !isOnline.value);
   font-size: var(--text-xs);
   color: var(--color-warning);
 }
+.top-progress {
+  display: none;
+}
+.m-text {
+  display: none;
+}
 .controls {
   display: flex;
   align-items: center;
@@ -154,10 +166,83 @@ const offline = computed(() => !isOnline.value);
   font-size: var(--text-xs);
   font-variant-numeric: tabular-nums;
 }
+/*
+ * Phones: floating dark glass pill above the tab bar (WiiM Home pattern).
+ * The desktop bar above keeps the full layout with progress and previous.
+ */
 @media (max-width: 39.9375rem) {
   .mini {
+    position: relative;
+    overflow: hidden;
+    color-scheme: dark;
     grid-template-columns: minmax(0, 1fr) auto;
-    padding-bottom: calc(var(--bottom-tabs-height) + var(--space-2));
+    /* Reserve room for the fixed tab bar so the pill floats above it. */
+    margin: var(--space-2) var(--space-3) calc(var(--bottom-tabs-height) + var(--space-2));
+    padding: var(--space-2) var(--space-3);
+    border: 1px solid rgb(255 255 255 / 0.12);
+    border-radius: var(--radius-xl);
+    background: rgb(22 22 27 / 0.94);
+    color: #fff;
+    box-shadow: 0 0.75rem 1.75rem rgb(0 0 0 / 0.35);
+    backdrop-filter: blur(1rem);
+    -webkit-backdrop-filter: blur(1rem);
+    min-height: 4rem;
+  }
+  .top-progress {
+    display: block;
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 3px;
+    background: rgb(255 255 255 / 0.18);
+  }
+  .top-progress span {
+    display: block;
+    height: 100%;
+    background: #fff;
+    transition: width 400ms var(--ease-standard);
+  }
+  .mini .art {
+    border-radius: 50%;
+  }
+  .info {
+    color: #fff;
+  }
+  .info:hover {
+    background: rgb(255 255 255 / 0.08);
+  }
+  .text {
+    display: none;
+  }
+  .m-text {
+    display: flex;
+  }
+  .m-text .artist {
+    color: rgb(255 255 255 / 0.62);
+  }
+  .expand {
+    display: none;
+  }
+  .prev-btn {
+    display: none;
+  }
+  .controls .btn.primary {
+    background: #fff;
+    border-color: #fff;
+    color: #111114;
+  }
+  .controls .btn.primary:hover:not(:disabled) {
+    background: #fff;
+  }
+  .controls .btn.ghost {
+    color: #fff;
+    background: transparent;
+    border-color: transparent;
+  }
+  .controls .btn.ghost:hover:not(:disabled) {
+    background: rgb(255 255 255 / 0.12);
+    border-color: transparent;
   }
   .progress-wrap {
     display: none;
