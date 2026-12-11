@@ -153,7 +153,7 @@ function menuStop(): void {
 
     <!-- WiiM Home-style stage: artwork, quality pill, metadata, timeline, transport. -->
     <section class="stage">
-      <CoverArt :src="coverSrc" :alt="album || title" :icon="live && !coverSrc ? RadioIcon : undefined" class="art" />
+      <CoverArt :src="coverSrc" :alt="album || title" :icon="live && !coverSrc ? RadioIcon : undefined" eager class="art" />
 
       <div class="quality-row">
         <span v-if="qualityLabel && !live" class="quality-pill" :title="streamMime">{{ qualityLabel }}</span>
@@ -428,7 +428,9 @@ function menuStop(): void {
   padding: var(--space-1);
   background: #1d1d22;
   border: 1px solid var(--p-line);
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-lg);
+  transform-origin: top right;
+  animation: menu-pop 140ms var(--ease-out-expo);
   box-shadow: 0 0.75rem 2rem rgb(0 0 0 / 0.5);
   display: flex;
   flex-direction: column;
@@ -453,6 +455,16 @@ function menuStop(): void {
 .menu button:disabled {
   opacity: 0.45;
   cursor: not-allowed;
+}
+@keyframes menu-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.96) translateY(-4px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
 }
 .timeline .range {
   width: 100%;

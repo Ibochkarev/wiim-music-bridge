@@ -91,6 +91,12 @@ versioning follows [Semantic Versioning](https://semver.org/).
   above the tab bar; the scrollable content is allowed to shrink in the flex shell.
 - Light theme rebuilt on true-neutral grays: no lavender cast, softer borders, stronger
   diffuse card shadows, deeper semantic colors for pills and status text.
+- Micro-interaction pass: station/podcast cards lift on hover, row and player menus pop
+  in with a short scale/fade, toasts clear the mobile tab bar and mini pill, the log-level
+  select gets a custom chevron, skeletons are more visible on the light backdrop, smooth
+  anchor scrolling follows reduced-motion, and the Now Playing cover loads eagerly.
+  Also fixed a console error on every track-menu open (currentTarget read after await)
+  and gave the find-on-page input an id/name.
 - Keyboard and forms pass: track rows are focusable and play on Enter/Space, the
   add-device form explains an invalid IPv4 inline (red border + hint, aria-invalid),
   native checkboxes/radios use the accent color, and the monitoring streams grid

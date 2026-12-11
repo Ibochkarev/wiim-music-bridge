@@ -49,10 +49,11 @@ async function toggleMenu(id: string, event: MouseEvent): Promise<void> {
     openMenu.value = null;
     return;
   }
+  // Capture synchronously: currentTarget is null after the await below.
+  const wrap = (event.currentTarget as HTMLElement | null)?.closest('.menu-wrap');
   openMenu.value = id;
   dropUp.value = false;
   await nextTick();
-  const wrap = (event.currentTarget as HTMLElement).closest('.menu-wrap');
   const menu = wrap?.querySelector('.menu');
   if (menu) dropUp.value = menu.getBoundingClientRect().bottom > window.innerHeight - 8;
 }
@@ -236,10 +237,22 @@ onBeforeUnmount(() => document.removeEventListener('click', closeMenu));
   padding: var(--space-1);
   background: var(--color-surface);
   border: 1px solid var(--color-border);
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-lg);
   box-shadow: var(--shadow-md);
   display: flex;
   flex-direction: column;
+  transform-origin: top right;
+  animation: menu-pop 140ms var(--ease-out-expo);
+}
+@keyframes menu-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.96) translateY(-4px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
 }
 .menu button {
   display: flex;

@@ -124,7 +124,7 @@ async function onLike(item: MusicItem): Promise<void> {
 
       <label v-if="items.length > 8" class="find">
         <Search :size="16" class="find-icon" aria-hidden="true" />
-        <input v-model="query" type="search" :placeholder="t('music.findOnPage')" :aria-label="t('music.findOnPage')" />
+        <input id="find-on-page" name="find-on-page" v-model="query" type="search" :placeholder="t('music.findOnPage')" :aria-label="t('music.findOnPage')" />
       </label>
     </header>
 

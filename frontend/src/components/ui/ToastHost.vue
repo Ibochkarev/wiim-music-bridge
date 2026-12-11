@@ -25,7 +25,7 @@ const { toasts, dismiss } = useToast();
 }
 .toast {
   padding: var(--space-3) var(--space-4);
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-lg);
   background: var(--color-surface);
   border: 1px solid var(--color-border);
   box-shadow: var(--shadow-md);
@@ -50,5 +50,14 @@ const { toasts, dismiss } = useToast();
 }
 .toast.warning {
   border-color: var(--color-warning);
+}
+/* On phones the toast must clear both the floating pill and the tab bar. */
+@media (max-width: 39.9375rem) {
+  .toast-host {
+    right: var(--space-3);
+    left: var(--space-3);
+    max-width: none;
+    bottom: calc(var(--bottom-tabs-height) + var(--mini-player-height) + var(--space-6));
+  }
 }
 </style>

@@ -261,6 +261,34 @@ input[type='radio'] {
   border-radius: var(--radius-full);
 }
 
+/* Station/podcast cards lift on hover, like the music grid cards. */
+@media (hover: hover) {
+  .card.station,
+  .card.podcast {
+    transition: transform var(--motion-fast) var(--ease-standard), box-shadow var(--motion-fast) var(--ease-standard);
+  }
+  .card.station:hover,
+  .card.podcast:hover {
+    transform: translateY(-2px);
+    box-shadow: var(--shadow-md);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  html {
+    scroll-behavior: smooth;
+  }
+}
+/* Skeletons need more contrast against the light backdrop than the tokens give. */
+:root[data-theme='light'] .skeleton {
+  background: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--color-text-primary) 7%, transparent),
+    color-mix(in srgb, var(--color-text-primary) 13%, transparent) 37%,
+    color-mix(in srgb, var(--color-text-primary) 7%, transparent) 63%
+  );
+  background-size: 400% 100%;
+}
+
 .visually-hidden {
   position: absolute;
   width: 1px;
