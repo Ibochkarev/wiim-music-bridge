@@ -1,9 +1,13 @@
 <script setup lang="ts">
+import { useI18n } from '../../i18n';
+
 /** Skeleton placeholder rows matching the track-list layout. */
 withDefaults(defineProps<{ rows?: number }>(), { rows: 6 });
+const { t } = useI18n();
 </script>
 
 <template>
+  <span class="visually-hidden" role="status">{{ t('common.loading') }}</span>
   <div class="skeleton-list" aria-hidden="true">
     <div v-for="n in rows" :key="n" class="row">
       <div class="skeleton art" />

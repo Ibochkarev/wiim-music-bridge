@@ -1,9 +1,13 @@
 <script setup lang="ts">
+import { useI18n } from '../../i18n';
+
 /** Skeleton placeholder cards matching the item grid layout. */
 withDefaults(defineProps<{ cards?: number }>(), { cards: 8 });
+const { t } = useI18n();
 </script>
 
 <template>
+  <span class="visually-hidden" role="status">{{ t('common.loading') }}</span>
   <div class="skeleton-grid" aria-hidden="true">
     <div v-for="n in cards" :key="n" class="card">
       <div class="skeleton cover" />

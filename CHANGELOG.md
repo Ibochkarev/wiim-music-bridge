@@ -47,6 +47,7 @@ versioning follows [Semantic Versioning](https://semver.org/).
 - Now Playing uses the two-column layout from 800px and fits 800x480 with almost no scrolling.
 - Russian plural forms for results/tracks/stations counts (1 результат, 2 результата, 5 результатов).
 - "Now Playing" added to the mobile More sheet.
+- CoverArt falls back to initials on broken images; skeletons announce loading state.
 
 ## [0.2.0] - 2026-12-10
 
