@@ -77,6 +77,12 @@ versioning follows [Semantic Versioning](https://semver.org/).
   log controls, and no confusing duplicated table header on phones.
 - Settings: language switcher no longer stretches to full card width; diagnostics stack
   label/value on phones so long paths wrap cleanly instead of mid-word.
+- Collection detail pages: back link to Music, playlist pagination ("Load more"), real
+  titles/covers from the API for playlists and artists, no numeric-id headings, hidden 0/0
+  counters, and friendly error toasts on Music/Search/Collection pages.
+- Now Playing redesigned after WiiM Home: always-dark immersive sheet with cover-driven
+  ambient background, single tan quality pill, white round play button, full-width volume,
+  glass device bar at the bottom; two-column layout on wide short screens.
 
 ## [0.2.0] - 2026-12-10
 

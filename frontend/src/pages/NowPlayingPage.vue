@@ -1,16 +1,27 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue';
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { useRouter } from 'vue-router';
-import { Heart, ListMusic, Pause, Play, Radio as RadioIcon, SkipBack, SkipForward, Square, Volume2, VolumeX } from 'lucide-vue-next';
+import {
+  Heart,
+  ListMusic,
+  MoreHorizontal,
+  Pause,
+  Play,
+  Radio as RadioIcon,
+  SkipBack,
+  SkipForward,
+  Speaker,
+  Square,
+  Volume2,
+  VolumeX,
+} from 'lucide-vue-next';
 import { usePlayer } from '../composables/usePlayer';
 import { useToast } from '../composables/useToast';
 import { useI18n } from '../i18n';
 import { api } from '../services/api';
 import { formatTime } from '../utils/format';
-import { transportStateKey } from '../utils/quality';
 import type { MusicItem } from '../types/api';
 import CoverArt from '../components/ui/CoverArt.vue';
-import StatusPill from '../components/ui/StatusPill.vue';
 
 const router = useRouter();
 const { t } = useI18n();
@@ -53,20 +64,31 @@ const title = computed(() => playback.value?.track?.title || providerTrack.value
 const artist = computed(() => playback.value?.track?.artist || providerTrack.value?.artist || (live.value ? t('player.liveStream') : ''));
 const album = computed(() => playback.value?.track?.album || providerTrack.value?.album || '');
 const showAlbum = computed(() => Boolean(album.value) && album.value.toLowerCase() !== title.value.toLowerCase());
+const subtitle = computed(() => [artist.value, showAlbum.value ? album.value : ''].filter(Boolean).join(' · '));
 const remaining = computed(() => Math.max(0, duration.value - position.value));
 
+/** Clock with zero-padded minutes, as on the WiiM Home player ("00:00", "-03:32"). */
+function clock(sec: number): string {
+  const total = Math.max(0, Math.floor(Number(sec) || 0));
+  if (total >= 3600) return formatTime(total);
+  const m = Math.floor(total / 60);
+  const s = total % 60;
+  return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+}
+
 // What the server knows about the stream quality (the renderer reports none).
-const streamParts = computed(() => {
+// Honest values only: no codec/bitrate is invented from the MIME type.
+const qualityLabel = computed(() => {
   const info = playback.value?.streamInfo;
-  if (!info) return [];
-  const parts = [];
-  if (info.codec) parts.push(String(info.codec).toUpperCase());
+  if (!info) return '';
+  const parts: string[] = [];
+  if (info.bitrateKbps) parts.push(`${info.bitrateKbps} kbps`);
   if (info.sampleRate) {
     const khz = info.sampleRate / 1000;
-    parts.push(`${info.bitDepth || '?'}/${Number.isInteger(khz) ? khz : khz.toFixed(1)}`);
+    parts.push(`${info.bitDepth || '?'}‑bit/${Number.isInteger(khz) ? khz : khz.toFixed(1)} kHz`);
   }
-  if (info.bitrateKbps) parts.push(`${info.bitrateKbps} kbps`);
-  return parts;
+  if (parts.length) return parts.join(' | ');
+  return info.codec ? String(info.codec).toUpperCase() : '';
 });
 const streamMime = computed(() => playback.value?.streamInfo?.mime || '');
 
@@ -105,161 +127,270 @@ async function likeCurrent(): Promise<void> {
     toast.error(e?.message ?? 'error');
   }
 }
+
+// Overflow ("...") menu next to the title.
+const menuOpen = ref(false);
+function closeMenu(): void {
+  menuOpen.value = false;
+}
+onMounted(() => document.addEventListener('click', closeMenu));
+onBeforeUnmount(() => document.removeEventListener('click', closeMenu));
+
+async function menuLike(): Promise<void> {
+  menuOpen.value = false;
+  await likeCurrent();
+}
+function menuStop(): void {
+  menuOpen.value = false;
+  void stop();
+}
 </script>
 
 <template>
-  <div class="stack player">
+  <div class="player">
     <div v-if="coverSrc" class="ambient" :style="{ backgroundImage: 'url(' + coverSrc + ')' }" aria-hidden="true" />
+    <div class="shade" aria-hidden="true" />
 
-    <!-- One panel: artwork, metadata, progress and transport, as in Tidal/Yandex. -->
-    <section class="card player-card">
-      <div class="layout">
-        <div class="art-panel">
-          <CoverArt :src="coverSrc" :alt="album || title" :icon="live && !coverSrc ? RadioIcon : undefined" class="art" />
+    <!-- WiiM Home-style stage: artwork, quality pill, metadata, timeline, transport. -->
+    <section class="stage">
+      <CoverArt :src="coverSrc" :alt="album || title" :icon="live && !coverSrc ? RadioIcon : undefined" class="art" />
+
+      <div class="quality-row">
+        <span v-if="qualityLabel && !live" class="quality-pill" :title="streamMime">{{ qualityLabel }}</span>
+        <span v-else-if="live" class="live-pill">{{ t('player.liveShort') }}</span>
+        <span v-else class="unknown-pill">{{ t('quality.unknown') }}</span>
+      </div>
+
+      <div class="meta-row">
+        <div class="meta-text">
+          <h2 class="title">{{ title }}</h2>
+          <p v-if="subtitle" class="subtitle muted">{{ subtitle }}</p>
         </div>
-
-        <div class="info-panel">
-          <div class="meta">
-            <h2 class="title">{{ title }}</h2>
-            <p class="artist muted">{{ artist }}</p>
-            <p v-if="showAlbum" class="album muted small">{{ album }}</p>
-            <div class="row pills" :title="streamMime">
-              <StatusPill :label="t(transportStateKey(playback?.transport?.state))" :tone="isOnline ? 'ok' : 'warning'" />
-              <StatusPill :label="playback?.device?.name ?? t('player.wiimOffline')" :tone="isOnline ? 'info' : 'warning'" />
-              <StatusPill v-for="part in streamParts" :key="part" :label="part" tone="neutral" />
-              <StatusPill v-if="!streamParts.length" :label="t('quality.unknown')" tone="unknown" />
-            </div>
-          </div>
-
-          <div v-if="duration > 0" class="timeline">
-            <input
-              class="range"
-              type="range"
-              min="0"
-              :max="Math.max(duration, 1)"
-              step="1"
-              :value="position"
-              :aria-label="t('player.seek')"
-              :disabled="!isOnline || !duration"
-              :style="{ '--fill': progress + '%' }"
-              @change="onSeek"
-            />
-            <div class="row times muted small">
-              <span>{{ formatTime(position) }}</span>
-              <span>-{{ formatTime(remaining) }}</span>
-            </div>
-          </div>
-          <div v-else class="row live">
-            <span class="live-badge">LIVE</span>
-          </div>
-
-          <div class="row transport">
-            <button type="button" class="btn icon ghost" :disabled="!isOnline" :aria-label="t('common.previous')" @click="previous()">
-              <SkipBack :size="20" aria-hidden="true" />
+        <div class="menu-wrap">
+          <button
+            type="button"
+            class="btn icon ghost menu-btn"
+            :aria-label="t('common.actions')"
+            aria-haspopup="menu"
+            :aria-expanded="menuOpen"
+            @click.stop="menuOpen = !menuOpen"
+          >
+            <MoreHorizontal :size="20" aria-hidden="true" />
+          </button>
+          <div v-if="menuOpen" class="menu" role="menu" @click.stop>
+            <button type="button" role="menuitem" :disabled="!currentQueueItem" @click="menuLike">
+              <Heart :size="15" aria-hidden="true" /> {{ t('common.like') }}
             </button>
-            <button type="button" class="btn icon primary big" :disabled="!isOnline" :aria-label="isPlaying ? t('common.pause') : t('common.play')" @click="toggle()">
-              <Pause v-if="isPlaying" :size="22" aria-hidden="true" />
-              <Play v-else :size="22" aria-hidden="true" />
+            <button type="button" role="menuitem" @click="menuOpen = false; router.push('/queue')">
+              <ListMusic :size="15" aria-hidden="true" /> {{ t('nav.queue') }}
             </button>
-            <button type="button" class="btn icon ghost" :disabled="!isOnline" :aria-label="t('common.stop')" @click="stop()">
-              <Square :size="18" aria-hidden="true" />
-            </button>
-            <button type="button" class="btn icon ghost" :disabled="!isOnline" :aria-label="t('common.next')" @click="next()">
-              <SkipForward :size="20" aria-hidden="true" />
+            <button type="button" role="menuitem" :disabled="!isOnline" @click="menuStop">
+              <Square :size="13" fill="currentColor" aria-hidden="true" /> {{ t('common.stop') }}
             </button>
           </div>
-
-          <div class="row utility">
-            <button type="button" class="btn icon ghost" :aria-label="t('common.like')" :disabled="!currentQueueItem" @click="likeCurrent">
-              <Heart :size="18" aria-hidden="true" />
-            </button>
-            <button type="button" class="btn icon ghost" :aria-label="t('nav.queue')" @click="router.push('/queue')">
-              <ListMusic :size="18" aria-hidden="true" />
-            </button>
-            <span class="spacer" />
-            <button type="button" class="btn icon ghost" :aria-label="playback?.muted ? t('player.unmute') : t('player.mute')" :disabled="!isOnline" @click="mute(!playback?.muted)">
-              <VolumeX v-if="playback?.muted" :size="18" aria-hidden="true" />
-              <Volume2 v-else :size="18" aria-hidden="true" />
-            </button>
-            <input
-              class="range volume"
-              type="range"
-              min="0"
-              max="100"
-              step="1"
-              :value="playback?.volume ?? 0"
-              :style="{ '--fill': (playback?.volume ?? 0) + '%' }"
-              :aria-label="t('player.volume')"
-              :disabled="!isOnline"
-              @change="onVolume"
-            />
-            <span class="muted small vol-value">{{ playback?.volume ?? '—' }}</span>
-          </div>
-
-          <p v-if="upNext && !live" class="muted small up-next">{{ t('player.upNext') }}: {{ upNext.title }} · {{ upNext.artist }}</p>
         </div>
+      </div>
+
+      <div v-if="duration > 0" class="timeline">
+        <input
+          class="range"
+          type="range"
+          min="0"
+          :max="Math.max(duration, 1)"
+          step="1"
+          :value="position"
+          :aria-label="t('player.seek')"
+          :disabled="!isOnline || !duration"
+          :style="{ '--fill': progress + '%' }"
+          @change="onSeek"
+        />
+        <div class="row times muted small">
+          <span>{{ clock(position) }}</span>
+          <span>-{{ clock(remaining) }}</span>
+        </div>
+      </div>
+
+      <div class="row transport">
+        <button type="button" class="btn icon ghost round" :aria-label="t('common.like')" :disabled="!currentQueueItem" @click="likeCurrent">
+          <Heart :size="20" aria-hidden="true" />
+        </button>
+        <button type="button" class="btn icon ghost round" :disabled="!isOnline" :aria-label="t('common.previous')" @click="previous()">
+          <SkipBack :size="22" fill="currentColor" aria-hidden="true" />
+        </button>
+        <button type="button" class="btn big-play" :disabled="!isOnline" :aria-label="isPlaying ? t('common.pause') : t('common.play')" @click="toggle()">
+          <Pause v-if="isPlaying" :size="28" fill="currentColor" aria-hidden="true" />
+          <Play v-else :size="28" fill="currentColor" aria-hidden="true" />
+        </button>
+        <button type="button" class="btn icon ghost round" :disabled="!isOnline" :aria-label="t('common.next')" @click="next()">
+          <SkipForward :size="22" fill="currentColor" aria-hidden="true" />
+        </button>
+        <button type="button" class="btn icon ghost round" :disabled="!isOnline" :aria-label="t('common.stop')" @click="stop()">
+          <Square :size="17" fill="currentColor" aria-hidden="true" />
+        </button>
+      </div>
+
+      <div class="row volume-row">
+        <button type="button" class="btn icon ghost round sm-btn" :aria-label="playback?.muted ? t('player.unmute') : t('player.mute')" :disabled="!isOnline" @click="mute(!playback?.muted)">
+          <VolumeX v-if="playback?.muted" :size="19" aria-hidden="true" />
+          <Volume2 v-else :size="19" aria-hidden="true" />
+        </button>
+        <input
+          class="range volume"
+          type="range"
+          min="0"
+          max="100"
+          step="1"
+          :value="playback?.volume ?? 0"
+          :style="{ '--fill': (playback?.volume ?? 0) + '%' }"
+          :aria-label="t('player.volume')"
+          :disabled="!isOnline"
+          @change="onVolume"
+        />
+        <span class="vol-value">{{ playback?.volume ?? '—' }}</span>
+        <button type="button" class="btn icon ghost round sm-btn" :aria-label="t('nav.queue')" @click="router.push('/queue')">
+          <ListMusic :size="19" aria-hidden="true" />
+        </button>
+      </div>
+
+      <p v-if="upNext && !live" class="up-next">{{ t('player.upNext') }}: {{ upNext.title }} · {{ upNext.artist }}</p>
+
+      <div class="device-bar">
+        <RouterLink to="/devices" class="device-pill">
+          <Speaker :size="17" aria-hidden="true" />
+          <span class="device-name">{{ playback?.device?.name ?? t('player.wiimOffline') }}</span>
+        </RouterLink>
+        <button type="button" class="btn icon ghost round bar-btn" :disabled="!isOnline" :aria-label="playback?.muted ? t('player.unmute') : t('player.mute')" @click="mute(!playback?.muted)">
+          <VolumeX v-if="playback?.muted" :size="19" aria-hidden="true" />
+          <Volume2 v-else :size="19" aria-hidden="true" />
+        </button>
       </div>
     </section>
 
-    <section v-if="upcoming.length" class="card stack queue-preview">
+    <section v-if="upcoming.length" class="queue-preview">
       <div class="card-head">
         <h2 class="section-title">{{ t('queue.serverQueue') }}</h2>
         <RouterLink class="btn sm ghost" to="/queue">{{ t('nav.queue') }}</RouterLink>
       </div>
-      <ul class="up-list">
+      <ol class="up-list">
         <li v-for="(item, i) in upcoming" :key="item.id">
-          <span class="muted small up-index">{{ i + 1 }}</span>
+          <span class="up-index">{{ i + 1 }}</span>
           <span class="ellipsis">{{ item.title }} · {{ item.artist }}</span>
         </li>
-      </ul>
+      </ol>
     </section>
   </div>
 </template>
 
 <style scoped>
+/* The player is always dark and immersive (WiiM Home pattern), in both app themes. */
 .player {
-  max-width: 62rem;
+  color-scheme: dark;
+  color: #fff;
+  max-width: 30rem;
   margin: 0 auto;
+  background: #0b0b0d;
+  border-radius: var(--radius-xl);
+  padding: var(--space-5) var(--space-4);
+  overflow: hidden;
+  isolation: isolate;
+  --p-muted: rgb(255 255 255 / 0.62);
+  --p-faint: rgb(255 255 255 / 0.38);
+  --p-glass: rgb(255 255 255 / 0.1);
+  --p-line: rgb(255 255 255 / 0.16);
+  --p-quality-bg: #ecc79c;
+  --p-quality-text: #241708;
+  --p-track: rgb(255 255 255 / 0.28);
 }
-/* Ambient cover glow behind the player (fixed, so no scroll repaint cost). */
+/* Ambient cover glow inside the dark sheet (absolute: no scroll repaint cost). */
 .ambient {
-  position: fixed;
-  inset: -20%;
-  z-index: -1;
+  position: absolute;
+  inset: -22%;
+  z-index: -2;
   background-size: cover;
   background-position: center;
-  filter: blur(5rem) saturate(1.2);
-  opacity: 0.18;
+  filter: blur(4rem) saturate(1.35);
+  opacity: 0.55;
   pointer-events: none;
 }
-.player-card {
-  padding: var(--space-6);
+.shade {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(180deg, rgb(8 8 10 / 0.34), rgb(8 8 10 / 0.52) 45%, rgb(8 8 10 / 0.84));
+  pointer-events: none;
 }
-.layout {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: var(--space-6);
-  align-items: start;
-}
-.art-panel {
-  width: min(100%, 18rem);
-  margin-inline: auto;
-}
-.art {
-  width: 100%;
-  border-radius: var(--radius-xl);
-  box-shadow: var(--shadow-md);
-}
-.info-panel {
+.stage {
   display: flex;
   flex-direction: column;
   gap: var(--space-5);
-  min-width: 0;
+  padding-top: var(--space-2);
 }
-.meta {
+.art {
+  width: min(100%, 21rem);
+  margin-inline: auto;
+  border-radius: var(--radius-xl);
+  box-shadow: 0 1.5rem 3rem rgb(0 0 0 / 0.5);
+  grid-area: art;
+}
+.quality-row {
   display: flex;
-  flex-direction: column;
+  justify-content: center;
+  grid-area: quality;
+}
+.timeline {
+  grid-area: timeline;
+}
+.transport {
+  grid-area: transport;
+}
+.volume-row {
+  grid-area: volume;
+}
+.up-next {
+  grid-area: upnext;
+}
+.device-bar {
+  grid-area: devicebar;
+}
+.quality-pill {
+  background: var(--p-quality-bg);
+  color: var(--p-quality-text);
+  font-size: var(--text-xs);
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  padding: 0.3125rem 0.875rem;
+  border-radius: var(--radius-full);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.live-pill {
+  color: #ff8a8a;
+  border: 1px solid rgb(255 107 107 / 0.55);
+  background: rgb(255 90 90 / 0.14);
+  font-size: var(--text-xs);
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  padding: 0.3125rem 0.75rem;
+  border-radius: var(--radius-full);
+}
+.unknown-pill {
+  color: var(--p-muted);
+  border: 1px dashed var(--p-line);
+  background: rgb(255 255 255 / 0.06);
+  font-size: var(--text-xs);
+  font-weight: 600;
+  padding: 0.3125rem 0.75rem;
+  border-radius: var(--radius-full);
+}
+.meta-row {
+  display: flex;
+  align-items: flex-start;
   gap: var(--space-2);
+  grid-area: meta;
+}
+.meta-text {
+  min-width: 0;
+  flex: 1;
 }
 .title {
   font-size: var(--text-2xl);
@@ -267,17 +398,60 @@ async function likeCurrent(): Promise<void> {
   letter-spacing: -0.01em;
   overflow-wrap: anywhere;
 }
-.artist {
+.subtitle {
   font-size: var(--text-md);
+  margin-top: var(--space-1);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.muted {
+  color: var(--p-muted);
 }
 .small {
   font-size: var(--text-xs);
 }
-.pills {
-  flex-wrap: wrap;
+.menu-wrap {
+  position: relative;
+  flex: 0 0 auto;
 }
-.pills:first-of-type {
-  margin-top: var(--space-1);
+.menu-btn {
+  margin-top: -0.25rem;
+}
+.menu {
+  position: absolute;
+  right: 0;
+  top: calc(100% + var(--space-1));
+  z-index: 30;
+  min-width: 11rem;
+  padding: var(--space-1);
+  background: #1d1d22;
+  border: 1px solid var(--p-line);
+  border-radius: var(--radius-md);
+  box-shadow: 0 0.75rem 2rem rgb(0 0 0 / 0.5);
+  display: flex;
+  flex-direction: column;
+}
+.menu button {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  border: none;
+  background: none;
+  border-radius: var(--radius-sm);
+  text-align: left;
+  font-size: var(--text-sm);
+  color: #fff;
+  min-height: 2.25rem;
+  cursor: pointer;
+}
+.menu button:hover:not(:disabled) {
+  background: rgb(255 255 255 / 0.1);
+}
+.menu button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
 }
 .timeline .range {
   width: 100%;
@@ -286,25 +460,26 @@ async function likeCurrent(): Promise<void> {
   appearance: none;
   -webkit-appearance: none;
   height: 2rem;
-  background: linear-gradient(to right, var(--color-accent) var(--fill, 0%), var(--color-surface-secondary) var(--fill, 0%)) center / 100% 0.25rem no-repeat;
+  background: linear-gradient(to right, #fff var(--fill, 0%), var(--p-track) var(--fill, 0%)) center / 100% 0.1875rem no-repeat;
   border-radius: var(--radius-full);
   cursor: pointer;
 }
 .range::-webkit-slider-thumb {
   -webkit-appearance: none;
-  width: 1rem;
-  height: 1rem;
+  width: 0.8125rem;
+  height: 0.8125rem;
   border-radius: 50%;
-  background: var(--color-accent);
-  border: 2px solid var(--color-surface);
-  box-shadow: var(--shadow-sm);
+  background: #fff;
+  border: none;
+  box-shadow: 0 0.125rem 0.5rem rgb(0 0 0 / 0.5);
 }
 .range::-moz-range-thumb {
-  width: 1rem;
-  height: 1rem;
+  width: 0.8125rem;
+  height: 0.8125rem;
   border-radius: 50%;
-  background: var(--color-accent);
-  border: 2px solid var(--color-surface);
+  background: #fff;
+  border: none;
+  box-shadow: 0 0.125rem 0.5rem rgb(0 0 0 / 0.5);
 }
 .range:disabled {
   opacity: 0.55;
@@ -313,57 +488,133 @@ async function likeCurrent(): Promise<void> {
 .times {
   justify-content: space-between;
   font-variant-numeric: tabular-nums;
+  margin-top: calc(-1 * var(--space-2));
 }
-.live {
-  justify-content: flex-start;
-  gap: var(--space-2);
+/* White-on-dark overrides for the shared button looks inside the player. */
+.player .btn.ghost {
+  color: #fff;
+  background: transparent;
+  border-color: transparent;
 }
-.live-badge {
-  font-size: var(--text-xs);
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  color: var(--color-danger);
-  border: 1px solid var(--color-danger);
-  border-radius: var(--radius-full);
-  padding: 0.0625rem 0.5rem;
+.player .btn.ghost:hover:not(:disabled) {
+  background: rgb(255 255 255 / 0.12);
+  border-color: transparent;
 }
-.transport {
-  justify-content: center;
-  gap: var(--space-4);
-}
-/* Music-player convention: round transport controls. */
-.transport .btn,
-.utility .btn {
+.player .btn.round {
   border-radius: 50%;
 }
-.big {
-  min-width: 3.5rem;
-  min-height: 3.5rem;
+.player .btn:disabled {
+  opacity: 0.35;
 }
-.utility {
-  gap: var(--space-2);
-  padding-top: var(--space-3);
-  border-top: 1px solid var(--color-border);
+.transport {
+  align-items: center;
+  justify-content: space-between;
 }
-.utility .spacer {
-  flex: 1;
+.big-play {
+  width: 4.5rem;
+  height: 4.5rem;
+  min-width: 4.5rem;
+  border-radius: 50%;
+  border: none;
+  background: #fff;
+  color: #111114;
+  display: inline-grid;
+  place-items: center;
+  cursor: pointer;
+  box-shadow: 0 1rem 2.5rem rgb(0 0 0 / 0.45);
+  transition: transform var(--motion-fast) var(--ease-standard), opacity var(--motion-fast) var(--ease-standard);
+}
+.big-play:hover:not(:disabled) {
+  transform: scale(1.04);
+  background: #fff;
+}
+.big-play:active:not(:disabled) {
+  transform: scale(0.96);
+}
+.big-play:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+.volume-row {
+  align-items: center;
+  gap: var(--space-3);
+}
+.sm-btn {
+  min-width: 2.5rem;
+  min-height: 2.5rem;
 }
 .range.volume {
-  width: 8rem;
+  flex: 1;
+  min-width: 0;
 }
 .vol-value {
   min-width: 2ch;
   text-align: right;
+  font-size: var(--text-sm);
   font-variant-numeric: tabular-nums;
+  color: var(--p-muted);
 }
 .up-next {
   text-align: center;
+  font-size: var(--text-xs);
+  color: var(--p-muted);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.queue-preview {
+.device-bar {
+  display: flex;
   gap: var(--space-2);
+  align-items: stretch;
+  background: rgb(20 20 24 / 0.55);
+  border: 1px solid var(--p-line);
+  border-radius: var(--radius-full);
+  padding: 0.375rem;
+  backdrop-filter: blur(1rem);
+  -webkit-backdrop-filter: blur(1rem);
+}
+.device-pill {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  background: var(--p-glass);
+  border-radius: var(--radius-full);
+  color: #fff;
+  text-decoration: none;
+  font-size: var(--text-sm);
+  font-weight: 600;
+  padding: 0 var(--space-3);
+  min-height: 2.75rem;
+  transition: background var(--motion-fast) var(--ease-standard);
+}
+.device-pill:hover {
+  background: rgb(255 255 255 / 0.16);
+}
+.device-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.bar-btn {
+  width: 2.75rem;
+  height: 2.75rem;
+  background: var(--p-glass);
+  flex: 0 0 auto;
+}
+.queue-preview {
+  margin-top: var(--space-8);
+  background: rgb(16 16 20 / 0.55);
+  border: 1px solid var(--p-line);
+  border-radius: var(--radius-xl);
+  padding: var(--space-5);
+  backdrop-filter: blur(1rem);
+  -webkit-backdrop-filter: blur(1rem);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
 }
 .card-head {
   display: flex;
@@ -371,8 +622,9 @@ async function likeCurrent(): Promise<void> {
   justify-content: space-between;
   gap: var(--space-3);
 }
-.card-head .section-title {
+.queue-preview .section-title {
   margin-bottom: 0;
+  color: #fff;
 }
 .up-list {
   list-style: none;
@@ -380,6 +632,7 @@ async function likeCurrent(): Promise<void> {
   display: flex;
   flex-direction: column;
   gap: var(--space-1);
+  font-size: var(--text-sm);
 }
 .up-list li {
   display: flex;
@@ -387,8 +640,11 @@ async function likeCurrent(): Promise<void> {
   align-items: baseline;
 }
 .up-index {
+  color: var(--p-faint);
+  font-size: var(--text-xs);
   min-width: 1ch;
   text-align: right;
+  font-variant-numeric: tabular-nums;
 }
 .ellipsis {
   overflow: hidden;
@@ -396,62 +652,71 @@ async function likeCurrent(): Promise<void> {
   white-space: nowrap;
 }
 
-/* Artwork beside the controls when there is room (Tidal/Yandex pattern). */
-@media (min-width: 50rem) {
-  .layout {
-    grid-template-columns: minmax(0, 20rem) minmax(0, 1fr);
-    gap: var(--space-8);
+/* Phones: artwork sized by width; transport stays reachable. */
+@media (max-width: 39.9375rem) {
+  .player {
+    padding: var(--space-4) var(--space-3);
   }
-  .art-panel {
-    width: 100%;
+  .stage {
+    gap: var(--space-3);
   }
   .art {
-    border-radius: var(--radius-xl);
-  }
-}
-
-/* Phones: keep artwork below the Tidal-style large block so transport stays reachable. */
-@media (max-width: 49.9375rem) {
-  .player-card {
-    padding: var(--space-4);
-  }
-  .layout {
-    gap: var(--space-4);
-  }
-  .art-panel {
     width: min(100%, 14rem);
   }
-  .info-panel {
-    gap: var(--space-4);
+  .title {
+    font-size: var(--text-xl);
+  }
+  /* Duplicated by the queue preview card below on phones. */
+  .up-next {
+    display: none;
   }
 }
 
-/* Short screens: compact rhythm so the player fits without scrolling. */
-@media (max-height: 40rem) {
+/*
+ * Wide but short screens (desktop windows, 800x480 dashboards): artwork left,
+ * controls right — the vertical stack cannot fit the height otherwise.
+ */
+@media (min-width: 50rem) and (max-height: 54rem) {
   .player {
-    gap: var(--space-2);
+    max-width: 58rem;
   }
-  .player-card {
-    padding: var(--space-3);
+  .stage {
+    display: grid;
+    grid-template-columns: 15rem minmax(0, 1fr);
+    grid-template-areas:
+      'art meta'
+      'art timeline'
+      'art transport'
+      'art volume'
+      'quality devicebar';
+    column-gap: var(--space-8);
+    row-gap: var(--space-3);
+    align-items: center;
   }
-  .info-panel {
-    gap: var(--space-2);
+  .art {
+    width: 100%;
   }
-  .big {
-    min-width: 3rem;
-    min-height: 3rem;
+  .up-next {
+    display: none;
+  }
+  .transport {
+    justify-content: flex-start;
+    gap: var(--space-6);
+  }
+}
+
+/* Very short screens: compact rhythm so the player fits without scrolling. */
+@media (max-height: 40rem) {
+  .art {
+    width: min(100%, 9rem);
+  }
+  .big-play {
+    width: 3.5rem;
+    height: 3.5rem;
+    min-width: 3.5rem;
   }
   .title {
     font-size: var(--text-lg);
-  }
-}
-@media (max-height: 40rem) and (min-width: 50rem) {
-  .layout {
-    grid-template-columns: minmax(0, 10rem) minmax(0, 1fr);
-    gap: var(--space-4);
-  }
-  .art-panel {
-    width: 100%;
   }
 }
 </style>
