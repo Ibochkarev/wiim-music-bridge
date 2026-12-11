@@ -6,6 +6,8 @@ versioning follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-11
+
 ### Added
 - Yandex genres tree (36 genres, 159 subgenres) in the Web UI Discovery tab and in DLNA
   (Discovery → Genres), joined with playable wave stations: 27 top genres and 134
