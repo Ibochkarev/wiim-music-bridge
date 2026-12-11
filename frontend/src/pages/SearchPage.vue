@@ -46,7 +46,18 @@ async function doSearch(): Promise<void> {
   }
 }
 
-const hasMore = computed(() => items.value.length < total.value);
+const hasMore = computed(() => items.value.length > 0 && items.value.length < total.value);
+
+/** A tab change is a new search: results of the previous type must not linger. */
+function selectType(kind: 'track' | 'album' | 'artist' | 'playlist'): void {
+  if (type.value === kind) return;
+  type.value = kind;
+  items.value = [];
+  total.value = 0;
+  searched.value = false;
+  error.value = null;
+  void doSearch();
+}
 
 /** Appends the next page of the same query. */
 async function loadMore(): Promise<void> {
@@ -93,7 +104,7 @@ async function onLike(item: MusicItem): Promise<void> {
     <p class="muted small">{{ t('search.hint') }}</p>
 
     <div class="row" role="tablist">
-      <button v-for="kind in (['track', 'album', 'artist', 'playlist'] as const)" :key="kind" type="button" class="btn sm" :class="{ primary: type === kind }" role="tab" :aria-selected="type === kind" @click="type = kind">
+      <button v-for="kind in (['track', 'album', 'artist', 'playlist'] as const)" :key="kind" type="button" class="btn sm" :class="{ primary: type === kind }" role="tab" :aria-selected="type === kind" @click="selectType(kind)">
         {{ t(`search.type.${kind}`) }}
       </button>
     </div>
