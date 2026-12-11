@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
-import { House, Music, ListMusic, Speaker, Ellipsis, Search, Activity, Settings, Radio, RadioTower, AudioLines } from 'lucide-vue-next';
+import { House, Music, ListMusic, Speaker, Ellipsis, Disc3, Search, Activity, Settings, Radio, RadioTower, AudioLines } from 'lucide-vue-next';
 import { useI18n } from '../../i18n';
 import type { MessageKey } from '../../i18n/en';
 
@@ -18,6 +18,7 @@ const tabs: Array<{ to: string; icon: any; key: MessageKey }> = [
   { to: '/devices', icon: Speaker, key: 'nav.devices' },
 ];
 const more: Array<{ to: string; icon: any; key: MessageKey }> = [
+  { to: '/now-playing', icon: Disc3, key: 'nav.nowPlaying' },
   { to: '/search', icon: Search, key: 'nav.search' },
   { to: '/lossless', icon: Radio, key: 'nav.lossless' },
   { to: '/radiorecord', icon: RadioTower, key: 'nav.radiorecord' },
