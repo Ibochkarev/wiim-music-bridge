@@ -117,7 +117,7 @@ async function onLike(item: MusicItem): Promise<void> {
       <p class="muted small">{{ tPlural('common.results', total) }}</p>
       <TrackList v-if="type === 'track' && items.length" :items="items" @play="onPlay" @queue="onQueue" @like="onLike" />
       <ItemGrid v-else-if="items.length" :items="items" />
-      <EmptyState v-else :message="t('search.noResults')" :hint="t('search.hint')" />
+      <EmptyState v-else :message="t('search.noResults')" />
       <button v-if="hasMore" type="button" class="btn sm load-more" @click="loadMore">{{ t('common.loadMore') }}</button>
     </template>
   </div>

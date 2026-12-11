@@ -52,6 +52,7 @@ versioning follows [Semantic Versioning](https://semver.org/).
 - Design pass: stronger page title (28px), cool-tinted shadows, tabular figures in metrics,
   compact single-line mobile topbar.
 - Network/provider errors are mapped to localized, human-readable messages instead of raw `fetch failed`.
+- Empty states get an icon and calmer composition; duplicate search hint removed.
 
 ## [0.2.0] - 2026-12-10
 
