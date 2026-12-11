@@ -124,5 +124,30 @@ class WaveFeedbackTest(unittest.TestCase):
         self.assertEqual(self.calls, [])
 
 
+class MainErrorHandlingTest(unittest.TestCase):
+    def test_api_error_becomes_json_document(self):
+        import contextlib
+        import io
+
+        def boom(*a, **k):
+            raise RuntimeError("upstream exploded")
+
+        old_get_client = adapter.get_client
+        old_argv = sys.argv
+        adapter.get_client = lambda: fake_client(tracks=boom)
+        sys.argv = ["yandex_adapter.py", "track-info", "42"]
+        out = io.StringIO()
+        try:
+            with contextlib.redirect_stdout(out):
+                with self.assertRaises(SystemExit) as cm:
+                    adapter.main()
+        finally:
+            adapter.get_client = old_get_client
+            sys.argv = old_argv
+        self.assertEqual(cm.exception.code, 1)
+        doc = json.loads(out.getvalue())
+        self.assertIn("upstream exploded", doc["error"])
+
+
 if __name__ == "__main__":
     unittest.main()

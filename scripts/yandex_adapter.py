@@ -774,7 +774,15 @@ def main():
     pe = sub.add_parser('personal'); pe.add_argument('--limit', type=int, default=20); pe.set_defaults(func=cmd_personal)
     ti = sub.add_parser('track-info'); ti.add_argument('track'); ti.set_defaults(func=cmd_track_info)
     args = p.parse_args()
-    args.func(args)
+    try:
+        args.func(args)
+    except SystemExit:
+        raise
+    except Exception as e:
+        # Expected API failures become a clean {"error": ...} document on
+        # stdout (exit 1) instead of a Python traceback on stderr.
+        diag('adapter_error', e)
+        die(str(e)[:300] or type(e).__name__)
 
 if __name__ == '__main__':
     main()
