@@ -11,6 +11,8 @@ import StatusPill from '../components/ui/StatusPill.vue';
 const { t } = useI18n();
 const { playback, queue, isOnline, playIndex, removeFromQueue, clearQueue } = usePlayer();
 
+const isPlayingNow = computed(() => playback.value?.transport?.state === 'PLAYING');
+
 /** Infinite streams have no duration; 0:00 would be misleading. */
 const isLive = computed(() => {
   const track = playback.value?.track;
@@ -49,6 +51,12 @@ watch(
     <section class="card">
       <h2 class="section-title">{{ t('queue.nowOnWiim') }}</h2>
       <div v-if="playback?.track" class="now">
+        <div class="now-art">
+          <CoverArt :src="playback.track.cover" :alt="playback.track.title" class="now-cover" />
+          <span v-if="isPlayingNow" class="now-eq" aria-hidden="true">
+            <span class="eq"><i></i><i></i><i></i></span>
+          </span>
+        </div>
         <div class="now-meta">
           <span class="title">{{ playback.track.title || t('player.unknownTrack') }}</span>
           <span class="muted">{{ playback.track.artist }}</span>
@@ -127,6 +135,26 @@ watch(
   display: flex;
   flex-direction: column;
   min-width: 0;
+  flex: 1;
+}
+.now-art {
+  position: relative;
+  width: 3.5rem;
+  flex: 0 0 auto;
+}
+.now-cover {
+  border-radius: var(--radius-md);
+}
+.now-eq {
+  position: absolute;
+  left: 0.25rem;
+  bottom: 0.25rem;
+  display: inline-flex;
+  align-items: center;
+  background: rgb(10 10 12 / 0.62);
+  border-radius: var(--radius-sm);
+  padding: 0.1875rem 0.3125rem;
+  pointer-events: none;
 }
 .title {
   font-weight: 600;

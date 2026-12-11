@@ -41,7 +41,7 @@ const initials = computed(() =>
   width: 100%;
   border-radius: var(--radius-md);
   overflow: hidden;
-  background: var(--color-surface-secondary);
+  background: radial-gradient(120% 120% at 30% 20%, var(--color-surface-hover), var(--color-surface-secondary));
   display: grid;
   place-items: center;
 }

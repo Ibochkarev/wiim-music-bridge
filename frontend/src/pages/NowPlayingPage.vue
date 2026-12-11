@@ -297,8 +297,8 @@ function menuStop(): void {
   --p-faint: rgb(255 255 255 / 0.38);
   --p-glass: rgb(255 255 255 / 0.1);
   --p-line: rgb(255 255 255 / 0.16);
-  --p-quality-bg: #ecc79c;
-  --p-quality-text: #241708;
+  --p-quality-bg: var(--color-quality-bg);
+  --p-quality-text: var(--color-quality-text);
   --p-track: rgb(255 255 255 / 0.28);
 }
 /* Ambient cover glow inside the dark sheet (absolute: no scroll repaint cost). */

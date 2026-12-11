@@ -65,6 +65,9 @@ const visible = computed(() => props.items.filter((i) => i.kind !== 'track'));
 .item {
   transition: background var(--motion-fast) var(--ease-standard), transform var(--motion-fast) var(--ease-standard);
 }
+.item :deep(.cover) {
+  border-radius: var(--radius-lg);
+}
 .item:hover {
   text-decoration: none;
   background: var(--color-surface-hover);

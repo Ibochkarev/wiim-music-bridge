@@ -117,6 +117,7 @@ function go(to: string): void {
 }
 .tab.active {
   color: var(--color-accent);
+  font-weight: 600;
 }
 @media (max-width: 39.9375rem) {
   .bottom {

@@ -61,9 +61,10 @@ function toggleTheme(): void {
 }
 .device-chip {
   font-size: var(--text-xs);
-  padding: 0.125rem 0.5rem;
+  font-weight: 600;
+  padding: 0.25rem 0.625rem;
   border-radius: var(--radius-full);
-  border: 1px solid var(--color-border);
+  background: var(--color-surface-secondary);
   color: var(--color-text-secondary);
   max-width: 12rem;
   overflow: hidden;
@@ -71,7 +72,7 @@ function toggleTheme(): void {
   white-space: nowrap;
 }
 .device-chip.offline {
-  border-color: var(--color-warning);
+  background: color-mix(in srgb, var(--color-warning) 14%, transparent);
   color: var(--color-warning);
 }
 /* On phones the chip duplicates the mini player and squeezes the title. */

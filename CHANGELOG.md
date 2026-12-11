@@ -89,6 +89,10 @@ versioning follows [Semantic Versioning](https://semver.org/).
 - Mini player on phones is now a floating dark-glass pill (round cover, device name,
   track · artist, white play/pause) with a progress hairline on its top edge, floating
   above the tab bar; the scrollable content is allowed to shrink in the flex shell.
+- Design-system pass across all pages: deeper indigo accent instead of pastel lavender,
+  larger corner radii (cards 22px, covers 16px), pill-shaped buttons and round icon buttons,
+  filled status pills (no longer stretched full-width), gradient cover fallbacks, cover and
+  equalizer chip on the Queue "Now on WiiM" card, filled topbar device chip.
 
 ## [0.2.0] - 2026-12-10
 
