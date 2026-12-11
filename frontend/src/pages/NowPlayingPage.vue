@@ -49,7 +49,7 @@ watch(
 );
 const coverSrc = computed(() => currentQueueItem.value?.cover ?? playback.value?.track?.cover ?? providerTrack.value?.cover ?? null);
 const title = computed(() => playback.value?.track?.title || providerTrack.value?.title || t('player.nothingPlaying'));
-const artist = computed(() => playback.value?.track?.artist || providerTrack.value?.artist || '');
+const artist = computed(() => playback.value?.track?.artist || providerTrack.value?.artist || (live.value ? t('player.liveStream') : ''));
 const album = computed(() => playback.value?.track?.album || providerTrack.value?.album || '');
 const remaining = computed(() => Math.max(0, duration.value - position.value));
 const live = computed(() => Boolean(playback.value?.track) && duration.value <= 0);
@@ -251,7 +251,9 @@ async function likeCurrent(): Promise<void> {
   gap: var(--space-2);
 }
 .title {
-  font-size: var(--text-xl);
+  font-size: var(--text-2xl);
+  line-height: 1.2;
+  letter-spacing: -0.01em;
   overflow-wrap: anywhere;
 }
 .artist {
@@ -390,8 +392,11 @@ async function likeCurrent(): Promise<void> {
   .player {
     display: grid;
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    align-items: start;
+    align-items: stretch;
     gap: var(--space-4);
+  }
+  .controls {
+    justify-content: space-between;
   }
 }
 
