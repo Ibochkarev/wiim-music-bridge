@@ -302,7 +302,8 @@ def cmd_playlist(args):
     shorts = pl.fetch_tracks() or []
     offset, limit = page_bounds(args)
     tracks = fetch_page_tracks(client, list(shorts), offset, limit)
-    print(json.dumps({'tracks': tracks, 'total': len(shorts)}, ensure_ascii=False))
+    card = playlist_card(pl, owner)
+    print(json.dumps({'tracks': tracks, 'total': len(shorts), 'title': card['title'], 'cover': card['cover']}, ensure_ascii=False))
 
 def cmd_album(args):
     client = get_client()
@@ -326,7 +327,19 @@ def cmd_artist(args):
     if not data:
         die('artist tracks not found')
     tracks = [track_to_dict(t) for t in (data.tracks or []) if t]
-    print(json.dumps({'tracks': tracks, 'total': len(tracks)}, ensure_ascii=False))
+    art = getattr(data, 'artist', None)
+    art_cover = getattr(getattr(art, 'cover', None), 'uri', None) if art is not None else None
+    title = getattr(art, 'name', None)
+    if not title:
+        try:
+            info = client.artists(args.artist)
+            if isinstance(info, list):
+                info = info[0] if info else None
+            title = getattr(info, 'name', None)
+            art_cover = art_cover or getattr(getattr(info, 'cover', None), 'uri', None)
+        except Exception:
+            pass
+    print(json.dumps({'tracks': tracks, 'total': len(tracks), 'title': title, 'cover': cover_url(art_cover)}, ensure_ascii=False))
 
 def history_ids(client):
     h = client.music_history()

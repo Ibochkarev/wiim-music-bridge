@@ -27,28 +27,33 @@ const total = ref(0);
 const loading = ref(false);
 const error = ref<string | null>(null);
 
-const headerTitle = computed(() => title.value || String(route.query.title || '') || props.id || '');
+const headerTitle = computed(() => title.value || String(route.query.title || ''));
 
-async function load(): Promise<void> {
+async function load(more = false): Promise<void> {
   loading.value = true;
-  error.value = null;
+  if (!more) error.value = null;
   try {
     const res =
       props.kind === 'album'
         ? await api.album(props.id!)
         : props.kind === 'artist'
           ? await api.artist(props.id!)
-          : await api.playlist(props.owner!, props.playlistKind!);
-    items.value = res.items;
+          : await api.playlist(props.owner!, props.playlistKind!, more ? items.value.length : 0, 50);
+    items.value = more ? [...items.value, ...res.items] : res.items;
     total.value = res.total;
-    title.value = (res as any).title || '';
-    cover.value = (res as any).cover || res.items[0]?.cover || null;
+    if (!more) {
+      title.value = (res as any).title || '';
+      cover.value = (res as any).cover || res.items[0]?.cover || null;
+    }
   } catch (e: any) {
-    error.value = e?.message ?? 'error';
+    if (more) toast.error(friendlyError(e, t));
+    else error.value = e?.message ?? 'error';
   } finally {
     loading.value = false;
   }
 }
+
+const hasMore = computed(() => items.value.length > 0 && items.value.length < total.value);
 
 onMounted(load);
 
@@ -69,18 +74,20 @@ async function onLike(item: MusicItem): Promise<void> {
     await api.likeTrack(item.trackId);
     toast.success(`${item.title} ♥`);
   } catch (e: any) {
-    toast.error(e?.message ?? 'error');
+    toast.error(friendlyError(e, t));
   }
 }
 </script>
 
 <template>
   <div class="stack">
+    <RouterLink to="/music" class="muted small back">← {{ t('nav.music') }}</RouterLink>
+
     <header class="detail-head">
       <CoverArt :src="cover" :alt="headerTitle" class="detail-cover" />
       <div class="detail-meta">
-        <h2 class="title">{{ headerTitle }}</h2>
-        <span class="muted small">{{ items.length }} / {{ total }}</span>
+        <h2 v-if="headerTitle" class="title">{{ headerTitle }}</h2>
+        <span v-if="total" class="muted small">{{ items.length }} / {{ total }}</span>
         <button type="button" class="btn primary play-all" :disabled="!items.length" @click="playAll">{{ t('common.play') }}</button>
       </div>
     </header>
@@ -91,6 +98,7 @@ async function onLike(item: MusicItem): Promise<void> {
     <template v-if="!loading && !error">
       <TrackList v-if="items.length" :items="items" @play="onPlay" @queue="onQueue" @like="onLike" />
       <EmptyState v-else :message="t('music.emptySection')" />
+      <button v-if="hasMore" type="button" class="btn sm load-more" :disabled="loading" @click="load(true)">{{ t('common.loadMore') }}</button>
     </template>
   </div>
 </template>
@@ -121,5 +129,15 @@ async function onLike(item: MusicItem): Promise<void> {
 }
 .small {
   font-size: var(--text-xs);
+}
+.back {
+  align-self: flex-start;
+  text-decoration: none;
+}
+.back:hover {
+  text-decoration: underline;
+}
+.load-more {
+  align-self: flex-start;
 }
 </style>

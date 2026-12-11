@@ -503,13 +503,13 @@ export function createApi({ yandexClient, yandexCatalog, lossless, stationStore,
       if (artistMatch && req.method === 'GET') {
         const { offset, limit } = pageArgs(url);
         const data = await yandexClient.artist(artistMatch[1], offset, limit);
-        return ok(res, { ...trackPage(data), offset, limit }), true;
+        return ok(res, { title: data.title || '', cover: data.cover || null, ...trackPage(data), offset, limit }), true;
       }
       const playlistMatch = /^\/api\/music\/playlist\/(\d+)\/(\d+)$/.exec(pathname);
       if (playlistMatch && req.method === 'GET') {
         const { offset, limit } = pageArgs(url);
         const data = await yandexClient.playlist(`${playlistMatch[1]}:${playlistMatch[2]}`, offset, limit);
-        return ok(res, { ...trackPage(data), offset, limit }), true;
+        return ok(res, { title: data.title || '', cover: data.cover || null, ...trackPage(data), offset, limit }), true;
       }
 
       return fail(res, 404, ErrorCode.NOT_FOUND, `Unknown API route: ${req.method} ${pathname}`), true;

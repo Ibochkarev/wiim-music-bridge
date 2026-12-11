@@ -71,7 +71,7 @@ async function loadMore(): Promise<void> {
     items.value.push(...res.items);
     total.value = res.total;
   } catch (e: any) {
-    toast.error(e?.message ?? 'error');
+    toast.error(friendlyError(e, t));
   }
 }
 
@@ -87,7 +87,7 @@ async function onLike(item: MusicItem): Promise<void> {
     await api.likeTrack(item.trackId);
     toast.success(`${item.title} ♥`);
   } catch (e: any) {
-    toast.error(e?.message ?? 'error');
+    toast.error(friendlyError(e, t));
   }
 }
 </script>

@@ -93,7 +93,7 @@ async function shake(): Promise<void> {
     waveStation.value = undefined;
     wave.value = (await api.wave(undefined, 25)).items;
   } catch (e: any) {
-    toast.error(e?.message ?? 'error');
+    toast.error(friendlyError(e, t));
   } finally {
     shaking.value = false;
   }
@@ -105,7 +105,7 @@ async function loadMoreLiked(): Promise<void> {
     liked.value.push(...res.items);
     likedTotal.value = res.total;
   } catch (e: any) {
-    toast.error(e?.message ?? 'error');
+    toast.error(friendlyError(e, t));
   }
 }
 
@@ -128,7 +128,7 @@ async function onLike(item: MusicItem): Promise<void> {
     await api.likeTrack(item.trackId);
     toast.success(`${item.title} ♥`);
   } catch (e: any) {
-    toast.error(e?.message ?? 'error');
+    toast.error(friendlyError(e, t));
   }
 }
 
