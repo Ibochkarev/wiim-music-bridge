@@ -7,7 +7,7 @@ defineProps<{ message: string; hint?: string }>();
 
 <template>
   <div class="empty">
-    <span class="icon" aria-hidden="true"><Inbox :size="24" :stroke-width="1.5" /></span>
+    <span class="icon" aria-hidden="true"><Inbox :size="24" /></span>
     <p class="message">{{ message }}</p>
     <p v-if="hint" class="muted hint">{{ hint }}</p>
     <slot />
