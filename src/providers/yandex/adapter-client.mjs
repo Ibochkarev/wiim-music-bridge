@@ -188,6 +188,8 @@ export function createYandexClient(config) {
 
   /** @type {Map<string, { at: number, data: any }>} */
   const waveCache = new Map();
+  /** Track ids issued by rotor sessions (base id and full id -> station). */
+  const waveIssued = new Map();
   /**
    * My Wave tracks for a station. The station returns a fresh personal batch
    * on every call, so only a very short cache is kept.
@@ -200,8 +202,48 @@ export function createYandexClient(config) {
     if (hit && Date.now() - hit.at < 15_000) return Promise.resolve(hit.data);
     return run(['wave', '--station', station, '--limit', String(limit)]).then((data) => {
       waveCache.set(key, { at: Date.now(), data });
+      registerWaveTracks(data, station);
       return data;
     });
+  }
+
+  /** Remember which rotor session issued each track (feedback routing). */
+  function registerWaveTracks(data, station) {
+    const tracks = Array.isArray(data?.tracks) ? data.tracks : [];
+    for (const t of tracks) {
+      const raw = String(t?.id ?? t?.track_id ?? '');
+      if (!raw) continue;
+      waveIssued.set(raw, station);
+      waveIssued.set(raw.split(':')[0], station);
+    }
+    // Bound the map: keep the most recently issued ~1000 ids.
+    while (waveIssued.size > 1000) waveIssued.delete(waveIssued.keys().next().value);
+  }
+
+  /** Station whose rotor session issued this track, or null. */
+  function waveStationOf(trackId) {
+    const raw = String(trackId ?? '');
+    return waveIssued.get(raw) || waveIssued.get(raw.split(':')[0]) || null;
+  }
+
+  function isWaveTrack(trackId) {
+    return waveStationOf(trackId) !== null;
+  }
+
+  /**
+   * Rotor feedback for a real playback event (started|finished|skip).
+   * Fire-and-forget: failures are logged by the adapter (stderr) and deduped
+   * there; playback must never break because feedback failed.
+   * @param {'started'|'finished'|'skip'} event
+   * @param {string} trackId
+   * @param {number} playedSeconds
+   */
+  function waveFeedback(event, trackId, playedSeconds = 0) {
+    if (!enabled) return Promise.resolve(null);
+    const station = waveStationOf(trackId);
+    const args = ['wave-feedback', event, String(trackId), '--played', String(Number(playedSeconds) || 0)];
+    if (station) args.push('--station', station);
+    return run(args, { retries: 0 }).catch(() => null);
   }
 
   /**
@@ -368,5 +410,5 @@ export function createYandexClient(config) {
     activeChildren.clear();
   }
 
-  return { enabled, search, liked, likedAlbums, likedArtists, likedPlaylists, playlists, playlist, album, artist, history, newReleases, chart, wave, wavePresets, waveShake, collection, personal, discovery, genres, trackInfo, like, unlike, resolve, invalidate, stats, shutdown };
+  return { enabled, search, liked, likedAlbums, likedArtists, likedPlaylists, playlists, playlist, album, artist, history, newReleases, chart, wave, wavePresets, waveShake, waveFeedback, isWaveTrack, collection, personal, discovery, genres, trackInfo, like, unlike, resolve, invalidate, stats, shutdown };
 }

@@ -1,27 +1,20 @@
 #!/usr/bin/env python3
 import argparse
-import base64
-import hashlib
-import hmac
 import json
 import os
 import sys
-import time
-import urllib.parse
-import urllib.request
 from yandex_music import Client, Track
-from yandex_music.utils.sign_request import DEFAULT_SIGN_KEY
 
-GET_FILE_INFO_URL = "https://api.music.yandex.net/get-file-info"
-MUSIC_CLIENT_HEADERS = {
-    "User-Agent": "Yandex-Music-API",
-    "X-Yandex-Music-Client": "YandexMusicAndroid/24023621",
-}
-LOSSLESS_CODECS = "flac,flac-mp4,mp3,aac,he-aac,aac-mp4,he-aac-mp4"
+# Codecs requested from get-file-info, best first. The server picks one.
+LOSSLESS_CODECS = ["flac", "flac-mp4", "mp3", "aac", "he-aac", "aac-mp4", "he-aac-mp4"]
 
 def die(msg, code=1):
     print(json.dumps({"error": msg}, ensure_ascii=False))
     sys.exit(code)
+
+def diag(where, exc):
+    """Diagnostics go to stderr; stdout stays a single JSON document."""
+    print(f"[yandex_adapter] {where}: {type(exc).__name__}", file=sys.stderr)
 
 def get_client():
     token = os.environ.get('YANDEX_MUSIC_TOKEN')
@@ -30,35 +23,30 @@ def get_client():
     # init() is not needed for catalog/stream calls and costs an API roundtrip.
     return Client(token)
 
-def get_lossless_url(track_id):
-    """Signed get-file-info request for a FLAC direct URL. None if unavailable."""
-    token = os.environ.get('YANDEX_MUSIC_TOKEN')
-    if not token:
-        return None
+def get_lossless_url(client, track_id):
+    """FLAC direct URL via the library's tracks_file_info (raw transport).
+
+    Returns (url, codec) only for FLAC codecs; None otherwise so the caller
+    falls back to the MP3/AAC download-info path. The library signs the
+    request itself (desktop sign key); verified equivalent to the previous
+    hand-signed Android request. encraw is intentionally not used: the
+    streaming proxy forwards bytes raw and cannot decrypt.
+    """
     try:
-        params = {
-            "ts": int(time.time()),
-            "trackId": str(track_id),
-            "quality": "lossless",
-            "codecs": LOSSLESS_CODECS,
-            "transports": "raw",
-        }
-        message = "".join(str(v) for v in params.values()).replace(",", "")
-        digest = hmac.new(DEFAULT_SIGN_KEY.encode(), message.encode(), hashlib.sha256).digest()
-        params["sign"] = base64.b64encode(digest).decode()[:-1]
-        headers = dict(MUSIC_CLIENT_HEADERS)
-        headers["Authorization"] = f"OAuth {token}"
-        url = GET_FILE_INFO_URL + "?" + urllib.parse.urlencode(params)
-        req = urllib.request.Request(url, headers=headers)
-        with urllib.request.urlopen(req, timeout=10) as resp:
-            body = json.loads(resp.read().decode('utf-8'))
-        info = (body.get("result") or {}).get("downloadInfo") or {}
-        codec = str(info.get("codec", ""))
-        urls = info.get("urls") or []
-        if codec.startswith("flac") and urls:
-            return str(urls[0]), codec
-    except Exception:
-        pass
+        info = client.tracks_file_info(
+            str(track_id), quality="lossless", codecs=LOSSLESS_CODECS, transport="raw"
+        )
+    except Exception as e:
+        diag("tracks_file_info", e)
+        return None
+    di = getattr(info, "download_info", None) if info else None
+    if not di:
+        return None
+    codec = str(getattr(di, "codec", "") or "")
+    urls = getattr(di, "urls", None) or []
+    url = getattr(di, "url", None) or (urls[0] if urls else None)
+    if codec.startswith("flac") and url:
+        return str(url), codec
     return None
 
 def track_to_dict(t):
@@ -202,8 +190,8 @@ def cmd_resolve(args):
         die('track not found')
     t = tracks[0]
 
-    # Prefer lossless (FLAC) via signed get-file-info; fall back to mp3/aac.
-    lossless = get_lossless_url(args.track)
+    # Prefer lossless (FLAC) via the library get-file-info; fall back to mp3/aac.
+    lossless = get_lossless_url(client, args.track)
     if lossless:
         direct, codec = lossless
         out = {
@@ -361,106 +349,179 @@ def history_ids(client):
                     ids.append(key)
     return ids
 
-def cmd_history(args):
-    client = get_client()
-    ids = history_ids(client)
-    offset, limit = page_bounds(args)
-    page = ids[offset:offset + limit]
-    tracks = [track_to_dict(t) for t in client.tracks(page) if t] if page else []
-    print(json.dumps({'tracks': tracks, 'total': len(ids)}, ensure_ascii=False))
+def _wave_state_path():
+    cache_dir = os.environ.get('WMB_CACHE_DIR') or '.cache'
+    return os.path.join(cache_dir, 'yandex-wave-session.json')
 
-def cmd_collection(args):
-    """All Collection-tab sections in one process (one Client, fewer spawns)."""
-    client = get_client()
-    limit = max(1, args.limit or 25)
-    out = {}
+def _wave_state_load():
     try:
-        likes = client.users_likes_tracks()
-        shorts = list(likes)[:limit] if likes else []
-        out['liked'] = {'tracks': fetch_page_tracks(client, shorts, 0, limit), 'total': len(likes) if likes else 0}
+        with open(_wave_state_path(), encoding='utf-8') as fh:
+            state = json.load(fh)
+        if isinstance(state, dict) and isinstance(state.get('stations'), dict):
+            return state
     except Exception:
-        out['liked'] = {'tracks': [], 'total': 0}
-    try:
-        albums = client.users_likes_albums() or []
-        out['albums'] = {'albums': [album_card(l.album) for l in albums[:limit] if getattr(l, 'album', None)], 'total': len(albums)}
-    except Exception:
-        out['albums'] = {'albums': [], 'total': 0}
-    try:
-        artists = client.users_likes_artists() or []
-        out['artists'] = {'artists': [artist_card(l.artist) for l in artists[:limit] if getattr(l, 'artist', None)], 'total': len(artists)}
-    except Exception:
-        out['artists'] = {'artists': [], 'total': 0}
-    try:
-        pls = client.users_playlists_list() or []
-        out['playlists'] = {'playlists': [playlist_card(p) for p in pls[:limit]], 'total': len(pls)}
-    except Exception:
-        out['playlists'] = {'playlists': [], 'total': 0}
-    try:
-        ids = history_ids(client)
-        page = ids[:limit]
-        out['history'] = {'tracks': [track_to_dict(t) for t in client.tracks(page) if t] if page else [], 'total': len(ids)}
-    except Exception:
-        out['history'] = {'tracks': [], 'total': 0}
-    print(json.dumps(out, ensure_ascii=False))
+        pass
+    return {'stations': {}, 'active_station': None}
 
-def cmd_new_releases(args):
-    client = get_client()
-    nr = client.new_releases()
-    ids = list(getattr(nr, 'new_releases', None) or []) if nr else []
-    offset, limit = page_bounds(args)
-    page = [str(i) for i in ids[offset:offset + limit]]
-    albums = client.albums(page) if page else []
-    cards = [album_card(a) for a in albums if a]
-    print(json.dumps({'albums': cards, 'total': len(ids)}, ensure_ascii=False))
+def _wave_state_save(state):
+    path = _wave_state_path()
+    try:
+        os.makedirs(os.path.dirname(path) or '.', exist_ok=True)
+        tmp = path + '.tmp'
+        with open(tmp, 'w', encoding='utf-8') as fh:
+            json.dump(state, fh)
+        try:
+            os.chmod(tmp, 0o600)
+        except OSError:
+            pass
+        os.replace(tmp, path)
+    except Exception as e:
+        diag('wave_state_save', e)
 
-def cmd_chart(args):
-    client = get_client()
-    ch = client.chart()
-    pl = getattr(ch, 'chart', None)
-    shorts = list(pl.fetch_tracks()) if pl is not None and hasattr(pl, 'fetch_tracks') else []
-    offset, limit = page_bounds(args)
-    tracks = fetch_page_tracks(client, shorts, offset, limit)
-    print(json.dumps({'tracks': tracks, 'total': len(shorts)}, ensure_ascii=False))
+def _seq_tracks(client, seq, seen, out):
+    """Append track dicts from a rotor sequence; returns newly added ids."""
+    added = []
+    for entry in seq or []:
+        etype = entry.get('type') if isinstance(entry, dict) else getattr(entry, 'type', None)
+        t = entry.get('track') if isinstance(entry, dict) else getattr(entry, 'track', None)
+        if etype != 'track' or not t:
+            continue
+        if isinstance(t, dict):
+            try:
+                t = Track.de_json(t, client)
+            except Exception as e:
+                diag('wave_track_parse', e)
+                continue
+        tid = getattr(t, 'id', None)
+        if not tid or str(tid) in seen:
+            continue
+        seen.add(str(tid))
+        added.append(str(tid))
+        out.append(track_to_dict(t))
+    return added
+
+def _wave_legacy_tracks(client, station, limit):
+    """Fallback: aggregate rotor_station_tracks batches (pre-session behaviour)."""
+    tracks, seen = [], set()
+    queue_token = None
+    for _ in range(8):
+        res = client.rotor_station_tracks(station, queue=queue_token) if queue_token else client.rotor_station_tracks(station)
+        before = len(tracks)
+        _seq_tracks(client, getattr(res, 'sequence', None) or [], seen, tracks)
+        if tracks:
+            queue_token = tracks[-1]['id']
+        if len(tracks) >= limit or len(tracks) == before:
+            break
+    return tracks[:limit]
+
+def _wave_session_tracks(client, station, limit):
+    """Rotor-session wave: reuse the persisted session, create it once.
+
+    Returns track dicts, or None when sessions are unavailable (caller falls
+    back to the legacy aggregation). The session id/batch id and every issued
+    track id are persisted so later adapter processes continue the same
+    session instead of starting a new one per request.
+    """
+    state = _wave_state_load()
+    entry = state['stations'].get(station)
+    tracks, seen = [], set()
+    session_id = entry.get('session_id') if entry else None
+    issued = list(entry.get('issued') or []) if entry else []
+    if session_id:
+        try:
+            for _ in range(4):
+                res = client.rotor_session_tracks(session_id, queue=issued[-100:] or None)
+                if not res or getattr(res, 'unknown_session', False):
+                    session_id = None
+                    break
+                entry['batch_id'] = getattr(res, 'batch_id', None) or entry.get('batch_id')
+                issued += _seq_tracks(client, getattr(res, 'sequence', None), seen, tracks)
+                if len(tracks) >= limit or not getattr(res, 'sequence', None):
+                    break
+        except Exception as e:
+            diag('rotor_session_tracks', e)
+            session_id = None
+    if not session_id:
+        sess = client.rotor_session_new(station, queue=issued[-100:] or None)
+        if not sess or not getattr(sess, 'radio_session_id', None) or not getattr(sess, 'sequence', None):
+            return None
+        session_id = sess.radio_session_id
+        entry = {'session_id': session_id, 'batch_id': getattr(sess, 'batch_id', None), 'issued': [], 'sent': []}
+        issued = []
+        issued += _seq_tracks(client, sess.sequence, seen, tracks)
+        entry['issued'] = issued
+        # Top up from the fresh session until the requested limit is met.
+        for _ in range(3):
+            if len(tracks) >= limit:
+                break
+            res = client.rotor_session_tracks(session_id, queue=issued[-100:] or None)
+            if not res or getattr(res, 'unknown_session', False) or not getattr(res, 'sequence', None):
+                break
+            entry['batch_id'] = getattr(res, 'batch_id', None) or entry.get('batch_id')
+            issued += _seq_tracks(client, res.sequence, seen, tracks)
+            entry['issued'] = issued
+    else:
+        entry['issued'] = issued[-500:]
+    state['stations'][station] = entry
+    state['active_station'] = station
+    _wave_state_save(state)
+    return tracks[:limit] if tracks else None
 
 def cmd_wave(args):
-    """Collects several rotor batches (one batch is only 5 tracks)."""
+    """My Wave tracks via a persisted rotor session, legacy fallback."""
     client = get_client()
     station = args.station or 'user:onyourwave'
     limit = max(1, args.limit or 10)
-    tracks, seen = [], set()
-    queue_token = None
-    # One rotor batch is 5 tracks. Passing queue=<last track id> advances the
-    # stream (with overlaps), so aggregate batches and deduplicate.
-    for _ in range(8):
-        res = client.rotor_station_tracks(station, queue=queue_token) if queue_token else client.rotor_station_tracks(station)
-        seq = getattr(res, 'sequence', None) or []
-        added = 0
-        last_id = None
-        for entry in seq:
-            etype = entry.get('type') if isinstance(entry, dict) else getattr(entry, 'type', None)
-            t = entry.get('track') if isinstance(entry, dict) else getattr(entry, 'track', None)
-            if etype != 'track' or not t:
-                continue
-            if isinstance(t, dict):
-                try:
-                    t = Track.de_json(t, client)
-                except Exception:
-                    t = None
-            tid = getattr(t, 'id', None)
-            if not tid:
-                continue
-            last_id = tid
-            if tid in seen:
-                continue
-            seen.add(tid)
-            tracks.append(track_to_dict(t))
-            added += 1
-            if len(tracks) >= limit:
-                break
-        queue_token = last_id or queue_token
-        if len(tracks) >= limit or not added:
-            break
+    tracks = None
+    try:
+        tracks = _wave_session_tracks(client, station, limit)
+    except Exception as e:
+        diag('wave_session', e)
+        tracks = None
+    if not tracks:
+        tracks = _wave_legacy_tracks(client, station, limit)
     print(json.dumps({'tracks': tracks, 'total': len(tracks), 'station': station}, ensure_ascii=False))
+
+def cmd_wave_feedback(args):
+    """Rotor feedback for a real playback event: started|finished|skip.
+
+    Non-fatal by design: always exits 0 with an {"ok": ...} document so the
+    Node tracker never retries playback feedback. Events already sent for a
+    session+track are deduplicated via the persisted state.
+    """
+    client = get_client()
+    event = args.event
+    track_id = str(args.track)
+    played = float(args.played or 0)
+    state = _wave_state_load()
+    station = getattr(args, 'station', None) or state.get('active_station')
+    entry = state['stations'].get(station) if station else None
+    if not entry or not entry.get('session_id'):
+        print(json.dumps({'ok': False, 'error': 'no active wave session'}, ensure_ascii=False))
+        return
+    sent = entry.setdefault('sent', [])
+    key = f'{track_id}:{event}'
+    if key in sent:
+        print(json.dumps({'ok': True, 'deduped': True}, ensure_ascii=False))
+        return
+    sid = entry['session_id']
+    batch_id = entry.get('batch_id')
+    try:
+        if event == 'started':
+            ok = client.rotor_session_feedback_track_started(sid, track_id, batch_id=batch_id)
+        elif event == 'finished':
+            ok = client.rotor_session_feedback_track_finished(sid, track_id, played, batch_id=batch_id)
+        else:  # skip
+            ok = client.rotor_session_feedback_skip(sid, track_id, played, batch_id=batch_id)
+    except Exception as e:
+        diag('wave_feedback', e)
+        print(json.dumps({'ok': False, 'error': type(e).__name__}, ensure_ascii=False))
+        return
+    if ok:
+        sent.append(key)
+        entry['sent'] = sent[-500:]
+        _wave_state_save(state)
+    print(json.dumps({'ok': bool(ok)}, ensure_ascii=False))
 
 def cmd_history(args):
     client = get_client()
@@ -479,28 +540,33 @@ def cmd_collection(args):
         likes = client.users_likes_tracks()
         shorts = list(likes)[:limit] if likes else []
         out['liked'] = {'tracks': fetch_page_tracks(client, shorts, 0, limit), 'total': len(likes) if likes else 0}
-    except Exception:
+    except Exception as e:
+        diag('collection:liked', e)
         out['liked'] = {'tracks': [], 'total': 0}
     try:
         albums = client.users_likes_albums() or []
         out['albums'] = {'albums': [album_card(l.album) for l in albums[:limit] if getattr(l, 'album', None)], 'total': len(albums)}
-    except Exception:
+    except Exception as e:
+        diag('collection:albums', e)
         out['albums'] = {'albums': [], 'total': 0}
     try:
         artists = client.users_likes_artists() or []
         out['artists'] = {'artists': [artist_card(l.artist) for l in artists[:limit] if getattr(l, 'artist', None)], 'total': len(artists)}
-    except Exception:
+    except Exception as e:
+        diag('collection:artists', e)
         out['artists'] = {'artists': [], 'total': 0}
     try:
         pls = client.users_playlists_list() or []
         out['playlists'] = {'playlists': [playlist_card(p) for p in pls[:limit]], 'total': len(pls)}
-    except Exception:
+    except Exception as e:
+        diag('collection:playlists', e)
         out['playlists'] = {'playlists': [], 'total': 0}
     try:
         ids = history_ids(client)
         page = ids[:limit]
         out['history'] = {'tracks': [track_to_dict(t) for t in client.tracks(page) if t] if page else [], 'total': len(ids)}
-    except Exception:
+    except Exception as e:
+        diag('collection:history', e)
         out['history'] = {'tracks': [], 'total': 0}
     print(json.dumps(out, ensure_ascii=False))
 
@@ -556,8 +622,8 @@ def cmd_discovery(args):
         ids = [str(i) for i in (getattr(nr, 'new_releases', None) or [])[:args.limit]]
         albums = client.albums(ids) if ids else []
         out["new_releases"] = [album_card(a) for a in albums if a]
-    except Exception:
-        pass
+    except Exception as e:
+        diag('discovery:new_releases', e)
     try:
         ch = client.chart()
         pl = getattr(ch, 'chart', None)
@@ -565,8 +631,8 @@ def cmd_discovery(args):
         page = shorts[:args.limit]
         ids = [i for i in (short_id(s) for s in page) if i]
         out["chart"] = [track_to_dict(t) for t in client.tracks(ids) if t] if ids else []
-    except Exception:
-        pass
+    except Exception as e:
+        diag('discovery:chart', e)
     try:
         land = client.landing(['personalplaylists'])
         pls = []
@@ -577,8 +643,8 @@ def cmd_discovery(args):
                 if pl is not None and getattr(pl, 'kind', None) is not None:
                     pls.append(playlist_card(pl, owner=getattr(getattr(pl, 'owner', None), 'uid', None)))
         out["personal"] = pls[:args.limit]
-    except Exception:
-        pass
+    except Exception as e:
+        diag('discovery:personal', e)
     print(json.dumps(out, ensure_ascii=False))
 
 def cmd_track_info(args):
@@ -699,6 +765,7 @@ def main():
     ch = sub.add_parser('chart'); ch.add_argument('--limit', type=int, default=50); ch.add_argument('--offset', type=int, default=0); ch.set_defaults(func=cmd_chart)
     di = sub.add_parser('discovery'); di.add_argument('--limit', type=int, default=20); di.set_defaults(func=cmd_discovery)
     w = sub.add_parser('wave'); w.add_argument('--station', default='user:onyourwave'); w.add_argument('--limit', type=int, default=10); w.set_defaults(func=cmd_wave)
+    wf = sub.add_parser('wave-feedback'); wf.add_argument('event', choices=['started', 'finished', 'skip']); wf.add_argument('track'); wf.add_argument('--played', type=float, default=0); wf.add_argument('--station', default=None); wf.set_defaults(func=cmd_wave_feedback)
     wp = sub.add_parser('wave-presets'); wp.add_argument('--limit', type=int, default=50); wp.add_argument('--offset', type=int, default=0); wp.set_defaults(func=cmd_wave_presets)
     gr = sub.add_parser('genres'); gr.set_defaults(func=cmd_genres)
     wsh = sub.add_parser('wave-shake'); wsh.set_defaults(func=cmd_wave_shake)

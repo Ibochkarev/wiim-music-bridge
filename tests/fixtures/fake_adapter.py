@@ -43,6 +43,12 @@ def main():
         print(json.dumps({"tracks": [{"id": "1", "title": "Wave"}], "total": 1}))
         return
 
+    if cmd == "wave-feedback":
+        # args: wave-feedback <event> <track> --played <sec> [--station <id>]
+        count_call(f"wave-feedback {args[1]} {args[2]}")
+        print(json.dumps({"ok": True}))
+        return
+
     if cmd == "search":
         print(json.dumps({"tracks": [{"id": "1", "title": args[1] if len(args) > 1 else ""}], "total": 1}))
         return

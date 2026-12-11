@@ -78,3 +78,23 @@ test('adapter failure is retried once', async () => {
     delete process.env.FAKE_FLAKY_MARKER;
   }
 });
+
+test('wave-issued tracks are remembered and feedback is delegated', async () => {
+  const counter = tmpFile('counter.txt');
+  process.env.FAKE_COUNTER = counter;
+  try {
+    const c = makeClient();
+    const data = await c.wave(5, 'genre:rock');
+    assert.equal(data.total, 1);
+    assert.equal(c.isWaveTrack('1'), true);
+    assert.equal(c.isWaveTrack('1:999'), true);
+    assert.equal(c.isWaveTrack('nope'), false);
+    const fb = await c.waveFeedback('started', '1', 0);
+    assert.deepEqual(fb, { ok: true });
+    const lines = fs.readFileSync(counter, 'utf8').trim().split('\n');
+    assert.ok(lines.includes('wave-feedback started 1'), lines.join(','));
+    c.shutdown();
+  } finally {
+    delete process.env.FAKE_COUNTER;
+  }
+});

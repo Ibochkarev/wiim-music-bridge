@@ -82,7 +82,22 @@ const queue = createQueue({ cacheDir: config.cacheDir, events, log });
 // Assigned below once the player exists; the state manager calls it when a
 // track ends naturally.
 let handleTrackEnd = async () => {};
-const state = createPlaybackState({ controller, queue, events, log, pollMs: config.pollIntervalMs, onTrackEnd: () => handleTrackEnd(), describeStream: (uri) => describeStream(uri, { lossless, recentStreams: getRecentStreams }) });
+const waveFeedbackSent = new Set();
+const state = createPlaybackState({
+  controller, queue, events, log, pollMs: config.pollIntervalMs,
+  onTrackEnd: () => handleTrackEnd(),
+  describeStream: (uri) => describeStream(uri, { lossless, recentStreams: getRecentStreams }),
+  // Rotor feedback only for tracks issued by a wave session; deduped here so
+  // steady-state polls never spawn the adapter (the adapter dedupes again).
+  onTrackEvent: (e) => {
+    if (!yandexClient.isWaveTrack(e.trackId)) return;
+    const key = `${e.trackId}:${e.type}`;
+    if (waveFeedbackSent.has(key)) return;
+    waveFeedbackSent.add(key);
+    if (waveFeedbackSent.size > 500) waveFeedbackSent.delete(waveFeedbackSent.keys().next().value);
+    void yandexClient.waveFeedback(e.type, e.trackId, e.playedSec);
+  },
+});
 const player = createPlayer({ controller, queue, state, config });
 
 // Endless My Wave in the Web UI: when a wave track ends, append a fresh batch

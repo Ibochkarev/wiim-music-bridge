@@ -38,9 +38,9 @@ function metaField(meta, tag) {
  * The device is the source of truth for what is playing; the queue is only
  * kept in sync by track id.
  *
- * @param {{ controller: any, queue: any, events: any, log: Function, pollMs?: number, onTrackEnd?: () => Promise<void>, describeStream?: (uri: string) => any }} deps
+ * @param {{ controller: any, queue: any, events: any, log: Function, pollMs?: number, onTrackEnd?: () => Promise<void>, describeStream?: (uri: string) => any, onTrackEvent?: (event: { type: 'started'|'finished'|'skip', trackId: string, playedSec: number, durationSec: number }) => void }} deps
  */
-export function createPlaybackState({ controller, queue, events, log, pollMs = 2000, onTrackEnd = async () => {}, describeStream = () => null }) {
+export function createPlaybackState({ controller, queue, events, log, pollMs = 2000, onTrackEnd = async () => {}, describeStream = () => null, onTrackEvent = () => {} }) {
   /** @type {any} */
   let snapshot = {
     ok: true,
@@ -60,6 +60,22 @@ export function createPlaybackState({ controller, queue, events, log, pollMs = 2
   let polling = false;
   let volumeTick = 0;
   let previousTransport = 'UNKNOWN';
+  // Previous poll's track identity, for started/finished/skip transitions.
+  let prevTrackId = null;
+  let prevPositionSec = 0;
+  let prevDurationSec = 0;
+  let startedForId = null;
+  let stoppedSkipForId = null;
+
+  /** Emits a playback transition; never throws into the poll loop. */
+  function emitTrackEvent(type, tid, playedSec, durSec) {
+    if (!tid) return;
+    try {
+      onTrackEvent({ type, trackId: tid, playedSec: Math.max(0, Math.round(playedSec || 0)), durationSec: Math.max(0, durSec || 0) });
+    } catch (e) {
+      log('onTrackEvent failed:', e.message);
+    }
+  }
 
   /** @param {any} patch */
   function update(patch) {
@@ -103,7 +119,35 @@ export function createPlaybackState({ controller, queue, events, log, pollMs = 2
       const transportState = ti.CurrentTransportState || 'UNKNOWN';
       const positionSec = parseTimeToSec(pi.RelTime);
       const durationSec = parseTimeToSec(pi.TrackDuration);
-      const ended = previousTransport === 'PLAYING' && transportState === 'STOPPED' && durationSec > 0 && positionSec >= durationSec - 2;
+      const wasPlaying = previousTransport === 'PLAYING';
+      // Natural end only when the previous poll already saw the position at
+      // the end of the track: after a user Stop some renderers report
+      // RelTime == TrackDuration, which must not count as "finished".
+      const ended = wasPlaying && transportState === 'STOPPED' && durationSec > 0 && positionSec >= durationSec - 2
+        && prevTrackId === trackId && prevDurationSec > 0 && prevPositionSec >= prevDurationSec - 6;
+
+      // Playback transitions for feedback consumers (e.g. rotor sessions).
+      // "finished" is only the natural end above; a track change or stop well
+      // before the end counts as a skip with the played seconds so far.
+      if (trackId && transportState === 'PLAYING' && startedForId !== trackId) {
+        startedForId = trackId;
+        stoppedSkipForId = null;
+        emitTrackEvent('started', trackId, positionSec, durationSec);
+      }
+      if (prevTrackId && trackId !== prevTrackId && wasPlaying && prevDurationSec > 0 && prevPositionSec < prevDurationSec - 2) {
+        emitTrackEvent('skip', prevTrackId, prevPositionSec, prevDurationSec);
+      }
+      if (ended && trackId) {
+        emitTrackEvent('finished', trackId, durationSec, durationSec);
+      } else if (wasPlaying && transportState === 'STOPPED' && prevTrackId && stoppedSkipForId !== prevTrackId && prevDurationSec > 0 && prevPositionSec < prevDurationSec - 2) {
+        // User stop (URI may already be cleared by the renderer): the track
+        // was left well before its end, so it counts as skipped.
+        stoppedSkipForId = prevTrackId;
+        emitTrackEvent('skip', prevTrackId, prevPositionSec, prevDurationSec);
+      }
+      prevTrackId = trackId;
+      prevPositionSec = positionSec;
+      prevDurationSec = durationSec;
       previousTransport = transportState;
 
       let volume = snapshot.volume;
