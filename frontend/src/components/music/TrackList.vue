@@ -134,7 +134,7 @@ onBeforeUnmount(() => document.removeEventListener('click', closeMenu));
   background: var(--color-surface-secondary);
 }
 .track.playing .title {
-  color: var(--color-accent);
+  color: var(--color-accent-text);
 }
 
 .art-wrap {

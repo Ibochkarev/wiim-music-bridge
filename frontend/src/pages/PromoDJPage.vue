@@ -191,7 +191,7 @@ onBeforeUnmount(() => observer?.disconnect());
   font-size: var(--text-xs);
   font-weight: 700;
   border: 1px solid var(--color-accent);
-  color: var(--color-accent);
+  color: var(--color-accent-text);
   border-radius: var(--radius-sm);
   padding: 0 0.375rem;
   min-width: 2.5rem;

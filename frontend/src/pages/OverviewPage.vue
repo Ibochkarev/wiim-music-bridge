@@ -196,10 +196,11 @@ const playbackTone = computed(() => (playback.value?.transport?.state === 'PLAYI
   gap: var(--space-2);
   align-items: flex-start;
 }
-.logs li > span {
+.logs li > span:not(.msg) {
   flex: 0 0 auto;
 }
 .logs .msg {
+  flex: 1 1 auto;
   min-width: 0;
   overflow-wrap: anywhere;
 }

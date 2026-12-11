@@ -134,7 +134,7 @@ onMounted(async () => {
 }
 .theme-option.active {
   border-color: var(--color-accent);
-  color: var(--color-accent);
+  color: var(--color-accent-text);
   background: var(--color-surface-secondary);
 }
 .setting {

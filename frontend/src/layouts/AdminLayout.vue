@@ -94,6 +94,16 @@ const { t } = useI18n();
 .page-leave-to {
   opacity: 0;
 }
+@media (prefers-reduced-motion: reduce) {
+  .page-enter-active,
+  .page-leave-active {
+    transition: none;
+  }
+  .page-enter-from,
+  .page-leave-to {
+    transform: none;
+  }
+}
 @media (max-width: 63.9375rem) {
   .shell {
     grid-template-columns: var(--rail-width) minmax(0, 1fr);

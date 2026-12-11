@@ -91,6 +91,11 @@ versioning follows [Semantic Versioning](https://semver.org/).
   above the tab bar; the scrollable content is allowed to shrink in the flex shell.
 - Light theme rebuilt on true-neutral grays: no lavender cast, softer borders, stronger
   diffuse card shadows, deeper semantic colors for pills and status text.
+- Accessibility pass: measured WCAG contrast for both themes and fixed the failures
+  (light muted text darkened; dark accent text gets its own lighter token for links,
+  playing-track titles and active tabs), styled WebKit scrollbars, accent text selection,
+  and the page transition now respects prefers-reduced-motion. Overview log lines no longer
+  force a horizontal scrollbar in the content pane.
 - Wide-screen polish (1440px and FullHD audited): page content capped at 1480px and centered,
   collection header capped at 1024px, search form capped at 896px with an initial empty
   state, four-tile stat rows now stretch full width (auto-fit), overview log lines wrap

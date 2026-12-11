@@ -116,7 +116,7 @@ function go(to: string): void {
   min-height: var(--bottom-tabs-height);
 }
 .tab.active {
-  color: var(--color-accent);
+  color: var(--color-accent-text);
   font-weight: 600;
 }
 @media (max-width: 39.9375rem) {
