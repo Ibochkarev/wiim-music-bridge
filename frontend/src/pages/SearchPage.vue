@@ -94,7 +94,7 @@ async function onLike(item: MusicItem): Promise<void> {
 
 <template>
   <div class="stack">
-    <form class="row" @submit.prevent="doSearch">
+    <form class="row search-form" @submit.prevent="doSearch">
       <label class="visually-hidden" for="search-input">{{ t('search.placeholder') }}</label>
       <input id="search-input" v-model="query" class="input" :placeholder="t('search.placeholder')" autocomplete="off" />
       <button type="submit" class="btn primary" :disabled="loading || !query.trim()">
@@ -104,7 +104,7 @@ async function onLike(item: MusicItem): Promise<void> {
     </form>
     <p class="muted small">{{ t('search.hint') }}</p>
 
-    <div class="row" role="tablist">
+    <div class="row tabs-row" role="tablist">
       <button v-for="kind in (['track', 'album', 'artist', 'playlist'] as const)" :key="kind" type="button" class="btn sm" :class="{ primary: type === kind }" role="tab" :aria-selected="type === kind" @click="selectType(kind)">
         {{ t(`search.type.${kind}`) }}
       </button>
@@ -129,5 +129,30 @@ async function onLike(item: MusicItem): Promise<void> {
 }
 .load-more {
   align-self: flex-start;
+}
+.search-form {
+  flex-wrap: nowrap;
+}
+.search-form .input {
+  flex: 1;
+  min-width: 0;
+}
+.search-form .btn {
+  flex: 0 0 auto;
+}
+@media (max-width: 39.9375rem) {
+  .tabs-row {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+    padding-bottom: var(--space-1);
+    margin-bottom: calc(-1 * var(--space-1));
+  }
+  .tabs-row::-webkit-scrollbar {
+    display: none;
+  }
+  .tabs-row .btn {
+    flex: 0 0 auto;
+  }
 }
 </style>

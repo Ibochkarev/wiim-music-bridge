@@ -7,6 +7,13 @@ import { tPlural, useI18n } from '../../i18n';
 const props = defineProps<{ items: MusicItem[]; scroll?: boolean }>();
 const { t } = useI18n();
 
+/** Subtitle under the title; empty for artists (no blank line in the card). */
+function subText(item: MusicItem): string {
+  if (item.artist) return item.artist;
+  if (item.trackCount != null) return tPlural('music.trackCount', item.trackCount);
+  return '';
+}
+
 /** Builds the detail route for a catalog container item. */
 /** Builds the detail route; the title is passed along so the header can show it. */
 function linkFor(item: MusicItem): string {
@@ -30,10 +37,8 @@ const visible = computed(() => props.items.filter((i) => i.kind !== 'track'));
       :style="{ '--i': Math.min(index, 14) }"
     >
       <CoverArt :src="item.cover" :alt="item.title" />
-      <span class="title">{{ item.title }}</span>
-      <span class="sub muted">
-        {{ item.artist || (item.trackCount != null ? tPlural('music.trackCount', item.trackCount) : '') }}
-      </span>
+      <span class="title" :title="item.title">{{ item.title }}</span>
+      <span v-if="subText(item)" class="sub muted">{{ subText(item) }}</span>
     </RouterLink>
   </div>
 </template>
@@ -71,9 +76,13 @@ const visible = computed(() => props.items.filter((i) => i.kind !== 'track'));
 .title {
   font-weight: 600;
   font-size: var(--text-sm);
+  line-height: 1.35;
+  min-height: 2.7em;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
   overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
 }
 .sub {
   font-size: var(--text-xs);

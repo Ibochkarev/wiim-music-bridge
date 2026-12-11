@@ -37,7 +37,7 @@ export function t(key: MessageKey, params?: Record<string, string | number>): st
 export function tPlural(key: MessageKey, count: number): string {
   const rule = new Intl.PluralRules(locale.value).select(count);
   const suffix = rule === 'one' ? 'One' : rule === 'few' ? 'Few' : 'Many';
-  return t(`${key}${suffix}` as MessageKey, { count });
+  return t(`${key}${suffix}` as MessageKey, { count: new Intl.NumberFormat(locale.value).format(count) });
 }
 
 export function setLanguage(lang: Language): void {
