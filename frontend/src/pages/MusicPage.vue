@@ -142,7 +142,7 @@ onMounted(loadCollection);
 </script>
 
 <template>
-  <div class="stack">
+  <div class="stack narrow">
     <div class="tabs" role="tablist">
       <button type="button" class="btn sm" :class="{ primary: tab === 'collection' }" role="tab" :aria-selected="tab === 'collection'" @click="tab = 'collection'">{{ t('music.collection') }}</button>
       <button type="button" class="btn sm" :class="{ primary: tab === 'discovery' }" role="tab" :aria-selected="tab === 'discovery'" @click="tab = 'discovery'">{{ t('music.discovery') }}</button>

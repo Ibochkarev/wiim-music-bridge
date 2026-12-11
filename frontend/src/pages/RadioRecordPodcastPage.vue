@@ -56,7 +56,7 @@ onMounted(load);
 </script>
 
 <template>
-  <div class="stack">
+  <div class="stack narrow">
     <RouterLink to="/radiorecord" class="muted small back">← {{ t('radiorecord.podcasts') }}</RouterLink>
     <ErrorState v-if="error" :message="friendlyError(error, t)" :retry-label="t('common.retry')" @retry="load" />
     <SkeletonList v-if="loading" :rows="8" />

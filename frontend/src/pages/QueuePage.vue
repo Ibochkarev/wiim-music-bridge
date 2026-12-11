@@ -47,7 +47,7 @@ watch(
 </script>
 
 <template>
-  <div class="stack">
+  <div class="stack narrow">
     <section class="card">
       <h2 class="section-title">{{ t('queue.nowOnWiim') }}</h2>
       <div v-if="playback?.track" class="now">

@@ -91,7 +91,7 @@ async function onLike(item: MusicItem): Promise<void> {
 </script>
 
 <template>
-  <div class="stack">
+  <div class="stack narrow">
     <header class="detail-head">
       <div v-if="cover" class="head-bg" :style="{ backgroundImage: 'url(' + cover + ')' }" aria-hidden="true" />
       <div class="head-fade" aria-hidden="true" />

@@ -104,7 +104,7 @@ onBeforeUnmount(() => observer?.disconnect());
 </script>
 
 <template>
-  <div class="stack">
+  <div class="stack narrow">
     <div class="row head">
       <h2 class="section-title">{{ t('promodj.top100') }}</h2>
       <div class="row">

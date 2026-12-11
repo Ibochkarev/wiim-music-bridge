@@ -93,7 +93,7 @@ async function onLike(item: MusicItem): Promise<void> {
 </script>
 
 <template>
-  <div class="stack">
+  <div class="stack narrow">
     <form class="row search-form" @submit.prevent="doSearch">
       <label class="visually-hidden" for="search-input">{{ t('search.placeholder') }}</label>
       <input id="search-input" v-model="query" class="input" :placeholder="t('search.placeholder')" autocomplete="off" />

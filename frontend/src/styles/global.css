@@ -250,6 +250,13 @@ input[type='radio'] {
   flex-direction: column;
   gap: var(--space-4);
 }
+/* Reading measure for list/form pages: keeps headers, controls and lists aligned
+   on wide screens instead of stretching edge to edge. */
+.stack.narrow {
+  width: 100%;
+  max-width: 64rem;
+  margin-inline: auto;
+}
 
 .grid {
   display: grid;

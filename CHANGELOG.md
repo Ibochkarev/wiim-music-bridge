@@ -94,6 +94,8 @@ versioning follows [Semantic Versioning](https://semver.org/).
 - Reading measure on wide screens: track lists (Music, Search, Collection), the queue
   and PromoDJ mixes are capped at 1024px like the collection header, and Settings is a
   centered 1024px column instead of stretching full width; cover images decode async.
+  List-form page roots (Music, Search, Queue, PromoDJ, Collection, podcast) share the
+  same 1024px measure so headers, controls and lists align on wide screens.
 - Mobile touch polish: inputs use a 16px font so iOS Safari no longer auto-zooms on
   focus, `viewport-fit=cover` with safe-area padding for the tab bar, mini-player pill,
   More sheet and toasts, no tap highlight flash, no double-tap zoom delay, and contained
