@@ -6,6 +6,14 @@ versioning follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Fixed
+- Mobile (390px) audit pass: long mono URLs in Devices "Advanced" wrap inside the card
+  instead of overflowing the viewport; inputs, the settings segmented control, player
+  small buttons and range thumbs reach 44px targets on coarse pointers.
+- UI audit script now covers the mobile viewport (390x844 touch emulation) and
+  light-theme passes (`--theme`, `--lang`), and skips deliberate ellipsis lines,
+  absolutely-positioned decor and the skip link in overflow/target checks.
+
 ## [0.3.0] - 2026-12-11
 
 ### Added
