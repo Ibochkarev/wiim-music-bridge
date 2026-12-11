@@ -170,6 +170,7 @@ const en = {
   'quality.unavailable': 'Unavailable',
 
   'errors.unauthorized': 'Unauthorized. Check the admin password.',
+  'errors.forbidden': 'The bridge rejected this request. Open the interface from the bridge address itself.',
   'errors.offline': 'Cannot reach the bridge. Check the network and try again.',
   'errors.blockedAddress': 'This address is not allowed (local or private network).',
   'errors.server': 'The bridge returned an error. Try again.',

@@ -16,5 +16,6 @@ export function friendlyError(error: unknown, t: Translate): string {
   if (/timed? ?out|ETIMEDOUT|aborted/i.test(raw)) return t('errors.timeout');
   if (/HTTP 5\d\d|internal server error|provider_error/i.test(raw)) return t('errors.server');
   if (/unauthorized|401/i.test(raw)) return t('errors.unauthorized');
+  if (/cross-origin|forbidden|403/i.test(raw)) return t('errors.forbidden');
   return raw || t('errors.unknown');
 }
