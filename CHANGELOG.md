@@ -91,6 +91,9 @@ versioning follows [Semantic Versioning](https://semver.org/).
   above the tab bar; the scrollable content is allowed to shrink in the flex shell.
 - Light theme rebuilt on true-neutral grays: no lavender cast, softer borders, stronger
   diffuse card shadows, deeper semantic colors for pills and status text.
+- Input placeholders use the muted text token in both themes instead of the browser
+  default, and the track-row menu now flips upward based on the scroll pane edge (on
+  phones it used to open under the mini-player pill with items clipped).
 - Menus and sheets now close on Escape (track row menu, player menu, mobile More sheet —
   the sheet also closes on outside click); tabular figures for queue/track times; the
   podcast back link is a full-height touch target; the lossless edit cancel button is

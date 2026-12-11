@@ -50,12 +50,19 @@ async function toggleMenu(id: string, event: MouseEvent): Promise<void> {
     return;
   }
   // Capture synchronously: currentTarget is null after the await below.
-  const wrap = (event.currentTarget as HTMLElement | null)?.closest('.menu-wrap');
+  const current = event.currentTarget as HTMLElement | null;
+  const wrap = current?.closest('.menu-wrap');
+  const scroller = current?.closest('.content');
   openMenu.value = id;
   dropUp.value = false;
   await nextTick();
   const menu = wrap?.querySelector('.menu');
-  if (menu) dropUp.value = menu.getBoundingClientRect().bottom > window.innerHeight - 8;
+  if (menu) {
+    // Flip up when the menu would be clipped by the scroll pane, not just the window:
+    // on phones the pane ends above the mini player and tab bar.
+    const limit = (scroller ? scroller.getBoundingClientRect().bottom : window.innerHeight) - 8;
+    dropUp.value = menu.getBoundingClientRect().bottom > limit;
+  }
 }
 function closeMenu(): void {
   openMenu.value = null;

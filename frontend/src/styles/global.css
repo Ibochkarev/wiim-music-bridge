@@ -211,6 +211,10 @@ img {
   border-color: var(--color-accent);
   outline: none;
 }
+input::placeholder {
+  color: var(--color-text-muted);
+  opacity: 1;
+}
 .input[aria-invalid='true'] {
   border-color: var(--color-danger);
 }
