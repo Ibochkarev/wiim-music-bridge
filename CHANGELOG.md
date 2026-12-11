@@ -59,6 +59,8 @@ versioning follows [Semantic Versioning](https://semver.org/).
   compact mobile artwork so transport fits the viewport; radio icon instead of a bare initial.
 - Player polish: single status/quality pill row, hidden album line when it repeats the title,
   container-scaled cover fallback, thinner progress track.
+- Lossless Radio cards: wider layout from tablet up, two-line station names, bottom-pinned actions,
+  localized curated genres and human-readable blocked-address errors in station forms.
 
 ## [0.2.0] - 2026-12-10
 

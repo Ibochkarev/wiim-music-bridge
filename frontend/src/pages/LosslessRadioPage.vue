@@ -33,7 +33,7 @@ interface Category {
   count: number;
 }
 
-const { t } = useI18n();
+const { t, locale } = useI18n();
 const toast = useToast();
 
 // Category ids come from the backend; labels live in i18n.
@@ -65,6 +65,23 @@ const editForm = ref({ name: '', genre: '', url: '' });
 const stationErrors = ref<Record<string, string>>({});
 
 const categoryLabel = (entry: Category): string => t(CATEGORY_KEYS[entry.id] ?? 'lossless.all');
+
+/** Curated genres are stored in English; show them in the UI language. */
+const GENRE_LABELS_RU: Record<string, string> = {
+  'Rock / Pop': 'Рок / Поп',
+  Eclectic: 'Эклектика',
+  'Ambient / Chill': 'Эмбиент / Чилл',
+  World: 'Мировая музыка',
+  Jazz: 'Джаз',
+  Classical: 'Классика',
+  Electronic: 'Электроника',
+  Ambient: 'Эмбиент',
+};
+
+function genreLabel(genre: string | null): string {
+  if (!genre) return t('common.unknown');
+  return locale.value === 'ru' ? GENRE_LABELS_RU[genre] ?? genre : genre;
+}
 
 async function load(): Promise<void> {
   loading.value = true;
@@ -109,11 +126,11 @@ async function add(): Promise<void> {
   try {
     const res: any = await api.addLosslessStation(form.value);
     form.value = { name: '', url: '', genre: '' };
-    if (res.probeError) formError.value = `${t('lossless.probeError')}: ${res.probeError.message}`;
+    if (res.probeError) formError.value = `${t('lossless.probeError')}: ${friendlyError(res.probeError?.message ?? res.probeError, t)}`;
     else toast.success(t('lossless.probeOk', { codec: res.station?.probe?.codec ?? '?', resolution: resolution(res.station) }));
     await load();
   } catch (e: any) {
-    formError.value = e?.message ?? 'error';
+    formError.value = friendlyError(e, t);
   } finally {
     adding.value = false;
   }
@@ -126,7 +143,7 @@ async function validate(id: string): Promise<void> {
     toast.success(t('lossless.probeOk', { codec: res.station?.probe?.codec ?? '?', resolution: resolution(res.station) }));
     await load();
   } catch (e: any) {
-    stationErrors.value = { ...stationErrors.value, [id]: e?.message ?? 'error' };
+    stationErrors.value = { ...stationErrors.value, [id]: friendlyError(e, t) };
   }
 }
 
@@ -135,7 +152,7 @@ async function favorite(station: LosslessStation): Promise<void> {
     await api.favoriteLosslessStation(station.id, !station.favorite);
     await load();
   } catch (e: any) {
-    toast.error(e?.message ?? 'error');
+    toast.error(friendlyError(e, t));
   }
 }
 
@@ -144,7 +161,7 @@ async function play(station: LosslessStation): Promise<void> {
     await api.playRadio({ provider: 'lossless', id: station.id, title: station.name, mime: station.probe?.mime || 'audio/mpeg', cover: station.logo });
     toast.success(station.name);
   } catch (e: any) {
-    toast.error(e?.message ?? 'error');
+    toast.error(friendlyError(e, t));
   }
 }
 
@@ -154,7 +171,7 @@ async function remove(station: LosslessStation): Promise<void> {
     await api.removeLosslessStation(station.id);
     await load();
   } catch (e: any) {
-    toast.error(e?.message ?? 'error');
+    toast.error(friendlyError(e, t));
   }
 }
 
@@ -169,7 +186,7 @@ async function saveEdit(id: string): Promise<void> {
     editingId.value = null;
     await load();
   } catch (e: any) {
-    stationErrors.value = { ...stationErrors.value, [id]: e?.message ?? 'error' };
+    stationErrors.value = { ...stationErrors.value, [id]: friendlyError(e, t) };
   }
 }
 
@@ -232,12 +249,12 @@ onMounted(load);
       :hint="t('lossless.emptyHint')"
     />
 
-    <div class="grid">
+    <div class="grid stations-grid">
       <article v-for="station in stations" :key="station.id" class="card station">
         <CoverArt :src="station.logo" :alt="station.name" />
         <div class="station-meta">
           <span class="name">{{ station.name }}</span>
-          <span class="muted small">{{ station.genre || t('common.unknown') }}</span>
+          <span class="muted small">{{ genreLabel(station.genre) }}</span>
           <div class="row badges">
             <StatusPill :label="resolution(station)" :tone="station.quality === 'lossless-verified' ? 'ok' : 'neutral'" />
             <StatusPill :label="wiimLabel(station)" :tone="wiimTone(station)" />
@@ -344,17 +361,30 @@ onMounted(load);
   gap: var(--space-1);
   min-width: 0;
 }
+/* Wide cards from tablet up; phones keep the denser 2-column global grid. */
+@media (min-width: 50rem) {
+  .stations-grid {
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 12.5rem), 1fr));
+  }
+}
 .name {
   font-weight: 600;
-  white-space: nowrap;
+  line-height: 1.35;
+  min-height: 2.7em;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
   overflow: hidden;
-  text-overflow: ellipsis;
+  overflow-wrap: anywhere;
 }
 .badges {
   gap: var(--space-1);
+  flex-wrap: wrap;
 }
 .station-actions {
   gap: var(--space-1);
+  margin-top: auto;
+  padding-top: var(--space-2);
 }
 .edit-form {
   display: flex;

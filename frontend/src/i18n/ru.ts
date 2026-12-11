@@ -168,6 +168,7 @@ const ru: Record<MessageKey, string> = {
 
   'errors.unauthorized': 'Нет доступа. Проверьте пароль администратора.',
   'errors.offline': 'Нет связи с мостом. Проверьте сеть и попробуйте снова.',
+  'errors.blockedAddress': 'Этот адрес запрещён (локальная или приватная сеть).',
   'errors.server': 'Мост вернул ошибку. Повторите попытку.',
   'errors.timeout': 'Превышено время ожидания',
   'errors.wiim_not_selected': 'WiiM-устройство не выбрано',

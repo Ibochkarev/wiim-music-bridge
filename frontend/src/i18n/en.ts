@@ -167,6 +167,7 @@ const en = {
 
   'errors.unauthorized': 'Unauthorized. Check the admin password.',
   'errors.offline': 'Cannot reach the bridge. Check the network and try again.',
+  'errors.blockedAddress': 'This address is not allowed (local or private network).',
   'errors.server': 'The bridge returned an error. Try again.',
   'errors.timeout': 'Request timed out',
   'errors.wiim_not_selected': 'No WiiM device selected',
