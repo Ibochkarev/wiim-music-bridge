@@ -142,6 +142,10 @@ onBeforeUnmount(() => {
   padding: 0;
   display: flex;
   flex-direction: column;
+  /* Readable measure on wide screens; aligns with the collection header cap. */
+  width: 100%;
+  max-width: 64rem;
+  margin-inline: auto;
 }
 .track {
   display: grid;

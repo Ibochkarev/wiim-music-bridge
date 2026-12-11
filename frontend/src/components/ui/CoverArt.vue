@@ -26,7 +26,7 @@ const initials = computed(() =>
 
 <template>
   <div class="cover">
-    <img v-if="showImage" :src="src!" :alt="alt || ''" :loading="eager ? 'eager' : 'lazy'" referrerpolicy="no-referrer" @error="failed = true" />
+    <img v-if="showImage" :src="src!" :alt="alt || ''" :loading="eager ? 'eager' : 'lazy'" decoding="async" referrerpolicy="no-referrer" @error="failed = true" />
     <span v-else class="fallback" aria-hidden="true">
       <component :is="icon" v-if="icon" />
       <template v-else>{{ initials }}</template>

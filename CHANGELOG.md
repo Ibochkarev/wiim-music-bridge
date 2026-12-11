@@ -91,6 +91,9 @@ versioning follows [Semantic Versioning](https://semver.org/).
   above the tab bar; the scrollable content is allowed to shrink in the flex shell.
 - Light theme rebuilt on true-neutral grays: no lavender cast, softer borders, stronger
   diffuse card shadows, deeper semantic colors for pills and status text.
+- Reading measure on wide screens: track lists (Music, Search, Collection), the queue
+  and PromoDJ mixes are capped at 1024px like the collection header, and Settings is a
+  centered 1024px column instead of stretching full width; cover images decode async.
 - Mobile touch polish: inputs use a 16px font so iOS Safari no longer auto-zooms on
   focus, `viewport-fit=cover` with safe-area padding for the tab bar, mini-player pill,
   More sheet and toasts, no tap highlight flash, no double-tap zoom delay, and contained

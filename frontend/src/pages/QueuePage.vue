@@ -183,6 +183,9 @@ watch(
   display: flex;
   flex-direction: column;
   gap: var(--space-1);
+  width: 100%;
+  max-width: 64rem;
+  margin-inline: auto;
 }
 .row-item {
   display: grid;

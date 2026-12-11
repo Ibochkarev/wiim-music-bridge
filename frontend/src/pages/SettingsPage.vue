@@ -28,7 +28,7 @@ onMounted(async () => {
 </script>
 
 <template>
-  <div class="stack">
+  <div class="stack settings-stack">
     <section class="card stack">
       <h2 class="section-title">{{ t('settings.appearance') }}</h2>
 
@@ -92,6 +92,12 @@ onMounted(async () => {
 </template>
 
 <style scoped>
+/* Settings measure: forms/diagnostics read better narrower than the page cap. */
+.settings-stack {
+  max-width: 64rem;
+  margin-inline: auto;
+  width: 100%;
+}
 .setting + .setting {
   border-top: 1px solid var(--color-border);
 }
