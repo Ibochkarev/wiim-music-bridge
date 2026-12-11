@@ -10,7 +10,6 @@ import CoverArt from '../components/ui/CoverArt.vue';
 import StatusPill from '../components/ui/StatusPill.vue';
 import EmptyState from '../components/ui/EmptyState.vue';
 import ErrorState from '../components/ui/ErrorState.vue';
-import SkeletonGrid from '../components/ui/SkeletonGrid.vue';
 
 interface LosslessStation {
   id: string;
@@ -249,7 +248,21 @@ onMounted(load);
     </div>
 
     <ErrorState v-if="error" :message="friendlyError(error, t)" :retry-label="t('common.retry')" @retry="load" />
-    <SkeletonGrid v-if="loading" :cards="8" />
+    <!-- Station-shaped skeletons: same card anatomy (cover, meta, badges, actions). -->
+    <div v-if="loading" class="grid stations-grid" aria-hidden="true">
+      <div v-for="n in 4" :key="n" class="card station skeleton-station">
+        <div class="skeleton cover" />
+        <div class="station-meta">
+          <div class="skeleton line sk-name" />
+          <div class="skeleton line sk-genre" />
+          <div class="row badges">
+            <div class="skeleton pill" />
+            <div class="skeleton pill short" />
+          </div>
+        </div>
+        <div class="skeleton line actions" />
+      </div>
+    </div>
     <EmptyState
       v-else-if="!stations.length && !error"
       :message="activeCategory ? t('music.emptySection') : t('lossless.all')"
@@ -373,6 +386,33 @@ onMounted(load);
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
+}
+.skeleton-station .cover {
+  aspect-ratio: 1;
+  width: 100%;
+}
+.skeleton-station .line {
+  height: 0.75rem;
+}
+.skeleton-station .sk-name {
+  width: 70%;
+  margin-bottom: 0.9rem;
+}
+.skeleton-station .sk-genre {
+  width: 45%;
+  height: 0.625rem;
+}
+.skeleton-station .pill {
+  width: 4.5rem;
+  height: 1.5rem;
+  border-radius: var(--radius-full);
+}
+.skeleton-station .pill.short {
+  width: 3rem;
+}
+.skeleton-station .actions {
+  width: 60%;
+  margin-top: var(--space-2);
 }
 .station-meta {
   display: flex;

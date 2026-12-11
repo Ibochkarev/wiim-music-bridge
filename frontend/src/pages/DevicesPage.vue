@@ -12,7 +12,7 @@ import EmptyState from '../components/ui/EmptyState.vue';
 import ErrorState from '../components/ui/ErrorState.vue';
 
 const { t, locale } = useI18n();
-const { devices, discoverDevices, addDevice, selectDevice } = usePlayer();
+const { devices, devicesLoaded, discoverDevices, addDevice, selectDevice } = usePlayer();
 
 const status = ref<ServerStatus | null>(null);
 const ip = ref('');
@@ -82,7 +82,15 @@ async function onAdd(): Promise<void> {
         {{ t('devices.invalidIp') }}
       </p>
 
-      <EmptyState v-if="!devices.length && !poll.error.value" :message="t('devices.noDevices')" />
+      <ul v-if="!devicesLoaded" class="devices" aria-hidden="true">
+        <li v-for="n in 2" :key="n" class="card device skeleton-device">
+          <div class="device-meta">
+            <div class="skeleton line" />
+            <div class="skeleton line short" />
+          </div>
+        </li>
+      </ul>
+      <EmptyState v-else-if="!devices.length && !poll.error.value" :message="t('devices.noDevices')" />
       <ul v-else class="devices">
         <li v-for="device in devices" :key="device.id" class="card device">
           <div class="device-meta">
@@ -171,6 +179,17 @@ summary:hover {
   align-items: center;
   justify-content: space-between;
   gap: var(--space-3);
+}
+.skeleton-device {
+  min-height: 4.5rem;
+}
+.skeleton-device .line {
+  height: 0.75rem;
+  width: 10rem;
+}
+.skeleton-device .line.short {
+  width: 6rem;
+  height: 0.625rem;
 }
 .device-meta {
   display: flex;

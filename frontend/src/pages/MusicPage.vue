@@ -11,6 +11,7 @@ import TrackList from '../components/music/TrackList.vue';
 import ItemGrid from '../components/music/ItemGrid.vue';
 import EmptyState from '../components/ui/EmptyState.vue';
 import SkeletonList from '../components/ui/SkeletonList.vue';
+import SkeletonGrid from '../components/ui/SkeletonGrid.vue';
 import ErrorState from '../components/ui/ErrorState.vue';
 
 type Tab = 'collection' | 'discovery' | 'wave';
@@ -171,7 +172,44 @@ onMounted(loadCollection);
     </div>
 
     <ErrorState v-if="error" :message="friendlyError(error, t)" :retry-label="t('common.retry')" @retry="tab === 'collection' ? loadCollection() : tab === 'discovery' ? loadDiscovery() : loadWave()" />
-    <SkeletonList v-if="loading" :rows="8" />
+    <!-- Per-tab skeletons mirror each tab's section structure so the swap
+         to real content does not change the page height abruptly. -->
+    <template v-if="loading">
+      <template v-if="tab === 'collection'">
+        <section>
+          <h2 class="section-title skeleton-heading" aria-hidden="true" />
+          <SkeletonList :rows="4" />
+        </section>
+        <section v-for="n in 3" :key="n">
+          <h2 class="section-title skeleton-heading" aria-hidden="true" />
+          <SkeletonGrid scroll :cards="5" />
+        </section>
+        <section>
+          <h2 class="section-title skeleton-heading" aria-hidden="true" />
+          <SkeletonList :rows="4" />
+        </section>
+      </template>
+      <template v-else-if="tab === 'discovery'">
+        <section>
+          <h2 class="section-title skeleton-heading" aria-hidden="true" />
+          <SkeletonGrid scroll :cards="5" />
+        </section>
+        <section>
+          <h2 class="section-title skeleton-heading" aria-hidden="true" />
+          <SkeletonGrid :cards="8" />
+        </section>
+        <section>
+          <h2 class="section-title skeleton-heading" aria-hidden="true" />
+          <SkeletonList :rows="6" />
+        </section>
+      </template>
+      <template v-else>
+        <div class="skeleton-chips" aria-hidden="true">
+          <div v-for="n in 5" :key="n" class="skeleton chip" />
+        </div>
+        <SkeletonList :rows="8" />
+      </template>
+    </template>
 
     <template v-if="tab === 'collection' && !loading && !error">
       <section>
@@ -272,6 +310,24 @@ onMounted(loadCollection);
 </template>
 
 <style scoped>
+/* Skeleton section headings/chips match the real titles and wave chips. */
+.skeleton-heading {
+  width: 30%;
+  height: 1.25rem;
+  margin-bottom: var(--space-3);
+}
+.skeleton-chips {
+  display: flex;
+  gap: var(--space-2);
+  overflow: hidden;
+  margin-bottom: var(--space-4);
+}
+.skeleton-chips .chip {
+  flex: 0 0 auto;
+  width: 8rem;
+  height: 2.25rem;
+  border-radius: var(--radius-full);
+}
 .genre-group {
   margin-bottom: var(--space-4);
 }

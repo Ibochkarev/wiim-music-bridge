@@ -24,6 +24,16 @@ body,
   min-height: 100%;
 }
 
+/* The app shell is exactly one viewport tall and owns all scrolling
+   (.content / .sidebar); the document itself must never scroll. This also
+   keeps the window scrollbar from flickering in during page loads and
+   shifting the whole layout by its width. */
+html,
+body {
+  height: 100%;
+  overflow: hidden;
+}
+
 body {
   font-size: var(--text-md);
   background: var(--color-background);

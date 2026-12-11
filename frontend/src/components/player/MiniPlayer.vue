@@ -81,7 +81,9 @@ const deviceName = computed(() => playback.value?.device?.name ?? t('player.wiim
   border-top: 1px solid var(--color-border);
   background: var(--color-surface);
   box-shadow: 0 -0.25rem 1rem rgb(0 0 0 / 0.06);
-  min-height: var(--mini-player-height);
+  /* Fixed height: track metadata arriving (artist line, offline badge) must
+     never resize the bar and shift the content area above it. */
+  height: var(--mini-player-height);
   z-index: 15;
 }
 /* Wide screens: the Now Playing page has its own transport (see script). */
@@ -196,6 +198,7 @@ const deviceName = computed(() => playback.value?.device?.name ?? t('player.wiim
     box-shadow: 0 0.75rem 1.75rem rgb(0 0 0 / 0.35);
     backdrop-filter: blur(1rem);
     -webkit-backdrop-filter: blur(1rem);
+    height: auto;
     min-height: 4rem;
   }
   .top-progress {

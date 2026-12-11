@@ -6,6 +6,15 @@ versioning follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Fixed
+- Layout stability (CLS): the document is locked to one viewport and the content
+  pane reserves its scrollbar gutter, so the window scrollbar no longer flickers
+  in during loads and shifts the whole page by its width. Skeletons now mirror
+  their real layouts (track rows, item cards, per-tab Music sections, lossless
+  station cards, search result type), and the mini player has a fixed height
+  instead of growing when track metadata arrives. Measured CLS on every route:
+  0.0004 under Slow 4G + 4x CPU throttling (was 0.008 plus visible width jitter).
+
 ### Added
 - 120-minute stability soak on WiiM Pro (Radio Paradise Main, FLAC): 120/120 polls
   PLAYING, 0 failures, backend RSS flat (80 MB → 76 MB). New reusable

@@ -59,6 +59,9 @@ const { t } = useI18n();
   min-height: 0;
   overflow-y: auto;
   overscroll-behavior: contain;
+  /* Keep the scrollbar gutter reserved so appearing/disappearing content
+     (skeletons -> data) never shifts the page width. */
+  scrollbar-gutter: stable;
   padding: var(--space-5);
   padding-bottom: var(--space-10);
 }

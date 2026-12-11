@@ -8,6 +8,8 @@ import { useToast } from './useToast';
 const playback = ref<PlaybackState | null>(null);
 const queue = ref<QueueSnapshot | null>(null);
 const devices = ref<Device[]>([]);
+/** True once the first device list arrived (so views can tell "loading" from "none"). */
+const devicesLoaded = ref(false);
 const connected = ref(false);
 const lastUpdated = ref<Date | null>(null);
 let source: EventSource | null = null;
@@ -26,6 +28,7 @@ function applyQueue(snapshot: QueueSnapshot): void {
 /** @param {Device[]} list */
 function applyDevices(list: Device[]): void {
   devices.value = list;
+  devicesLoaded.value = true;
 }
 
 /** Pulls the initial state from REST (SSE only pushes changes). */
@@ -161,6 +164,7 @@ export function usePlayer() {
     playback,
     queue,
     devices,
+    devicesLoaded,
     connected,
     lastUpdated,
     isOnline,
