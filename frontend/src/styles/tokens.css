@@ -41,6 +41,9 @@
   --ease-standard: cubic-bezier(0.2, 0, 0, 1);
   --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
 
+  /* Notch/home-indicator inset (0 on devices without one). */
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+
   --sidebar-width: 15rem;
   --rail-width: 4.5rem;
   --mini-player-height: 4.5rem;

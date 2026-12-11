@@ -57,7 +57,7 @@ const { toasts, dismiss } = useToast();
     right: var(--space-3);
     left: var(--space-3);
     max-width: none;
-    bottom: calc(var(--bottom-tabs-height) + var(--mini-player-height) + var(--space-6));
+    bottom: calc(var(--bottom-tabs-height) + var(--safe-bottom) + var(--mini-player-height) + var(--space-6));
   }
 }
 </style>

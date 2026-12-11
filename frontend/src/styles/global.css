@@ -70,6 +70,16 @@ p {
 * {
   scrollbar-width: thin;
   scrollbar-color: var(--color-border) transparent;
+  -webkit-tap-highlight-color: transparent;
+}
+button,
+a,
+input,
+select,
+textarea,
+[role='tab'] {
+  /* No double-tap zoom delay on touch devices. */
+  touch-action: manipulation;
 }
 ::-webkit-scrollbar {
   width: 10px;
@@ -200,6 +210,8 @@ img {
 
 .input {
   width: 100%;
+  /* 16px minimum: iOS Safari auto-zooms focused inputs below this size. */
+  font-size: 1rem;
   padding: 0.5rem 0.75rem;
   border-radius: var(--radius-lg);
   border: 1px solid var(--color-border);

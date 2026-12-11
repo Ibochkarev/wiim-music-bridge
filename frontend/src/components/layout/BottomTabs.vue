@@ -86,7 +86,7 @@ function go(to: string): void {
 .sheet {
   position: fixed;
   right: var(--space-3);
-  bottom: calc(var(--bottom-tabs-height) + var(--mini-player-height) + var(--space-2));
+  bottom: calc(var(--bottom-tabs-height) + var(--safe-bottom) + var(--mini-player-height) + var(--space-2));
   background: var(--color-surface);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-lg);
@@ -142,6 +142,9 @@ function go(to: string): void {
     position: fixed;
     inset: auto 0 0 0;
     z-index: 30;
+  }
+  .tabs {
+    padding-bottom: var(--safe-bottom);
   }
 }
 </style>

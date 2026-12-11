@@ -58,6 +58,7 @@ const { t } = useI18n();
   flex: 1;
   min-height: 0;
   overflow-y: auto;
+  overscroll-behavior: contain;
   padding: var(--space-5);
   padding-bottom: var(--space-10);
 }
@@ -130,7 +131,7 @@ const { t } = useI18n();
   }
   .content {
     padding: var(--space-4);
-    padding-bottom: calc(var(--mini-player-height) + var(--bottom-tabs-height) + var(--space-6));
+    padding-bottom: calc(var(--mini-player-height) + var(--bottom-tabs-height) + var(--safe-bottom) + var(--space-6));
   }
 }
 </style>

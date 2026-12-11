@@ -91,6 +91,10 @@ versioning follows [Semantic Versioning](https://semver.org/).
   above the tab bar; the scrollable content is allowed to shrink in the flex shell.
 - Light theme rebuilt on true-neutral grays: no lavender cast, softer borders, stronger
   diffuse card shadows, deeper semantic colors for pills and status text.
+- Mobile touch polish: inputs use a 16px font so iOS Safari no longer auto-zooms on
+  focus, `viewport-fit=cover` with safe-area padding for the tab bar, mini-player pill,
+  More sheet and toasts, no tap highlight flash, no double-tap zoom delay, and contained
+  overscroll in the content pane. Theme-color meta updated to the new light background.
 - Input placeholders use the muted text token in both themes instead of the browser
   default, and the track-row menu now flips upward based on the scroll pane edge (on
   phones it used to open under the mini-player pill with items clipped).

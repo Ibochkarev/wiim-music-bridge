@@ -276,7 +276,8 @@ async function onLike(item: MusicItem): Promise<void> {
   border: none;
   background: none;
   color: var(--color-text-primary);
-  font-size: var(--text-sm);
+  /* 16px minimum: iOS Safari auto-zooms focused inputs below this size. */
+  font-size: 1rem;
   height: 2.5rem;
 }
 .find input:focus {

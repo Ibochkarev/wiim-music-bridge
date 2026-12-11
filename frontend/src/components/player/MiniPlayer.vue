@@ -177,7 +177,7 @@ const deviceName = computed(() => playback.value?.device?.name ?? t('player.wiim
     color-scheme: dark;
     grid-template-columns: minmax(0, 1fr) auto;
     /* Reserve room for the fixed tab bar so the pill floats above it. */
-    margin: var(--space-2) var(--space-3) calc(var(--bottom-tabs-height) + var(--space-2));
+    margin: var(--space-2) var(--space-3) calc(var(--bottom-tabs-height) + var(--safe-bottom) + var(--space-2));
     padding: var(--space-2) var(--space-3);
     border: 1px solid rgb(255 255 255 / 0.12);
     border-radius: var(--radius-xl);
