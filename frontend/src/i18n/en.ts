@@ -160,6 +160,7 @@ const en = {
   'quality.losslessReported': 'Lossless reported',
   'quality.lossy320': 'Lossy 320 kbps',
   'quality.lossy192': 'Lossy 192 kbps',
+  'quality.lossy': 'Lossy',
   'quality.unknown': 'Unknown',
   'quality.unavailable': 'Unavailable',
 

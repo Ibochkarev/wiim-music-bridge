@@ -53,6 +53,7 @@ versioning follows [Semantic Versioning](https://semver.org/).
   compact single-line mobile topbar.
 - Network/provider errors are mapped to localized, human-readable messages instead of raw `fetch failed`.
 - Empty states get an icon and calmer composition; duplicate search hint removed.
+- AAC 96 kbps is no longer labeled "Lossy 192"; a generic Lossy status is used for sub-192 bitrates.
 
 ## [0.2.0] - 2026-12-10
 

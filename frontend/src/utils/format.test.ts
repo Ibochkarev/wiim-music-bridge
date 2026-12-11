@@ -44,6 +44,8 @@ describe('qualityFromCodec', () => {
     expect(qualityFromCodec('mp3', 320)).toBe(QualityStatus.Lossy320);
     expect(qualityFromCodec('mp3', 192)).toBe(QualityStatus.Lossy192);
     expect(qualityFromCodec('aac', 256)).toBe(QualityStatus.Lossy192);
+    expect(qualityFromCodec('aac', 96)).toBe(QualityStatus.Lossy);
+    expect(qualityFromCodec('mp3', 128)).toBe(QualityStatus.Lossy);
   });
   it('returns Unknown for missing data', () => {
     expect(qualityFromCodec(null, null)).toBe(QualityStatus.Unknown);

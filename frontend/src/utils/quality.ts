@@ -15,6 +15,8 @@ export function qualityKey(quality: QualityStatus): MessageKey {
       return 'quality.lossy320';
     case QualityStatus.Lossy192:
       return 'quality.lossy192';
+    case QualityStatus.Lossy:
+      return 'quality.lossy';
     case QualityStatus.Unavailable:
       return 'quality.unavailable';
     default:

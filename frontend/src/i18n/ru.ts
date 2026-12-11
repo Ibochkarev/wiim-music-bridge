@@ -161,6 +161,7 @@ const ru: Record<MessageKey, string> = {
   'quality.losslessReported': 'Lossless (заявлено)',
   'quality.lossy320': 'Lossy 320 kbps',
   'quality.lossy192': 'Lossy 192 kbps',
+  'quality.lossy': 'Сжатый',
   'quality.unknown': 'Неизвестно',
   'quality.unavailable': 'Недоступно',
 

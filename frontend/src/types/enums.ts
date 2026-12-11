@@ -26,6 +26,7 @@ export enum MusicKind {
 export enum QualityStatus {
   LosslessReported = 'lossless_reported',
   Lossy320 = 'lossy_320',
+  Lossy = 'lossy',
   Lossy192 = 'lossy_192',
   Unknown = 'unknown',
   Unavailable = 'unavailable',

@@ -55,7 +55,8 @@ export function qualityFromCodec(codec: string | null | undefined, bitrateKbps: 
   if (c.startsWith('flac')) return QualityStatus.LosslessReported;
   if (c === 'mp3' || c.startsWith('aac')) {
     if (Number(bitrateKbps) >= 320) return QualityStatus.Lossy320;
-    if (Number(bitrateKbps) > 0) return QualityStatus.Lossy192;
+    if (Number(bitrateKbps) >= 192) return QualityStatus.Lossy192;
+    if (Number(bitrateKbps) > 0) return QualityStatus.Lossy;
     return QualityStatus.Unknown;
   }
   return QualityStatus.Unknown;
