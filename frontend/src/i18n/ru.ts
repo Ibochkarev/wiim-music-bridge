@@ -77,6 +77,7 @@ const ru: Record<MessageKey, string> = {
   'devices.addIp': 'Добавить IP',
   'devices.ipPlaceholder': '192.168.1.50',
   'devices.noDevices': 'WiiM-рендерер пока не найден. Нажмите «Найти устройства» или добавьте IP.',
+  'devices.invalidIp': 'Введите корректный IPv4-адрес, например 192.168.1.50',
   'devices.advanced': 'Дополнительно',
   'devices.avTransport': 'AVTransport endpoint',
 

@@ -91,6 +91,10 @@ versioning follows [Semantic Versioning](https://semver.org/).
   above the tab bar; the scrollable content is allowed to shrink in the flex shell.
 - Light theme rebuilt on true-neutral grays: no lavender cast, softer borders, stronger
   diffuse card shadows, deeper semantic colors for pills and status text.
+- Keyboard and forms pass: track rows are focusable and play on Enter/Space, the
+  add-device form explains an invalid IPv4 inline (red border + hint, aria-invalid),
+  native checkboxes/radios use the accent color, and the monitoring streams grid
+  columns shrink on medium screens instead of overflowing (audited at 200% zoom proxy).
 - Accessibility pass: measured WCAG contrast for both themes and fixed the failures
   (light muted text darkened; dark accent text gets its own lighter token for links,
   playing-track titles and active tabs), styled WebKit scrollbars, accent text selection,

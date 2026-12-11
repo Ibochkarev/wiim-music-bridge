@@ -149,10 +149,17 @@ async function onClearClick(): Promise<void> {
 }
 .stream {
   display: grid;
-  grid-template-columns: 6rem 8rem 9rem 5rem 4rem minmax(4rem, 1fr);
+  /* Columns shrink on medium screens instead of overflowing the card. */
+  grid-template-columns: minmax(4rem, 6rem) minmax(3.5rem, 8rem) minmax(4.5rem, 9rem) minmax(3rem, 5rem) minmax(2.5rem, 4rem) minmax(3rem, 1fr);
   gap: var(--space-2);
   padding: var(--space-1) 0;
   border-bottom: 1px solid var(--color-border);
+}
+.stream > * {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .head-row {
   color: var(--color-text-muted);

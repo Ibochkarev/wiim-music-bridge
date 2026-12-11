@@ -8,7 +8,16 @@ import { usePlayer } from '../../composables/usePlayer';
 import CoverArt from '../ui/CoverArt.vue';
 
 defineProps<{ items: MusicItem[] }>();
-defineEmits<{ play: [MusicItem]; queue: [MusicItem]; like: [MusicItem] }>();
+const emit = defineEmits<{ play: [MusicItem]; queue: [MusicItem]; like: [MusicItem] }>();
+
+/** Rows are clickable; make them keyboard-activatable too (Enter/Space on the row itself). */
+function onRowKeydown(event: KeyboardEvent, item: MusicItem): void {
+  if (event.target !== event.currentTarget) return;
+  if (event.key === 'Enter' || event.key === ' ') {
+    event.preventDefault();
+    emit('play', item);
+  }
+}
 
 const { t } = useI18n();
 const { playback } = usePlayer();
@@ -62,7 +71,9 @@ onBeforeUnmount(() => document.removeEventListener('click', closeMenu));
       class="track stagger-item"
       :class="{ playing: isCurrent(item) }"
       :style="{ '--i': Math.min(index, 14) }"
+      tabindex="0"
       @click="$emit('play', item)"
+      @keydown="onRowKeydown($event, item)"
     >
       <button type="button" class="art-wrap" :aria-label="t('common.playNow')" @click.stop="$emit('play', item)">
         <CoverArt :src="item.cover" :alt="item.album || item.title" class="art" />

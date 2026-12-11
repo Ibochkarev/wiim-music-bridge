@@ -65,11 +65,22 @@ async function onAdd(): Promise<void> {
 
       <form class="row add" @submit.prevent="onAdd">
         <label class="visually-hidden" for="device-ip">IP</label>
-        <input id="device-ip" v-model="ip" class="input" :placeholder="t('devices.ipPlaceholder')" inputmode="numeric" />
+        <input
+          id="device-ip"
+          v-model="ip"
+          class="input"
+          :placeholder="t('devices.ipPlaceholder')"
+          inputmode="numeric"
+          :aria-invalid="ip.length > 0 && !ipValid"
+          aria-describedby="device-ip-hint"
+        />
         <button type="submit" class="btn sm" :disabled="!ipValid || adding">
           {{ adding ? '…' : t('devices.addIp') }}
         </button>
       </form>
+      <p v-if="ip.length > 0 && !ipValid" id="device-ip-hint" class="muted small form-hint" role="alert">
+        {{ t('devices.invalidIp') }}
+      </p>
 
       <EmptyState v-if="!devices.length && !poll.error.value" :message="t('devices.noDevices')" />
       <ul v-else class="devices">
@@ -123,6 +134,10 @@ details .facts {
   margin-top: var(--space-3);
 }
 .add {
+  margin-bottom: var(--space-3);
+}
+.form-hint {
+  color: var(--color-danger);
   margin-bottom: var(--space-3);
 }
 .add .input {

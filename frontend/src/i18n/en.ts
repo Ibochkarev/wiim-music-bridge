@@ -76,6 +76,7 @@ const en = {
   'devices.addIp': 'Add IP',
   'devices.ipPlaceholder': '192.168.1.50',
   'devices.noDevices': 'No WiiM renderer discovered yet. Press Discover or add an IP address.',
+  'devices.invalidIp': 'Enter a valid IPv4 address, e.g. 192.168.1.50',
   'devices.advanced': 'Advanced details',
   'devices.avTransport': 'AVTransport endpoint',
 
