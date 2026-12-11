@@ -54,7 +54,7 @@ export function describeStream(uri, deps = {}) {
     const entry = recent.find((s) => !s.error && String(s.trackId) === `${provider}:${itemId}`);
     const mime = entry?.mime ?? (provider === 'promodj' ? 'audio/mpeg' : 'audio/aac');
     const aacBitrate = entry?.url ? Number((/(\d+)\.aacp/.exec(entry.url) || [])[1] || 0) : 0;
-    const codec = mime.includes('aac') ? 'aac' : mime.includes('mpeg') ? 'mp3' : mime.includes('ogg') ? 'flac' : null;
+    const codec = mime.includes('aac') ? 'aac' : mime.includes('mpeg') ? 'mp3' : null;
     return {
       provider,
       codec,
@@ -62,7 +62,7 @@ export function describeStream(uri, deps = {}) {
       sampleRate: null,
       bitDepth: null,
       bitrateKbps: aacBitrate || null,
-      lossless: codec ? codec === 'flac' : null,
+      lossless: codec ? false : null,
       label: provider === 'radiorecord' ? 'Radio Record' : 'PromoDJ',
     };
   }
