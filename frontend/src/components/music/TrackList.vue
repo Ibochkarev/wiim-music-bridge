@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue';
-import { Heart, ListPlus, MoreVertical, Play } from 'lucide-vue-next';
+import { Heart, ListPlus, MoreHorizontal, Play } from 'lucide-vue-next';
 import type { MusicItem } from '../../types/api';
 import { formatTime } from '../../utils/format';
 import { useI18n } from '../../i18n';
@@ -67,6 +67,9 @@ onBeforeUnmount(() => document.removeEventListener('click', closeMenu));
       <button type="button" class="art-wrap" :aria-label="t('common.playNow')" @click.stop="$emit('play', item)">
         <CoverArt :src="item.cover" :alt="item.album || item.title" class="art" />
         <span class="art-play" aria-hidden="true"><Play :size="16" /></span>
+        <span v-if="isCurrent(item)" class="playing-mark" :aria-label="t('queue.nowOnWiim')">
+          <span class="eq" :class="{ paused: !isPlaying }" aria-hidden="true"><i></i><i></i><i></i></span>
+        </span>
       </button>
 
       <div class="meta">
@@ -76,10 +79,6 @@ onBeforeUnmount(() => document.removeEventListener('click', closeMenu));
           <template v-if="item.album"> · {{ item.album }}</template>
         </span>
       </div>
-
-      <span v-if="isCurrent(item)" class="playing-mark" :aria-label="t('queue.nowOnWiim')">
-        <span class="eq" :class="{ paused: !isPlaying }" aria-hidden="true"><i></i><i></i><i></i></span>
-      </span>
       <span class="duration muted">{{ item.durationSec ? formatTime(item.durationSec) : '' }}</span>
 
       <div class="menu-wrap">
@@ -91,7 +90,7 @@ onBeforeUnmount(() => document.removeEventListener('click', closeMenu));
           :aria-label="t('common.actions')"
           @click.stop="toggleMenu(item.id, $event)"
         >
-          <MoreVertical :size="16" aria-hidden="true" />
+          <MoreHorizontal :size="17" aria-hidden="true" />
         </button>
         <div v-if="openMenu === item.id" class="menu" :class="{ up: dropUp }" role="menu" @click.stop>
           <button type="button" role="menuitem" @click="openMenu = null; $emit('play', item)">
@@ -118,7 +117,7 @@ onBeforeUnmount(() => document.removeEventListener('click', closeMenu));
 }
 .track {
   display: grid;
-  grid-template-columns: 2.75rem minmax(0, 1fr) auto auto auto;
+  grid-template-columns: 2.75rem minmax(0, 1fr) auto auto;
   align-items: center;
   gap: var(--space-3);
   padding: var(--space-2);
@@ -161,6 +160,10 @@ onBeforeUnmount(() => document.removeEventListener('click', closeMenu));
 .art-wrap:focus-visible .art-play {
   opacity: 1;
 }
+.art-wrap:hover .playing-mark,
+.art-wrap:focus-visible .playing-mark {
+  opacity: 0;
+}
 
 .meta {
   display: flex;
@@ -180,9 +183,17 @@ onBeforeUnmount(() => document.removeEventListener('click', closeMenu));
   overflow: hidden;
   text-overflow: ellipsis;
 }
+/* Equalizer chip overlaid on the current track's cover (WiiM Home pattern). */
 .playing-mark {
-  color: var(--color-accent);
+  position: absolute;
+  left: 0.25rem;
+  bottom: 0.25rem;
   display: inline-flex;
+  align-items: center;
+  background: rgb(10 10 12 / 0.62);
+  border-radius: var(--radius-sm);
+  padding: 0.1875rem 0.3125rem;
+  pointer-events: none;
 }
 .duration {
   font-size: var(--text-xs);

@@ -83,6 +83,9 @@ versioning follows [Semantic Versioning](https://semver.org/).
 - Now Playing redesigned after WiiM Home: always-dark immersive sheet with cover-driven
   ambient background, single tan quality pill, white round play button, full-width volume,
   glass device bar at the bottom; two-column layout on wide short screens.
+- Collection detail pages restyled after WiiM Home: cover-wash gradient header, glass round
+  back/refresh buttons, large centered cover, big round play button, find-on-page filter;
+  the playing track's equalizer now overlays its cover thumbnail.
 
 ## [0.2.0] - 2026-12-10
 

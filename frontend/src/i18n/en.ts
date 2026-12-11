@@ -95,6 +95,8 @@ const en = {
   'music.shake': 'Shake',
   'music.tracks': 'tracks',
   'music.emptySection': 'Nothing in this section',
+  'music.findOnPage': 'Find on this page',
+  'music.noMatches': 'No matches',
 
   'search.title': 'Search',
   'search.placeholder': 'Search Yandex Music',

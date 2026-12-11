@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue';
 import { useRoute } from 'vue-router';
+import { ArrowLeft, Play, RotateCw, Search } from 'lucide-vue-next';
 import { api } from '../services/api';
 import type { MusicItem } from '../types/api';
 import { usePlayer } from '../composables/usePlayer';
@@ -26,8 +27,18 @@ const items = ref<MusicItem[]>([]);
 const total = ref(0);
 const loading = ref(false);
 const error = ref<string | null>(null);
+const query = ref('');
 
 const headerTitle = computed(() => title.value || String(route.query.title || ''));
+
+/** Client-side filter over the loaded tracks ("find on this page"). */
+const visibleItems = computed(() => {
+  const q = query.value.trim().toLowerCase();
+  if (!q) return items.value;
+  return items.value.filter((item) =>
+    `${item.title} ${item.artist} ${item.album ?? ''}`.toLowerCase().includes(q)
+  );
+});
 
 async function load(more = false): Promise<void> {
   loading.value = true;
@@ -81,23 +92,48 @@ async function onLike(item: MusicItem): Promise<void> {
 
 <template>
   <div class="stack">
-    <RouterLink to="/music" class="muted small back">← {{ t('nav.music') }}</RouterLink>
-
     <header class="detail-head">
-      <CoverArt :src="cover" :alt="headerTitle" class="detail-cover" />
-      <div class="detail-meta">
-        <h2 v-if="headerTitle" class="title">{{ headerTitle }}</h2>
-        <span v-if="total" class="muted small">{{ items.length }} / {{ total }}</span>
-        <button type="button" class="btn primary play-all" :disabled="!items.length" @click="playAll">{{ t('common.play') }}</button>
+      <div v-if="cover" class="head-bg" :style="{ backgroundImage: 'url(' + cover + ')' }" aria-hidden="true" />
+      <div class="head-fade" aria-hidden="true" />
+
+      <div class="head-top">
+        <RouterLink to="/music" class="glass-btn" :aria-label="t('nav.music')">
+          <ArrowLeft :size="20" aria-hidden="true" />
+        </RouterLink>
+        <button type="button" class="glass-btn" :aria-label="t('common.refresh')" :disabled="loading" @click="load()">
+          <RotateCw :size="18" aria-hidden="true" />
+        </button>
       </div>
+
+      <CoverArt :src="cover" :alt="headerTitle" class="detail-cover" />
+      <h2 v-if="headerTitle" class="title">{{ headerTitle }}</h2>
+
+      <div class="head-actions">
+        <span v-if="total" class="muted small count">{{ items.length }} / {{ total }}</span>
+        <span class="spacer" />
+        <button
+          type="button"
+          class="big-play"
+          :disabled="!items.length || loading"
+          :aria-label="t('common.play')"
+          @click="playAll"
+        >
+          <Play :size="24" fill="currentColor" aria-hidden="true" />
+        </button>
+      </div>
+
+      <label v-if="items.length > 8" class="find">
+        <Search :size="16" class="find-icon" aria-hidden="true" />
+        <input v-model="query" type="search" :placeholder="t('music.findOnPage')" :aria-label="t('music.findOnPage')" />
+      </label>
     </header>
 
     <ErrorState v-if="error" :message="friendlyError(error, t)" :retry-label="t('common.retry')" @retry="load" />
     <SkeletonList v-if="loading" :rows="8" />
 
     <template v-if="!loading && !error">
-      <TrackList v-if="items.length" :items="items" @play="onPlay" @queue="onQueue" @like="onLike" />
-      <EmptyState v-else :message="t('music.emptySection')" />
+      <TrackList v-if="visibleItems.length" :items="visibleItems" @play="onPlay" @queue="onQueue" @like="onLike" />
+      <EmptyState v-else :message="query ? t('music.noMatches') : t('music.emptySection')" />
       <button v-if="hasMore" type="button" class="btn sm load-more" :disabled="loading" @click="load(true)">{{ t('common.loadMore') }}</button>
     </template>
   </div>
@@ -105,39 +141,162 @@ async function onLike(item: MusicItem): Promise<void> {
 
 <style scoped>
 .detail-head {
-  display: flex;
-  gap: var(--space-4);
-  align-items: center;
-}
-.detail-cover {
-  width: 7rem;
-  flex: 0 0 auto;
-}
-.detail-meta {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  border-radius: var(--radius-xl);
+  border: 1px solid var(--color-border);
+  padding: var(--space-4) var(--space-5) var(--space-5);
   display: flex;
   flex-direction: column;
-  gap: var(--space-1);
-  min-width: 0;
+  align-items: center;
+  gap: var(--space-4);
+}
+/* Cover-driven header wash, fading into the page background. */
+.head-bg {
+  position: absolute;
+  inset: -30%;
+  z-index: -2;
+  background-size: cover;
+  background-position: center;
+  filter: blur(3rem) saturate(1.3);
+  opacity: 0.5;
+  pointer-events: none;
+}
+.head-fade {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--color-background) 30%, transparent),
+    color-mix(in srgb, var(--color-background) 94%, transparent) 88%
+  );
+  pointer-events: none;
+}
+.head-top {
+  display: flex;
+  justify-content: space-between;
+  width: 100%;
+}
+/* Frosted round buttons over the cover wash (always dark glass, as in WiiM Home). */
+.glass-btn {
+  width: 2.75rem;
+  height: 2.75rem;
+  border-radius: 50%;
+  display: inline-grid;
+  place-items: center;
+  background: rgb(20 20 24 / 0.38);
+  border: 1px solid rgb(255 255 255 / 0.22);
+  color: #fff;
+  text-decoration: none;
+  cursor: pointer;
+  backdrop-filter: blur(0.75rem);
+  -webkit-backdrop-filter: blur(0.75rem);
+  transition: background var(--motion-fast) var(--ease-standard), transform var(--motion-fast) var(--ease-standard);
+}
+.glass-btn:hover:not(:disabled) {
+  background: rgb(20 20 24 / 0.55);
+}
+.glass-btn:active:not(:disabled) {
+  transform: scale(0.94);
+}
+.glass-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+.detail-cover {
+  width: min(100%, 16rem);
+  border-radius: var(--radius-xl);
+  box-shadow: var(--shadow-md);
 }
 .title {
-  font-size: var(--text-xl);
+  font-size: var(--text-2xl);
+  line-height: 1.2;
+  letter-spacing: -0.01em;
   overflow-wrap: anywhere;
+  text-align: center;
 }
-.play-all {
-  align-self: flex-start;
-  margin-top: var(--space-2);
+.head-actions {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  gap: var(--space-3);
+}
+.head-actions .spacer {
+  flex: 1;
+}
+.count {
+  font-variant-numeric: tabular-nums;
+}
+.big-play {
+  width: 3.5rem;
+  height: 3.5rem;
+  border-radius: 50%;
+  border: none;
+  background: var(--color-accent);
+  color: var(--color-accent-contrast);
+  display: inline-grid;
+  place-items: center;
+  cursor: pointer;
+  box-shadow: var(--shadow-md);
+  transition: transform var(--motion-fast) var(--ease-standard), opacity var(--motion-fast) var(--ease-standard);
+}
+.big-play:hover:not(:disabled) {
+  transform: scale(1.05);
+}
+.big-play:active:not(:disabled) {
+  transform: scale(0.95);
+}
+.big-play:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+.find {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  width: 100%;
+  background: color-mix(in srgb, var(--color-text-primary) 7%, transparent);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  padding: 0 var(--space-3);
+  min-height: 2.5rem;
+}
+.find-icon {
+  color: var(--color-text-muted);
+  flex: 0 0 auto;
+}
+.find input {
+  flex: 1;
+  min-width: 0;
+  border: none;
+  background: none;
+  color: var(--color-text-primary);
+  font-size: var(--text-sm);
+  height: 2.5rem;
+}
+.find input:focus {
+  outline: none;
+}
+.find:focus-within {
+  border-color: var(--color-accent);
 }
 .small {
   font-size: var(--text-xs);
 }
-.back {
-  align-self: flex-start;
-  text-decoration: none;
-}
-.back:hover {
-  text-decoration: underline;
-}
 .load-more {
   align-self: flex-start;
+}
+@media (max-width: 39.9375rem) {
+  .detail-head {
+    padding: var(--space-3) var(--space-4) var(--space-4);
+  }
+  .detail-cover {
+    width: min(100%, 15rem);
+  }
+  .title {
+    font-size: var(--text-xl);
+  }
 }
 </style>

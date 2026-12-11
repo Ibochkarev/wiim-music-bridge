@@ -96,6 +96,8 @@ const ru: Record<MessageKey, string> = {
   'music.shake': 'Встряхнуть',
   'music.tracks': 'треки',
   'music.emptySection': 'В этом разделе пусто',
+  'music.findOnPage': 'Найти на этой странице',
+  'music.noMatches': 'Ничего не найдено',
 
   'search.title': 'Поиск',
   'search.placeholder': 'Поиск в Яндекс Музыке',
