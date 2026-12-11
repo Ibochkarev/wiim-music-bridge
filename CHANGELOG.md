@@ -71,6 +71,8 @@ versioning follows [Semantic Versioning](https://semver.org/).
 - Queue: inline two-step clear confirmation instead of a native dialog, auto-scroll to the current
   track on open, uniform row heights with the duration always visible on phones, and spacing between
   the clear-queue header and the list (was flush).
+- Devices: spacing between the section header and the add-device form, and inside the advanced
+  details section (were flush); audited all pages for similar flush adjacencies.
 
 ## [0.2.0] - 2026-12-10
 

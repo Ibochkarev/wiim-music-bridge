@@ -117,6 +117,10 @@ async function onAdd(): Promise<void> {
 .head {
   justify-content: space-between;
   align-items: center;
+  margin-bottom: var(--space-3);
+}
+details .facts {
+  margin-top: var(--space-3);
 }
 .add {
   margin-bottom: var(--space-3);
