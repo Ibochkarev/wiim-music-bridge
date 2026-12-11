@@ -52,6 +52,7 @@ const title = computed(() => playback.value?.track?.title || providerTrack.value
 const artist = computed(() => playback.value?.track?.artist || providerTrack.value?.artist || '');
 const album = computed(() => playback.value?.track?.album || providerTrack.value?.album || '');
 const remaining = computed(() => Math.max(0, duration.value - position.value));
+const live = computed(() => Boolean(playback.value?.track) && duration.value <= 0);
 
 /** Next item in the server queue, shown as a small hint. */
 // What the server knows about the stream quality (the renderer reports none).
@@ -195,7 +196,7 @@ async function likeCurrent(): Promise<void> {
         <span class="muted small vol-value">{{ playback?.volume ?? '—' }}</span>
       </div>
 
-      <p v-if="upNext" class="muted small up-next">{{ t('player.upNext') }}: {{ upNext.title }} · {{ upNext.artist }}</p>
+      <p v-if="upNext && !live" class="muted small up-next">{{ t('player.upNext') }}: {{ upNext.title }} · {{ upNext.artist }}</p>
     </section>
 
     <section v-if="upcoming.length" class="card stack queue-preview">

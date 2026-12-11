@@ -44,6 +44,7 @@ versioning follows [Semantic Versioning](https://semver.org/).
 - Hidden labels for Monitoring/Lossless inputs; consistent X icon in the queue.
 - Search tabs now re-run the search instead of rendering stale results of another type.
 - Yandex search pagination: "Load more" now fetches the next provider page instead of an empty slice.
+- Now Playing hides the "up next" hint during a live stream.
 
 ## [0.2.0] - 2026-12-10
 
