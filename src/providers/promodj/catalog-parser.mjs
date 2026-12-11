@@ -27,6 +27,25 @@ export function parseDuration(text) {
 }
 
 /**
+ * Decodes the HTML entities PromoDJ emits in titles/styles (&quot;, &amp;, ...).
+ * @param {string} text
+ * @returns {string}
+ */
+export function decodeEntities(text) {
+  return String(text || '')
+    .replace(/&(#x[0-9a-fA-F]+|#\d+|quot|apos|lt|gt|amp);/g, (m, ent) => {
+      if (ent === 'quot') return '"';
+      if (ent === 'apos') return "'";
+      if (ent === 'lt') return '<';
+      if (ent === 'gt') return '>';
+      if (ent === 'amp') return '&';
+      const code = ent[1] === 'x' || ent[1] === 'X' ? parseInt(ent.slice(2), 16) : Number(ent.slice(1));
+      return Number.isFinite(code) ? String.fromCodePoint(code) : m;
+    })
+    .trim();
+}
+
+/**
  * @param {string} html
  * @returns {Mix[]}
  */
@@ -46,7 +65,7 @@ export function parseTop100(html) {
     const titleMatch = /href="(https:\/\/promodj\.com\/[^"]+\/mixes\/\d+\/[^"?]+)"[^>]*class="invert"[^>]*>([^<]+)</.exec(block);
     if (!titleMatch) continue;
     const pageUrl = titleMatch[1];
-    const title = titleMatch[2].replace(/&amp;/g, '&').trim();
+    const title = decodeEntities(titleMatch[2]);
     const author = (/promodj\.com\/([^/]+)\//.exec(pageUrl) || [])[1] || '';
     const duration = /player_standard_tool__time">([\d:]+)</.exec(block);
     const download = /href="(https:\/\/promodj\.com\/download\/\d+\/[^"]+\.(?:mp3|m4a))"/i.exec(block);
@@ -63,7 +82,7 @@ export function parseTop100(html) {
       durationSec: duration ? parseDuration(duration[1]) : null,
       downloadUrl: download ? download[1] : null,
       losslessUrl: lossless ? lossless[1] : null,
-      styles: styles ? styles[1].split(',').map((s) => s.trim()).filter(Boolean) : [],
+      styles: styles ? decodeEntities(styles[1]).split(',').map((s) => s.trim()).filter(Boolean) : [],
     });
   }
   return mixes;

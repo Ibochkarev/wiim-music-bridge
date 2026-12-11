@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { parseTop100, parseDuration } from '../../src/providers/promodj/catalog-parser.mjs';
+import { parseTop100, parseDuration, decodeEntities } from '../../src/providers/promodj/catalog-parser.mjs';
 
 const ENTRY = (id, pos, title, user, dur, styles, lossless = false) => `
 <div class="entry">
@@ -48,6 +48,16 @@ test('parses durations', () => {
   assert.equal(parseDuration('59:59'), 3599);
   assert.equal(parseDuration(''), null);
   assert.equal(parseDuration('abc'), null);
+});
+
+test('decodes HTML entities in titles and styles', () => {
+  assert.equal(decodeEntities('&quot;Сумерки&quot; &amp; Co'), '"Сумерки" & Co');
+  assert.equal(decodeEntities('&#39;a&#39; &#x2014; b'), "'a' — b");
+  assert.equal(decodeEntities('raw & text'), 'raw & text');
+  const html = ENTRY('999', 1, 'K Loveski - &quot;Сумерки&quot;, Весенняя', 'fonarev', '60:00', 'Drum &amp; Bass, Techno');
+  const [mix] = parseTop100(html);
+  assert.equal(mix.title, 'K Loveski - "Сумерки", Весенняя');
+  assert.deepEqual(mix.styles, ['Drum & Bass', 'Techno']);
 });
 
 test('empty HTML yields no mixes', () => {

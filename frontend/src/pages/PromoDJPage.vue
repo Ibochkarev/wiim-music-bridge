@@ -36,14 +36,15 @@ const error = ref<string | null>(null);
 
 async function load(more = false): Promise<void> {
   loading.value = true;
-  error.value = null;
+  if (!more) error.value = null;
   try {
     const data: any = await api.promodjTop100(more ? mixes.value.length : 0, 25, period.value);
     mixes.value = more ? [...mixes.value, ...data.items] : data.items;
     total.value = data.total;
     void nextTick(observeCovers);
   } catch (e: any) {
-    error.value = e?.message ?? 'error';
+    if (more) toast.error(friendlyError(e, t));
+    else error.value = e?.message ?? 'error';
   } finally {
     loading.value = false;
   }
@@ -55,7 +56,7 @@ async function play(mix: Mix): Promise<void> {
     await api.playRadio({ provider: 'promodj', id: mix.id, title: mix.title, mime: 'audio/mpeg', cover: details.mix?.cover ?? undefined });
     toast.success(mix.title);
   } catch (e: any) {
-    toast.error(e?.message ?? 'error');
+    toast.error(friendlyError(e, t));
   }
 }
 
@@ -107,9 +108,9 @@ onBeforeUnmount(() => observer?.disconnect());
     <div class="row head">
       <h2 class="section-title">{{ t('promodj.top100') }}</h2>
       <div class="row">
-        <button type="button" class="btn sm" :class="{ primary: period === '1y' }" @click="selectPeriod('1y')">{{ t('promodj.year') }}</button>
-        <button type="button" class="btn sm" :class="{ primary: period === '1m' }" @click="selectPeriod('1m')">{{ t('promodj.month') }}</button>
-        <span class="muted small">{{ mixes.length }} / {{ total }}</span>
+        <button type="button" class="btn sm" :aria-pressed="period === '1y'" :class="{ primary: period === '1y' }" @click="selectPeriod('1y')">{{ t('promodj.year') }}</button>
+        <button type="button" class="btn sm" :aria-pressed="period === '1m'" :class="{ primary: period === '1m' }" @click="selectPeriod('1m')">{{ t('promodj.month') }}</button>
+        <span v-if="total" class="muted small">{{ mixes.length }} / {{ total }}</span>
       </div>
     </div>
 
@@ -124,13 +125,12 @@ onBeforeUnmount(() => observer?.disconnect());
           <CoverArt :src="covers[mix.id]" :alt="mix.title" />
         </div>
         <div class="meta">
-          <span class="title">{{ mix.title }}</span>
-          <span class="muted small">
-            {{ mix.author }}
-            <template v-if="mix.styles.length"> · {{ mix.styles.join(', ') }}</template>
+          <span class="title" :title="mix.title">{{ mix.title }}</span>
+          <span class="muted small sub-line">
+            {{ mix.author }}<span v-if="mix.styles.length" class="styles"> · {{ mix.styles.join(', ') }}</span><span v-if="mix.durationSec" class="dur-inline"> · {{ formatTime(mix.durationSec) }}</span>
           </span>
         </div>
-        <span v-if="mix.lossless" class="badge">WAV</span>
+        <span v-if="mix.lossless" class="badge">WAV</span><span v-else class="badge placeholder" aria-hidden="true">WAV</span>
         <span class="muted small duration">{{ mix.durationSec ? formatTime(mix.durationSec) : '' }}</span>
         <button type="button" class="btn sm primary" @click="play(mix)">
           <Play :size="14" aria-hidden="true" />
@@ -194,6 +194,14 @@ onBeforeUnmount(() => observer?.disconnect());
   color: var(--color-accent);
   border-radius: var(--radius-sm);
   padding: 0 0.375rem;
+  min-width: 2.5rem;
+  text-align: center;
+}
+.badge.placeholder {
+  visibility: hidden;
+}
+.dur-inline {
+  display: none;
 }
 .duration {
   font-variant-numeric: tabular-nums;
@@ -211,6 +219,24 @@ onBeforeUnmount(() => observer?.disconnect());
   .duration,
   .badge {
     display: none;
+  }
+  .title {
+    white-space: normal;
+    line-height: 1.35;
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+  }
+  .styles {
+    display: none;
+  }
+  .dur-inline {
+    display: inline;
+  }
+  .sub-line {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
 }
 </style>

@@ -64,6 +64,8 @@ versioning follows [Semantic Versioning](https://semver.org/).
 - Radio Record: all 117 stations reachable via "Load more" pagination (was only the first 25),
   two-line names, bottom-pinned play buttons, swipeable category row on phones,
   station icons inverted in the light theme.
+- PromoDJ: HTML entities decoded in mix titles/styles (parser), aligned duration column,
+  two-line titles and inline duration on phones, friendly load-more errors, hidden 0/0 counter.
 
 ## [0.2.0] - 2026-12-10
 
