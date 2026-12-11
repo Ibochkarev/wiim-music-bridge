@@ -28,8 +28,9 @@
   --radius-xl: 1.25rem;
   --radius-full: 62.5rem;
 
-  --shadow-sm: 0 0.0625rem 0.125rem rgb(0 0 0 / 0.06);
-  --shadow-md: 0 0.25rem 1rem rgb(0 0 0 / 0.08);
+  /* Cool-tinted shadows: they sit on a slightly blue-neutral surface. */
+  --shadow-sm: 0 0.0625rem 0.125rem rgb(28 30 58 / 0.09);
+  --shadow-md: 0 0.25rem 1rem rgb(28 30 58 / 0.12);
 
   --motion-fast: 120ms;
   --motion-base: 180ms;

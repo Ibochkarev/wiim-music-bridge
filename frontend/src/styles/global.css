@@ -92,6 +92,14 @@ img {
   color: var(--color-text-muted);
 }
 
+/* Numeric UI stays aligned while values change (poll/SSE updates). */
+.value,
+.metric,
+.stat,
+.duration {
+  font-variant-numeric: tabular-nums;
+}
+
 .card {
   background: var(--color-surface);
   border: 1px solid var(--color-border);

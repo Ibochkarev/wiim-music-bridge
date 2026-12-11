@@ -49,6 +49,8 @@ versioning follows [Semantic Versioning](https://semver.org/).
 - "Now Playing" added to the mobile More sheet.
 - CoverArt falls back to initials on broken images; skeletons announce loading state.
 - Stream diagnostics no longer infer FLAC from `application/ogg` alone (only a verified probe sets the codec).
+- Design pass: stronger page title (28px), cool-tinted shadows, tabular figures in metrics,
+  compact single-line mobile topbar.
 
 ## [0.2.0] - 2026-12-10
 

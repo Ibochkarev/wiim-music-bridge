@@ -50,7 +50,9 @@ function toggleTheme(): void {
   z-index: 10;
 }
 .title {
-  font-size: var(--text-xl);
+  font-size: var(--text-2xl);
+  line-height: 1.15;
+  letter-spacing: -0.02em;
 }
 .actions {
   display: flex;
@@ -71,5 +73,14 @@ function toggleTheme(): void {
 .device-chip.offline {
   border-color: var(--color-warning);
   color: var(--color-warning);
+}
+/* On phones the chip duplicates the mini player and squeezes the title. */
+@media (max-width: 39.9375rem) {
+  .title {
+    font-size: var(--text-xl);
+  }
+  .device-chip {
+    display: none;
+  }
 }
 </style>
