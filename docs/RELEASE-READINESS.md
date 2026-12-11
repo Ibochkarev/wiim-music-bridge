@@ -53,7 +53,7 @@ Web UI работает независимо и одновременно с WiiM
 
 ## Hi-Res
 
-CD 16/44.1 — PASS на реальном WiiM (Radio Paradise, Naim Jazz). 24/96 и 24/192 — NOT TESTED/BLOCKED: SuperStereo таймаутится, Mother Earth не резолвится.
+CD 16/44.1 — PASS на реальном WiiM (Radio Paradise, Naim Jazz). FLAC 24/44.1 — PASS (SECTOR Geny probe: bridge probe + WiiM PLAYING; в каталог не добавлялась). 24/96 и 24/192 — BLOCKED: SuperStereo demo оказался AAC 96 kHz/16-bit, Klasu Pro и Mother Earth недостижимы из сети моста.
 В каталог добавляются только проверенные станции; выдуманные характеристики не показываются.
 
 ## Docker Linux
@@ -89,7 +89,7 @@ BLOCKED: нет доступа. Аудит будет `KHADAS-AUDIT.md` посл
 
 1. Длительная стабильность не проверена.
 2. URL expiry на реальном устройстве не воспроизведён.
-3. Hi-Res-станции 24/96 и 24/192 недоступны (SuperStereo/Mother Earth).
+3. Hi-Res-станции 24/96 и 24/192 недоступны из сети моста (SuperStereo — AAC; Klasu Pro/Mother Earth не отвечают).
 4. Docker SSDP/DLNA на Linux не проверен.
 5. ARM64/Khadas на реальном железе не проверены.
 6. Dev-only npm advisories.

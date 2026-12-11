@@ -16,8 +16,9 @@ AVTransport (`GetTransportInfo`, `GetPositionInfo`), плюс анализ по�
 | Ogg-FLAC | 16-bit / 44.1 kHz | Radio Paradise (Main/Chill/Rock/Eclectic), Naim Radio/Jazz/Classical | `application/ogg` | `http-get:*:application/ogg:*` | **PASS** | Radio Paradise и Naim Jazz: PLAYING, позиция растёт; остальные проверены ffprobe |
 | FLAC (native) | 16/44.1 | Yandex Music (flac-mp4) | `audio/mp4` | `http-get:*:audio/mpeg:*` | PASS (FLAC играл) | Yandex отдаёт FLAC в MP4 |
 | FLAC (native) | 24/48 | — | — | — | NOT TESTED | Нет проверенной станции |
-| FLAC (native) | 24/96 | — | — | — | NOT TESTED | SuperStereo: хост отвечает, соединение таймаутится |
-| FLAC (native) | 24/192 | — | — | — | NOT TESTED | Mother Earth: DNS не резолвится |
+| FLAC (native) | 24/96 | — | — | — | BLOCKED | SuperStereo demo — AAC 96 kHz/16-bit (не FLAC); Klasu Pro (`iradio.fi`) не резолвится/таймаутится из сети моста |
+| FLAC (native) | 24/192 | — | — | — | BLOCKED | Mother Earth: хост резолвится (`178.16.177.104`), соединения не проходят из сети моста |
+| FLAC (Ogg) | 24/44.1 | SECTOR Geny (probe) | `audio/ogg` | `http-get:*:audio/mpeg:*` (консервативно) | **PASS** | Bridge probe: flac/ogg 44100 Hz/24 bit; WiiM PLAYING, позиция растёт. Станция тестовая, в курированный каталог не добавлена (контент не vetted) |
 | CD Quality | 16/44.1 | Radio Paradise, Naim Radio | `application/ogg` | `http-get:*:application/ogg:*` | **PASS** | 7 станций добавлены в курированный каталог |
 | WAV / PCM | — | — | — | — | NOT TESTED | Нужен проверенный поток |
 | MP3 | 320 / 192 | Yandex Music, PromoDJ | `audio/mpeg` | `http-get:*:audio/mpeg:*` | **PASS** | Миксы PromoDJ и треки ЯМ |
@@ -50,13 +51,14 @@ MIME не подменяется без подтверждения; переко
 
 - WiiM не сообщает декодированный формат (`actualQuality` пустой), поэтому «WiiM Compatible»
   означает подтверждённое воспроизведение, а не подтверждённое lossless-декодирование.
-- Hi-Res 24/96 и 24/192: кандидаты недоступны из текущей сети — SuperStereo
-  (`icecast.centaury.cl:7570`) таймаутится, Mother Earth (`motherearth.streamserver24.com`)
-  не резолвится. Проверка BLOCKED.
+- Hi-Res 24/96 и 24/192: достижимого FLAC-потока не нашлось. SuperStereo demo —
+  AAC 96 kHz/16-bit (проверено ffprobe), не lossless. Klasu Pro (`iradio.fi`) и
+  Mother Earth (`motherearth.streamserver24.com` → `178.16.177.104`) из сети моста
+  не отвечают (DNS/таймауты соединений). Проверка BLOCKED.
 - Длительное воспроизведение (1–2 ч) не проводилось в этом прогоне.
 
 ## Что нужно для закрытия матрицы
 
-1. Проверенная Hi-Res станция 24/96 и 24/192 (когда кандидаты станут доступны).
+1. Достижимая из сети моста Hi-Res станция 24/96 или 24/192 во FLAC (24/44.1 уже PASS).
 2. WAV/PCM-поток.
 3. 1–2-часовой прогон радио с мониторингом памяти и соединений.

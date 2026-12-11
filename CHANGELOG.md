@@ -6,6 +6,12 @@ versioning follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+- Hi-Res re-check on WiiM Pro: FLAC 24-bit/44.1 kHz verified playing (bridge probe +
+  device state; test station not curated). 24/96 (SuperStereo demo is AAC 96 kHz;
+  Klasu Pro unreachable) and 24/192 (Mother Earth unreachable from the bridge network)
+  remain blocked — see `LOSSLESS-WIIM-COMPATIBILITY.md`.
+
 ## [0.4.1] - 2026-12-11
 
 ### Added
