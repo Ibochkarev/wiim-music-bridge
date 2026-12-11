@@ -83,6 +83,11 @@ img {
   border-radius: var(--radius-sm);
 }
 
+/* Radio Record station icons are white line art drawn for dark surfaces. */
+:root[data-theme='light'] .station-icon img {
+  filter: invert(1);
+}
+
 .mono {
   font-family: var(--font-mono);
   font-size: var(--text-sm);

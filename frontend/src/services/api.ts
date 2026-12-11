@@ -126,7 +126,8 @@ export const api = {
   promodjMix: (id: string) => request<any>('/api/promodj/mix/' + encodeURIComponent(id)),
 
   // Radio Record
-  radiorecordStations: (category = '') => request<any>('/api/radiorecord/stations' + (category ? '?category=' + encodeURIComponent(category) : '')),
+  radiorecordStations: (category = '', offset = 0, limit = 25) =>
+    request<any>('/api/radiorecord/stations?offset=' + offset + '&limit=' + limit + (category ? '&category=' + encodeURIComponent(category) : '')),
   radiorecordPodcasts: () => request<any>('/api/radiorecord/podcasts'),
   radiorecordPodcast: (id: string) => request<any>('/api/radiorecord/podcast/' + encodeURIComponent(id)),
   radiorecordRefresh: () => request<any>('/api/radiorecord/refresh', { method: 'POST' }),

@@ -61,6 +61,9 @@ versioning follows [Semantic Versioning](https://semver.org/).
   container-scaled cover fallback, thinner progress track.
 - Lossless Radio cards: wider layout from tablet up, two-line station names, bottom-pinned actions,
   localized curated genres and human-readable blocked-address errors in station forms.
+- Radio Record: all 117 stations reachable via "Load more" pagination (was only the first 25),
+  two-line names, bottom-pinned play buttons, swipeable category row on phones,
+  station icons inverted in the light theme.
 
 ## [0.2.0] - 2026-12-10
 
