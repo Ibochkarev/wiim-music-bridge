@@ -12,8 +12,13 @@
  *
  * Usage:
  *   node scripts/ui-audit.mjs [--base-url=http://127.0.0.1:5173]
- *                             [--viewports=1440x990,1920x1080]
+ *                             [--viewports=1440x990,1920x1080,390x844]
+ *                             [--theme=dark|light] [--lang=en|ru]
  *                             [--routes=/,/music] [--out=.cache/ui-audit]
+ *
+ * Mobile widths (<600px) are emulated as touch devices; `--theme`/`--lang`
+ * are applied via an init script (localStorage `wmb.theme` / `wmb.locale`)
+ * plus color-scheme emulation, so light-theme and EN passes are one flag away.
  *
  * Requires the backend + Vite dev server (or any static build) to be running.
  * Screenshots and report.json land in --out (gitignored `.cache/`).
@@ -29,9 +34,15 @@ const args = Object.fromEntries(
   }),
 );
 const BASE = (args['base-url'] ?? 'http://127.0.0.1:5173').replace(/\/$/, '');
-const VIEWPORTS = (args.viewports ?? '1440x990,1920x1080')
+const VIEWPORTS = (args.viewports ?? '1440x990,1920x1080,390x844')
   .split(',')
   .map((s) => s.split('x').map(Number));
+const THEME = args.theme ?? 'dark';
+const LANG = args.lang ?? null;
+const INIT_SCRIPT = [
+  `localStorage.setItem('wmb.theme', ${JSON.stringify(THEME)});`,
+  ...(LANG ? [`localStorage.setItem('wmb.locale', ${JSON.stringify(LANG)});`] : []),
+].join(' ');
 const ALL_ROUTES = [
   '/', '/music', '/search', '/queue', '/devices', '/monitoring', '/settings',
   '/now-playing', '/promodj', '/radiorecord', '/lossless',
@@ -55,6 +66,7 @@ const AUDIT_FN = `() => {
   const outRight = [];
   const clipped = [];
   const smallTargets = [];
+  let smallTargets44 = 0;
   const brokenImgs = [];
   const unlabeled = [];
   const inHScroller = (el) => {
@@ -92,6 +104,7 @@ const AUDIT_FN = `() => {
     }
     const nativeCtl = el.tagName === 'INPUT' && ['checkbox', 'radio'].includes(el.getAttribute('type') || '');
     if ((/^(BUTTON|A|INPUT|SELECT|TEXTAREA)$/.test(el.tagName) && !nativeCtl) || el.getAttribute('role') === 'button') {
+      if (r.width > 0 && (r.width < 44 || r.height < 44)) smallTargets44++;
       if (r.width > 0 && (r.width < 24 || r.height < 24)) {
         smallTargets.push({ el: label(el), text: text(el), w: Math.round(r.width), h: Math.round(r.height) });
       }
@@ -116,6 +129,7 @@ const AUDIT_FN = `() => {
     outRight: dedupe(outRight).slice(0, 12),
     clipped: dedupe(clipped).slice(0, 12),
     smallTargets: dedupe(smallTargets).slice(0, 12),
+    smallTargets44,
     brokenImgs: dedupe(brokenImgs).slice(0, 8),
     unlabeled: dedupe(unlabeled).slice(0, 8),
   };
@@ -178,13 +192,16 @@ async function main() {
   const pageId = Number((pagesText.match(/(\d+)\s*:.*\[selected\]/) ?? [])[1] ?? 0) || 0;
   if (process.env.UI_AUDIT_DEBUG) console.log('PAGES:\n', pagesText, '\npageId=', pageId);
 
-  const report = { base: BASE, generatedAt: new Date().toISOString(), screens: [] };
+  const report = { base: BASE, theme: THEME, lang: LANG, generatedAt: new Date().toISOString(), screens: [] };
 
   for (const [w, h] of VIEWPORTS) {
-    await tool('resize_page', { pageId, width: w, height: h });
+    // Emulate (not resize) so narrow widths actually apply in headless Chrome,
+    // and so the color scheme matches the requested theme pass.
+    const vp = w < 600 ? `${w}x${h}x2,mobile,touch` : `${w}x${h}x1`;
+    await tool('emulate', { pageId, viewport: vp, colorScheme: THEME === 'light' ? 'light' : 'dark' });
     for (const route of ROUTES) {
-      const tag = `${w}x${h}${route === '/' ? 'home' : route.replaceAll('/', '-')}`;
-      await tool('navigate_page', { pageId, type: 'url', url: `${BASE}${route}` });
+      const tag = `${w}x${h}-${THEME}${route === '/' ? '-home' : route.replaceAll('/', '-')}`;
+      await tool('navigate_page', { pageId, type: 'url', url: `${BASE}${route}`, initScript: INIT_SCRIPT });
       // Poll until the route actually renders: lazy chunks + data fetches in
       // headless Chrome can lag a fixed sleep, and module requests stranded
       // by connection limits leave an empty page (a reload recovers it).
@@ -223,6 +240,7 @@ async function main() {
         ...(audit.outRight?.length ? [`outRight:${audit.outRight.length}`] : []),
         ...(audit.clipped?.length ? [`clipped:${audit.clipped.length}`] : []),
         ...(audit.smallTargets?.length ? [`smallTargets:${audit.smallTargets.length}`] : []),
+        ...(w < 600 && audit.smallTargets44 ? [`targets<44px:${audit.smallTargets44}`] : []),
         ...(audit.brokenImgs?.length ? [`brokenImgs:${audit.brokenImgs.length}`] : []),
         ...(audit.unlabeled?.length ? [`unlabeled:${audit.unlabeled.length}`] : []),
         ...(errors.length ? [`consoleErrors:${errors.length}`] : []),
