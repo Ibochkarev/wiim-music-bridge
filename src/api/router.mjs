@@ -41,9 +41,9 @@ export async function searchPage(fetchPage, offset, limit, providerPageSize) {
  * All routes require auth (enforced by the HTTP server) except SSE is also
  * handled there.
  *
- * @param {{ yandexClient: any, yandexCatalog?: any, lossless?: any, stationStore?: any, radioRecord?: any, promoDJ?: any, controller: any, queue: any, player: any, state: any, events: any, config: any }} deps
+ * @param {{ yandexClient: any, yandexCatalog?: any, lossless?: any, stationStore?: any, radioRecord?: any, promoDJ?: any, podcasts?: any, progressStore?: any, controller: any, queue: any, player: any, state: any, events: any, config: any }} deps
  */
-export function createApi({ yandexClient, yandexCatalog, lossless, stationStore, radioRecord, promoDJ, controller, queue, player, state, events, config }) {
+export function createApi({ yandexClient, yandexCatalog, lossless, stationStore, radioRecord, promoDJ, podcasts, progressStore, controller, queue, player, state, events, config }) {
   /**
    * @param {import('node:http').ServerResponse} res
    * @param {number} status
@@ -104,6 +104,7 @@ export function createApi({ yandexClient, yandexCatalog, lossless, stationStore,
       provider: ProviderId.YANDEX,
       kind: MusicKind.TRACK,
       trackId: id,
+      albumId: t.album_id ? String(t.album_id) : null,
       title: t.title || '',
       artist: t.artist || '',
       album: t.album || null,
@@ -302,6 +303,18 @@ export function createApi({ yandexClient, yandexCatalog, lossless, stationStore,
         return ok(res, { total: stations.length }), true;
       }
 
+      // ---- Podcasts (RSS) ----
+      if (podcasts && req.method === 'GET' && pathname === '/api/podcasts') {
+        const items = await podcasts.shows();
+        return ok(res, { items, total: items.length }), true;
+      }
+      const podcastShowMatch = /^\/api\/podcasts\/([^/]+)\/episodes$/.exec(pathname);
+      if (podcasts && podcastShowMatch && req.method === 'GET') {
+        const { offset, limit } = pageArgs(url);
+        const all = await podcasts.episodes(decodeURIComponent(podcastShowMatch[1]));
+        return ok(res, { items: all.slice(offset, offset + limit), total: all.length, offset, limit }), true;
+      }
+
       // ---- Lossless Radio ----
       /** Maps a stored station to the API shape. @param {any} st */
       const losslessItem = (st) => ({
@@ -412,7 +425,7 @@ export function createApi({ yandexClient, yandexCatalog, lossless, stationStore,
         const body = await readJson(req);
         if (!Array.isArray(body.items) || !body.items.length) return fail(res, 400, ErrorCode.INVALID_ITEM, 'items array is required'), true;
         if (!body.items.some((i) => i && i.trackId && i.title)) return fail(res, 400, ErrorCode.INVALID_ITEM, 'at least one item with trackId and title is required'), true;
-        const snapshot = await player.playList(body.items, body.startIndex);
+        const snapshot = await player.playList(body.items, body.startIndex, body.startPositionSec);
         return ok(res, { state: snapshot }), true;
       }
       if (req.method === 'POST' && pathname === '/api/playback/queue/clear') {
@@ -551,7 +564,7 @@ export function createApi({ yandexClient, yandexCatalog, lossless, stationStore,
       if (albumMatch && req.method === 'GET') {
         const { offset, limit } = pageArgs(url);
         const data = await yandexClient.album(albumMatch[1], offset, limit);
-        return ok(res, { title: data.title || '', cover: data.cover || null, ...trackPage(data), offset, limit }), true;
+        return ok(res, { title: data.title || '', cover: data.cover || null, progress: progressStore?.get(albumMatch[1]) ?? null, ...trackPage(data), offset, limit }), true;
       }
       const artistMatch = /^\/api\/music\/artist\/(\d+)$/.exec(pathname);
       if (artistMatch && req.method === 'GET') {

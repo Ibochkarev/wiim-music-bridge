@@ -1,0 +1,161 @@
+import { createHash } from 'node:crypto';
+
+/**
+ * Podcast RSS provider: a small set of official publisher feeds (Tiësto's
+ * PRISMATIC, the Club Life archive, ASOT Podcast). Episodes are finite MP3
+ * files played through the radio proxy (infinite: false) — no transcoding.
+ * Feed parsing is intentionally minimal (item/title/enclosure/pubDate/guid/
+ * duration) and tolerant of missing fields.
+ */
+
+export const PODCAST_FEEDS = [
+  { id: 'prismatic', title: 'PRISMATIC by Tiësto', url: 'https://feeds.acast.com/public/shows/clublife-by-tiesto' },
+  { id: 'clublife', title: 'CLUBLIFE by Tiësto (archive)', url: 'https://feed.podbean.com/clublife/feed.xml' },
+  { id: 'asot', title: 'ASOT Podcast', url: 'https://anchor.fm/s/4a00d814/podcast/rss' },
+];
+
+const CACHE_TTL_MS = 10 * 60_000;
+
+/** @param {string} s */
+function decodeEntities(s) {
+  return String(s || '')
+    .replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, '$1')
+    .replace(/&amp;/g, '&')
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;|&apos;/g, "'")
+    .replace(/&#(\d+);/g, (_, n) => String.fromCharCode(Number(n)));
+}
+
+/** @param {string} block @param {string} tag */
+function tagText(block, tag) {
+  const m = new RegExp(`<${tag}[^>]*>([\\s\\S]*?)</${tag}>`).exec(block);
+  return m ? decodeEntities(m[1].trim()) : '';
+}
+
+/**
+ * Parses iTunes duration ("HH:MM:SS", "MM:SS" or seconds) into seconds.
+ * @param {string} raw
+ * @returns {number|null}
+ */
+export function parseDuration(raw) {
+  const s = String(raw || '').trim();
+  if (!s) return null;
+  if (/^\d+$/.test(s)) return Number(s);
+  const parts = s.split(':').map((p) => Number(p));
+  if (parts.some((n) => Number.isNaN(n))) return null;
+  return parts.reduce((acc, n) => acc * 60 + n, 0);
+}
+
+/**
+ * @param {string} guidish
+ * @returns {string} short stable id suffix
+ */
+export function episodeKey(guidish) {
+  return createHash('sha1').update(String(guidish)).digest('hex').slice(0, 12);
+}
+
+/**
+ * @param {string} xml
+ * @param {string} showId
+ * @returns {{ title: string, cover: string|null, episodes: Array<{ id: string, title: string, enclosureUrl: string, mime: string, pubDate: string, durationSec: number|null }> }}
+ */
+export function parsePodcastFeed(xml, showId) {
+  const channel = /<channel>([\s\S]*?)<\/channel>/.exec(xml)?.[1] || xml;
+  const title = tagText(channel, 'title');
+  const image = /<itunes:image[^>]*href="([^"]+)"/.exec(channel)?.[1] || '';
+  /** @type {Array<any>} */
+  const episodes = [];
+  for (const m of xml.matchAll(/<item>([\s\S]*?)<\/item>/g)) {
+    const block = m[1];
+    const enc = /<enclosure[^>]*url="([^"]+)"[^>]*type="([^"]*)"/.exec(block);
+    if (!enc) continue;
+    const url = decodeEntities(enc[1].trim());
+    const guid = tagText(block, 'guid') || url;
+    episodes.push({
+      id: `${showId}:${episodeKey(guid)}`,
+      title: tagText(block, 'title') || 'Episode',
+      enclosureUrl: url,
+      mime: enc[2] || 'audio/mpeg',
+      pubDate: tagText(block, 'pubDate'),
+      durationSec: parseDuration(tagText(block, 'itunes:duration')),
+    });
+  }
+  return { title, cover: image || null, episodes };
+}
+
+/**
+ * @param {{ log?: Function, fetchImpl?: typeof fetch }} [deps]
+ */
+export function createPodcastProvider({ log, fetchImpl = fetch } = {}) {
+  /** @type {Map<string, { at: number, data: any }>} */
+  const cache = new Map();
+
+  /** @param {{ id: string, title: string, url: string }} feed */
+  async function loadFeed(feed) {
+    const hit = cache.get(feed.id);
+    if (hit && Date.now() - hit.at < CACHE_TTL_MS) return hit.data;
+    const res = await fetchImpl(feed.url, {
+      headers: { 'User-Agent': 'WiiM-Music-Bridge' },
+      signal: AbortSignal.timeout(20_000),
+    });
+    if (!res.ok) throw new Error(`podcast feed ${feed.id}: HTTP ${res.status}`);
+    const xml = await res.text();
+    const data = parsePodcastFeed(xml, feed.id);
+    cache.set(feed.id, { at: Date.now(), data });
+    return data;
+  }
+
+  async function shows() {
+    const out = [];
+    for (const feed of PODCAST_FEEDS) {
+      try {
+        const data = await loadFeed(feed);
+        out.push({
+          id: feed.id,
+          title: data.title || feed.title,
+          cover: data.cover,
+          episodeCount: data.episodes.length,
+          url: feed.url,
+        });
+      } catch (e) {
+        if (log) log(`podcast feed ${feed.id} failed:`, e.message);
+        out.push({ id: feed.id, title: feed.title, cover: null, episodeCount: 0, url: feed.url, error: e.message });
+      }
+    }
+    return out;
+  }
+
+  /** @param {string} showId */
+  async function episodes(showId) {
+    const feed = PODCAST_FEEDS.find((f) => f.id === showId);
+    if (!feed) throw new Error(`Unknown podcast show: ${showId}`);
+    const data = await loadFeed(feed);
+    return data.episodes.map((ep) => ({
+      id: ep.id,
+      showId,
+      title: ep.title,
+      date: ep.pubDate,
+      durationSec: ep.durationSec,
+      mime: ep.mime,
+    }));
+  }
+
+  /**
+   * Radio resolver for /stream/podcasts/<showId>:<key>.
+   * @param {string} itemId
+   */
+  async function resolve(itemId) {
+    const sep = String(itemId).indexOf(':');
+    const showId = sep >= 0 ? String(itemId).slice(0, sep) : '';
+    const feed = PODCAST_FEEDS.find((f) => f.id === showId);
+    if (!feed) throw new Error(`Unknown podcast show: ${showId}`);
+    const data = await loadFeed(feed);
+    const ep = data.episodes.find((e) => e.id === itemId);
+    if (!ep) throw new Error('Podcast episode not found');
+    return { url: ep.enclosureUrl, mime: ep.mime || 'audio/mpeg', title: ep.title, infinite: false };
+  }
+
+  return { shows, episodes, resolve };
+}

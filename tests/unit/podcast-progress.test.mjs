@@ -1,0 +1,53 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { parsePodcastFeed, parseDuration, episodeKey } from '../../src/providers/podcast/podcast.mjs';
+import { createProgressStore } from '../../src/providers/yandex/progress-store.mjs';
+
+const SAMPLE = `<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0"><channel>
+<title>PRISMATIC</title>
+<itunes:image href="https://example.com/cover.jpg"/>
+<item><title>Episode 049</title><pubDate>Fri, 04 Dec 2026 15:00:00 GMT</pubDate>
+<guid>ep-49</guid><itunes:duration>01:00:01</itunes:duration>
+<enclosure url="https://cdn.example/ep49.mp3" type="audio/mpeg" length="57700519"/></item>
+<item><title>Episode 048 &amp; More</title><pubDate>Fri, 27 Nov 2026 15:00:00 GMT</pubDate>
+<enclosure url="https://cdn.example/ep48.mp3" type="audio/mpeg"/></item>
+<item><title>No enclosure</title></item>
+</channel></rss>`;
+
+test('parsePodcastFeed extracts show and episodes, skips enclosure-less items', () => {
+  const feed = parsePodcastFeed(SAMPLE, 'prismatic');
+  assert.equal(feed.title, 'PRISMATIC');
+  assert.equal(feed.cover, 'https://example.com/cover.jpg');
+  assert.equal(feed.episodes.length, 2);
+  assert.equal(feed.episodes[0].title, 'Episode 049');
+  assert.equal(feed.episodes[0].enclosureUrl, 'https://cdn.example/ep49.mp3');
+  assert.equal(feed.episodes[0].durationSec, 3601);
+  assert.equal(feed.episodes[1].title, 'Episode 048 & More');
+  assert.match(feed.episodes[0].id, /^prismatic:[0-9a-f]{12}$/);
+  assert.equal(episodeKey('ep-49'), episodeKey('ep-49'));
+});
+
+test('parseDuration handles h:mm:ss, mm:ss and seconds', () => {
+  assert.equal(parseDuration('01:00:01'), 3601);
+  assert.equal(parseDuration('12:34'), 754);
+  assert.equal(parseDuration('3600'), 3600);
+  assert.equal(parseDuration(''), null);
+  assert.equal(parseDuration('abc'), null);
+});
+
+test('progress store persists per-album position across reloads', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'wmb-progress-'));
+  const store = createProgressStore({ dataDir: dir });
+  assert.equal(store.get('22265729'), null);
+  store.set('22265729', { trackId: '103855234', positionSec: 191 });
+  const reloaded = createProgressStore({ dataDir: dir });
+  const entry = reloaded.get('22265729');
+  assert.equal(entry.trackId, '103855234');
+  assert.equal(entry.positionSec, 191);
+  reloaded.set('22265729', { trackId: '103855235', positionSec: -5 });
+  assert.equal(reloaded.get('22265729').positionSec, 0);
+});

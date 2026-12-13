@@ -21,6 +21,7 @@ export const router = createRouter({
     { path: '/radiorecord', name: 'radiorecord', component: () => import('./pages/RadioRecordPage.vue'), meta: { titleKey: 'nav.radiorecord' } },
     { path: '/radiorecord/podcast/:id', name: 'radiorecord-podcast', component: () => import('./pages/RadioRecordPodcastPage.vue'), meta: { titleKey: 'radiorecord.podcasts' } },
     { path: '/lossless', name: 'lossless', component: () => import('./pages/LosslessRadioPage.vue'), meta: { titleKey: 'nav.lossless' } },
+    { path: '/podcasts', name: 'podcasts', component: () => import('./pages/PodcastsPage.vue'), meta: { titleKey: 'nav.podcasts' } },
     { path: '/search', name: 'search', component: () => import('./pages/SearchPage.vue'), meta: { titleKey: 'search.title' } },
     { path: '/queue', name: 'queue', component: () => import('./pages/QueuePage.vue'), meta: { titleKey: 'queue.title' } },
     { path: '/devices', name: 'devices', component: () => import('./pages/DevicesPage.vue'), meta: { titleKey: 'devices.title' } },

@@ -130,7 +130,7 @@ export function usePlayer() {
    * @param {any[]} items
    * @param {number} [startIndex]
    */
-  const playList = (items: any[], startIndex = 0) => command('Play', () => api.playList(items, startIndex));
+  const playList = (items: any[], startIndex = 0, startPositionSec = 0) => command('Play', () => api.playList(items, startIndex, startPositionSec));
 
   /**
    * Appends a catalog item to the server queue.

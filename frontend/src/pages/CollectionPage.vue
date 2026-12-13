@@ -8,6 +8,7 @@ import { usePlayer } from '../composables/usePlayer';
 import { useToast } from '../composables/useToast';
 import { useI18n } from '../i18n';
 import { friendlyError } from '../utils/errors';
+import { formatTime } from '../utils/format';
 import TrackList from '../components/music/TrackList.vue';
 import CoverArt from '../components/ui/CoverArt.vue';
 import EmptyState from '../components/ui/EmptyState.vue';
@@ -28,6 +29,7 @@ const total = ref(0);
 const loading = ref(false);
 const error = ref<string | null>(null);
 const query = ref('');
+const progress = ref<{ trackId: string; positionSec: number } | null>(null);
 
 const headerTitle = computed(() => title.value || String(route.query.title || ''));
 
@@ -55,6 +57,7 @@ async function load(more = false): Promise<void> {
     if (!more) {
       title.value = (res as any).title || '';
       cover.value = (res as any).cover || res.items[0]?.cover || null;
+      progress.value = props.kind === 'album' ? ((res as any).progress ?? null) : null;
     }
   } catch (e: any) {
     if (more) toast.error(friendlyError(e, t));
@@ -72,6 +75,15 @@ onMounted(load);
 function playAll(): void {
   const valid = items.value.filter((i) => i.trackId && i.title);
   if (valid.length) void player.playList(valid, 0);
+}
+
+/** Resumes an album/audiobook from the saved position (chapter + offset). */
+function continuePlay(): void {
+  const p = progress.value;
+  if (!p) return;
+  const valid = items.value.filter((i) => i.trackId && i.title);
+  const idx = valid.findIndex((x) => x.trackId === p.trackId);
+  if (idx >= 0) void player.playList(valid, idx, p.positionSec);
 }
 
 function onPlay(item: MusicItem): void {
@@ -122,6 +134,15 @@ async function onLike(item: MusicItem): Promise<void> {
       <div class="head-actions">
         <span v-if="total" class="muted small count">{{ items.length }} / {{ total }}</span>
         <span class="spacer" />
+        <button
+          v-if="progress"
+          type="button"
+          class="btn sm continue-btn"
+          :disabled="loading"
+          @click="continuePlay"
+        >
+          <RotateCw :size="14" aria-hidden="true" /> {{ t('music.continue') }} · {{ formatTime(progress.positionSec) }}
+        </button>
         <button
           type="button"
           class="big-play"

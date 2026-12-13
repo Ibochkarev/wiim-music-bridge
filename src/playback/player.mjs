@@ -147,12 +147,32 @@ export function createPlayer({ controller, queue, state, config }) {
    * @param {any[]} list
    * @param {number} [startIndex]
    */
-  async function playList(list, startIndex = 0) {
+  async function playList(list, startIndex = 0, startPositionSec = 0) {
     const valid = (Array.isArray(list) ? list : []).filter((i) => i && i.trackId && i.title);
     if (!valid.length) throw new Error('Nothing to play');
     queue.replaceAll(valid, startIndex);
     await playItem(queue.current());
     await state.pollOnce();
+    const at = Math.floor(Number(startPositionSec) || 0);
+    if (at > 0) {
+      // Renderers ignore Seek issued while still TRANSITIONING after Play;
+      // wait for a confirmed PLAYING state first, then retry until the
+      // reported position catches up (bounded).
+      const deadline = Date.now() + 15_000;
+      while (Date.now() < deadline) {
+        await state.pollOnce();
+        const snap = state.get();
+        if (snap?.transport?.state === 'PLAYING' && Number(snap.positionSec || 0) >= 1) break;
+        await new Promise((r) => setTimeout(r, 1000));
+      }
+      for (let attempt = 0; attempt < 4; attempt++) {
+        await seek(at);
+        await state.pollOnce();
+        const pos = Number(state.get()?.positionSec || 0);
+        if (pos >= at - 10) break;
+        await new Promise((r) => setTimeout(r, 2000));
+      }
+    }
     return state.get();
   }
 

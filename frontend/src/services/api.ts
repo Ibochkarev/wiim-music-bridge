@@ -140,8 +140,8 @@ export const api = {
     request('/api/playback/queue', { method: 'POST', body: JSON.stringify(item) }),
   playNow: (item: Partial<MusicItem> & { trackId: string; title: string }) =>
     request('/api/playback/queue/play', { method: 'POST', body: JSON.stringify(item) }),
-  playList: (items: Array<Partial<MusicItem> & { trackId: string; title: string }>, startIndex = 0) =>
-    request('/api/playback/queue/play-list', { method: 'POST', body: JSON.stringify({ items, startIndex }) }),
+  playList: (items: Array<Partial<MusicItem> & { trackId: string; title: string }>, startIndex = 0, startPositionSec = 0) =>
+    request('/api/playback/queue/play-list', { method: 'POST', body: JSON.stringify({ items, startIndex, startPositionSec }) }),
   playIndex: (index: number) => request('/api/playback/play-index', { method: 'POST', body: JSON.stringify({ index }) }),
   removeQueue: (id: string) => request(`/api/playback/queue/${id}`, { method: 'DELETE' }),
   clearQueue: () => request('/api/playback/queue/clear', { method: 'POST' }),
@@ -167,6 +167,11 @@ export const api = {
   radiorecordPodcasts: () => request<any>('/api/radiorecord/podcasts'),
   radiorecordPodcast: (id: string) => request<any>('/api/radiorecord/podcast/' + encodeURIComponent(id)),
   radiorecordRefresh: () => request<any>('/api/radiorecord/refresh', { method: 'POST' }),
+
+  // Podcasts (RSS)
+  podcasts: () => request<any>('/api/podcasts'),
+  podcastEpisodes: (showId: string, offset = 0, limit = 50) =>
+    request<any>('/api/podcasts/' + encodeURIComponent(showId) + '/episodes?offset=' + offset + '&limit=' + limit),
 
   // Lossless Radio
   losslessSummary: () => request<any>('/api/lossless/summary'),

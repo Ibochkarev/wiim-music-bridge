@@ -22,6 +22,9 @@ import { createRadioRecord } from './providers/radiorecord/radio-record.mjs';
 import { createRadioRecordCatalog } from './catalog/radiorecord.mjs';
 import { createPromoDJ } from './providers/promodj/promodj.mjs';
 import { createPromoDJCatalog } from './catalog/promodj.mjs';
+import { createPodcastProvider } from './providers/podcast/podcast.mjs';
+import { createPodcastCatalog } from './catalog/podcasts.mjs';
+import { createProgressStore } from './providers/yandex/progress-store.mjs';
 import { createProviderRegistry } from './providers/registry.mjs';
 import { createAdmin } from './admin/admin.mjs';
 import { createApi } from './api/router.mjs';
@@ -64,6 +67,9 @@ const radioRecord = createRadioRecord({ log });
 const radioRecordCatalog = createRadioRecordCatalog({ provider: radioRecord, baseUrl: config.baseUrl, language: config.language });
 const promoDJ = createPromoDJ({ log });
 const promoDJCatalog = createPromoDJCatalog({ provider: promoDJ, baseUrl: config.baseUrl, language: config.language });
+const podcasts = createPodcastProvider({ log });
+const podcastCatalog = createPodcastCatalog({ provider: podcasts, baseUrl: config.baseUrl, language: config.language });
+const progressStore = createProgressStore({ dataDir: config.dataDir, log });
 
 // Provider registry: one catalog per source, shared by DLNA and the Web API.
 const registry = createProviderRegistry();
@@ -71,9 +77,11 @@ registry.registerCatalog('yandex', yandexCatalog);
 registry.registerCatalog('lossless', losslessCatalog);
 registry.registerCatalog('radiorecord', radioRecordCatalog);
 registry.registerCatalog('promodj', promoDJCatalog);
+registry.registerCatalog('podcasts', podcastCatalog);
 registry.registerRadioResolver('lossless', (id) => lossless.resolve(id));
 registry.registerRadioResolver('radiorecord', (id) => radioRecord.resolve(id));
 registry.registerRadioResolver('promodj', (id) => promoDJ.resolve(id));
+registry.registerRadioResolver('podcasts', (id) => podcasts.resolve(id));
 
 // Playback subsystem: WiiM controller + server queue + state + SSE.
 const events = createEventHub();
@@ -99,6 +107,24 @@ const state = createPlaybackState({
   },
 });
 const player = createPlayer({ controller, queue, state, config });
+
+// Album/audiobook progress: periodically record the current album track
+// position so the album page can offer "continue" (dataDir/album-progress.json).
+const progressTimer = setInterval(() => {
+  try {
+    const snap = state.get();
+    const cur = queue.current();
+    const transport = snap?.transport?.state;
+    if (!cur?.albumId || !cur?.trackId) return;
+    if (transport !== 'PLAYING' && transport !== 'PAUSED_PLAYBACK') return;
+    const pos = Number(snap.positionSec || 0);
+    const dur = Number(snap.durationSec || 0);
+    if (pos >= 5 && (!dur || pos < dur - 10)) {
+      progressStore.set(cur.albumId, { trackId: cur.trackId, positionSec: pos });
+    }
+  } catch {}
+}, 15_000);
+progressTimer.unref?.();
 
 // Endless My Wave in the Web UI: when a wave track ends, append a fresh batch
 // and continue. The rotor feedback API is not used (see docs).
@@ -134,7 +160,7 @@ handleTrackEnd = async () => {
   }
 };
 
-const api = createApi({ yandexClient, yandexCatalog, lossless, stationStore, radioRecord, promoDJ, controller, queue, player, state, events, config });
+const api = createApi({ yandexClient, yandexCatalog, lossless, stationStore, radioRecord, promoDJ, podcasts, progressStore, controller, queue, player, state, events, config });
 const staticHandler = createStaticHandler({ root: path.join(PROJECT_ROOT, 'frontend', 'dist'), log, enabled: !config.uiDisabled });
 
 const admin = createAdmin({

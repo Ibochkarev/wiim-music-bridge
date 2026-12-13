@@ -64,6 +64,14 @@ test('playList replaces the queue and next walks the list', async () => {
   assert.equal(queue.current().title, 'Three');
 });
 
+test('playList with startPositionSec seeks after play', async () => {
+  const { controller, player } = setup();
+  await player.playList([{ trackId: '1', title: 'One' }], 0, 37);
+  const seekCall = controller.calls.find((c) => c[1] === 'Seek');
+  assert.ok(seekCall, 'Seek should be issued');
+  assert.equal(seekCall[2].Target, '0:00:37');
+});
+
 test('next/previous walk the queue and respect boundaries', async () => {
   const { queue, player } = setup();
   await player.playNow({ trackId: '1', title: 'One' });
