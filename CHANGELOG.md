@@ -6,6 +6,12 @@ versioning follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+- Two dance podcast shows: «Русский час» (Radio Record, DJ Baldin;
+  320 kbps MP3, weekly) and Don Diablo's Hexagon Radio (192 kbps MP3,
+  600+ episode archive). Both appear in the Web UI Podcasts page and
+  the DLNA Podcasts catalog.
+
 ### Fixed
 - ASOT podcast now opens: the official interview feed lives only on
   Spotify/Anchor domains, which return 403 from RU networks. The entry now

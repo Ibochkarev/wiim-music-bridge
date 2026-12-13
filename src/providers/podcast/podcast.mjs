@@ -3,7 +3,8 @@ import { createHash } from 'node:crypto';
 /**
  * Podcast RSS provider: a small set of publisher feeds (Tiësto's
  * PRISMATIC, the Club Life archive, the weekly A State of Trance radio
- * show). Episodes are finite MP3 files played through the radio proxy
+ * show, Radio Record's «Русский час», Don Diablo's Hexagon Radio).
+ * Episodes are finite MP3 files played through the radio proxy
  * (infinite: false) — no transcoding.
  * Feed parsing is intentionally minimal (item/title/enclosure/pubDate/guid/
  * duration) and tolerant of missing fields.
@@ -17,6 +18,10 @@ export const PODCAST_FEEDS = [
   // is reachable and playable (MP3 enclosures). mapetr.moe mirrors the same
   // show (Opus enclosures) as a fallback when the primary host is down.
   { id: 'asot', title: 'A State of Trance', url: 'https://miroppb.com/rss', fallbackUrl: 'https://cdn.mapetr.moe/podcast/asot/asot.xml' },
+  // Radio Record's Russian-language dance show (DJ Baldin): 320 kbps MP3s.
+  { id: 'russkiy-chas', title: 'Русский час — Радио Рекорд', url: 'https://www.radiorecord.ru/rss/45165.xml' },
+  // Don Diablo's weekly Hexagon Radio (This Is Distorted): 192 kbps MP3s.
+  { id: 'hexagon', title: 'Don Diablo Hexagon Radio', url: 'https://portal-api.thisisdistorted.com/xml/don-diablo-presents-hexagon-radio' },
 ];
 
 const CACHE_TTL_MS = 10 * 60_000;
