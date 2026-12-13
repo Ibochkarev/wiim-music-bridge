@@ -5,7 +5,7 @@
 | Платформа | Статус |
 |---|---|
 | Linux x64 | ✅ основная |
-| Raspberry Pi OS (64-bit), Pi 4/5 | ✅ по инструкции §6 (тот же набор, что проверен на Khadas) |
+| Raspberry Pi OS (64-bit), Pi 4/5 | ⚠️ инструкция §6 по аналогии с проверенным Khadas (отдельно не прогонялась) |
 | Khadas VIM2 Max (Armbian) | ✅ проверено на железе 2026-12-13 (§7) |
 | macOS | для разработки |
 | Windows | не входит в 1.0 |
@@ -91,9 +91,10 @@ journalctl -u wiim-music-bridge -f
 ```
 
 Unit ожидает Node в `/usr/bin/node` и конфиг в `/etc/wiim-music-bridge/wiim-music-bridge.env`.
-`WorkingDirectory` — `/opt/wiim-music-bridge`; каталог `.cache` внутри него должен быть
-доступен на запись пользователю `wiim` (в `.cache` живут очередь, избранное станций
-и сессии «Моей волны» — не удаляйте его при обновлениях).
+`WorkingDirectory` — `/opt/wiim-music-bridge`; каталоги `.cache` (очередь и сессии
+«Моей волны») и `data` (пользовательские lossless-станции и их избранное,
+`WMB_DATA_DIR`) внутри него должны быть доступны на запись пользователю `wiim`.
+Unit открывает на запись оба (`ReadWritePaths`) — не удаляйте их при обновлениях.
 
 Если Node установлен не в `/usr/bin/node` (см. §6–7), поправьте `ExecStart` в копии
 unit-файла на реальный путь или сделайте симлинк `/usr/bin/node`.
@@ -242,8 +243,8 @@ npm run build -w wiim-music-bridge-web
 sudo systemctl restart wiim-music-bridge   # или перезапуск node вручную
 ```
 
-Каталог `.cache` (очередь, избранное lossless-станций, сессии «Моей волны»)
-и `.env` при обновлении не трогаются.
+Каталоги `.cache` (очередь, сессии «Моей волны») и `data` (пользовательские
+lossless-станции и избранное) и `.env` при обновлении не трогаются.
 
 ## 9. Типичные проблемы
 
@@ -265,7 +266,8 @@ sudo systemctl restart wiim-music-bridge   # или перезапуск node в
 
 ## 10. Docker
 
-Не поддерживается официально в 1.0: SSDP multicast требует `--network host` и отдельной
-проверки. Нативная установка Linux предпочтительна. Образ собирается и отдаёт
-`/healthz`, SPA и admin API (проверено на macOS Docker Desktop); DLNA discovery
-внутри bridge-сети не работает по природе Docker networks.
+Образ собирается и работает (проверено на Docker Desktop/macOS: `/healthz`, SPA,
+admin API, поиск). Единственное ограничение — SSDP/multicast: для DLNA discovery
+нужен `network_mode: host` (см. `deploy/compose.yaml`); на Linux host network
+отдельно не проверялся. Для постоянного хоста на SBC нативная установка (§6–7)
+предпочтительнее.

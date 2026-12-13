@@ -120,7 +120,7 @@ if [ "$SYSTEMD" -eq 1 ]; then
   if ! id "$SERVICE_USER" >/dev/null 2>&1; then
     $SUDO useradd --system --home "$PREFIX" --shell /usr/sbin/nologin "$SERVICE_USER"
   fi
-  $SUDO mkdir -p /etc/wiim-music-bridge "$PREFIX/.cache"
+  $SUDO mkdir -p /etc/wiim-music-bridge "$PREFIX/.cache" "$PREFIX/data"
   $SUDO install -m 600 .env /etc/wiim-music-bridge/wiim-music-bridge.env
   $SUDO install -m 644 deploy/wiim-music-bridge.service /etc/systemd/system/wiim-music-bridge.service
   if [ "$WITH_UI" -eq 0 ]; then

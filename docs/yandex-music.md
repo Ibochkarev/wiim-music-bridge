@@ -23,6 +23,7 @@ Yandex Music
 │   ├── New Releases
 │   ├── Chart
 │   ├── My Wave
+│   ├── Genres
 │   └── Made for You (Плейлист дня, Премьера, ...)
 └── Search: <query>
 ```
@@ -43,11 +44,12 @@ Yandex Music
   при недоступности сессий — прежняя агрегация `rotor_station_tracks`.
   Feedback (started/finished/skip) отправляется по реальным событиям
   воспроизведения, а не по факту выдачи URL.
-- Подробнее: `docs/audio-quality.md`, `docs/development/YANDEX-AUDIT-2026-12-11.md`.
+- Подробнее: `docs/audio-quality.md`, `docs/development/YANDEX-FEATURE-MATRIX.md`.
 
 ## Ограничения
 
 - API неофициальный: может меняться, не обещаем бессрочную совместимость.
 - Не все треки доступны lossless.
-- Лайки/дизлайки меняются только через admin API (`/admin/yandex/like|unlike`), не из DLNA UI.
+- Лайки переключаются из Web UI (Music/Search/Now Playing); backend — admin-эндпоинты
+  `POST /admin/yandex/like|unlike`. В DLNA UI лайков нет.
 - Матрица функций: `docs/development/YANDEX-FEATURE-MATRIX.md`.

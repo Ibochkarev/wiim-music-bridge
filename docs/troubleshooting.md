@@ -25,7 +25,8 @@
 
 ## Поиск
 
-- `Search: <query>` в WiiM Home обновляется после поиска на `/admin` (перезайдите в папку).
+- Папка `Search: <query>` в WiiM Home обновляется после любого поиска — в Web UI (`/search`)
+  или через admin API; перезайдите в папку.
 - DLNA `Search` из UI WiiM Home может отсутствовать в вашей версии приложения;
   в логах видно, отправляет ли WiiM `Search` и с какими criteria.
 
@@ -69,8 +70,9 @@ curl --interface en0 -s -o /dev/null -w '%{http_code}\n' https://www.radiorecord
 неудачном обновлении, но после перезапуска кэш пуст. Другие провайдеры (Yandex,
 PromoDJ, Lossless Radio) в этом сбое не затронуты.
 
-Hi-Res-кандидаты независимо от VPN недоступны: `icecast.centaury.cl:7570`
-отвечает `Connection refused`, `motherearth.streamserver24.com` не резолвится.
+Актуальный статус Hi-Res станций и достижимости кандидатов — в
+`LOSSLESS-WIIM-COMPATIBILITY.md` (Mother Earth закрылась в 2026, SuperStereo
+и Klasu Pro с нашей сети недоступны; вместо них работают потоки Radio Club 80).
 
 ## Порт занят
 

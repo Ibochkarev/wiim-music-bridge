@@ -14,7 +14,7 @@ WiiM Home не имеет встроенной интеграции со мно�
 - Каталог Яндекс Музыки: поиск, избранные треки/альбомы/исполнители/плейлисты, свои плейлисты, альбомы, исполнители, история, новые релизы, чарт, персональные плейлисты (Плейлист дня, Премьера, ...), Моя волна.
 - HTTP-стриминг с `GET/HEAD/Range`, перемоткой и без перекодирования.
 - FLAC (lossless), когда сервис его отдаёт; иначе MP3 fallback.
-- Lossless Radio: 34 курируемые интернет-радиостанции во FLAC от CD-качества до Hi-Res 24/192 (проверены ffprobe и воспроизведением на WiiM Pro), плюс свои станции по URL.
+- Lossless Radio: 34 курируемые интернет-радиостанции во FLAC от CD-качества до Hi-Res 24/192 (все проверены ffprobe; воспроизведение на WiiM Pro подтверждено для станций со статусом compatible), плюс свои станции по URL.
 - Режим радио-потоков: бесконечные потоки с ICY-passthrough и reconnect; в Now Playing — метка LIVE и качество потока (кодек/разрешение/битрейт).
 - Стабильные ID объектов, пагинация на стороне провайдера, in-memory кэш.
 - Web UI + Web Player (Vue 3 + TypeScript + Vite) на `/`: каталог, поиск, очередь, выбор устройства, мини-плеер / Now Playing, мониторинг и настройки. Темы светлая/тёмная/системная, интерфейс EN/RU, адаптив от FullHD до телефонов.
@@ -110,7 +110,7 @@ docker compose -f deploy/compose.yaml up -d --build
 
 Нужен host networking для SSDP/multicast. На Docker Desktop (macOS/Windows) DLNA-обнаружение
 не поддерживается — там используйте нативную установку. Подробнее:
-`docs/deployment/DEPLOYMENT-OPTIONS.md`.
+`docs/installation.md` §10.
 
 ## Конфигурация
 
@@ -132,14 +132,14 @@ WMB_ADMIN_PASSWORD=...           # защита /admin
 
 ## Качество аудио
 
-Три уровня: **source reported** (что сообщил Яндекс), **stream observed** (что реально отдаёт прокси; проверено ffprobe), **renderer reported** (WiiM не раскрывает декодированный формат — `actualQuality` пустой). Поэтому используется статус **Lossless Reported**, а не «Lossless Verified». Подробнее: `docs/research/audio-quality-test.md`.
+Три уровня: **source reported** (что сообщил Яндекс), **stream observed** (что реально отдаёт прокси; проверено ffprobe), **renderer reported** (WiiM не раскрывает декодированный формат — `actualQuality` пустой). Поэтому для треков используется статус **Lossless Reported**, а не «Lossless Verified» (у lossless-станций поле качества означает проверку пробы потока). Подробнее: `docs/audio-quality.md` и `LOSSLESS-WIIM-COMPATIBILITY.md`.
 
 ## Ограничения
 
 - Неофициальное API Яндекс Музыки может измениться.
 - FLAC есть не у каждого трека; тогда MP3.
 - DLNA `Search` из UI WiiM Home пока не наблюдался; работает поиск через папку.
-- `protocolInfo` консервативный (`audio/mpeg`), реальный MIME отдаётся в HTTP.
+- `protocolInfo` для треков Яндекса консервативный (`audio/mpeg`); для радио объявляется фактический MIME станции.
 - Аудиокниги пока не реализованы; подкасты и эпизоды Radio Record поддерживаются.
 
 ## Разработка
@@ -161,12 +161,8 @@ node scripts/ui-audit.mjs  # аудит UI на 1440x990 + 1920x1080 через 
 - `docs/configuration.md` — конфигурация и токен.
 - `docs/troubleshooting.md` — диагностика.
 - `docs/security.md` — безопасность.
-- `docs/development/POC-AUDIT.md` — аудит PoC.
 - `docs/development/PROVIDERS.md` — контракт провайдеров.
 - `docs/development/YANDEX-FEATURE-MATRIX.md` — матрица функций Яндекс Музыки.
-- `docs/testing/test-matrix.md` — матрица тестов.
-- `docs/admin-ui/DESIGN.md`, `docs/admin-ui/IMPLEMENTATION.md` — дизайн и отчёт Web UI.
-- `docs/product/ARCHITECTURE.md`, `docs/product/API.md` — архитектура и API.
 - `docs/RELEASE-READINESS.md` — готовность релиза.
 
 Полный статус по фазам: [`docs/STATUS.md`](docs/STATUS.md).

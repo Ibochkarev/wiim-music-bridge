@@ -4,7 +4,7 @@ Thanks for your interest in WiiM Music Bridge.
 
 ## Before you start
 
-- Read `README.md` and `docs/development/POC-AUDIT.md`.
+- Read `README.md` and `docs/architecture.md`.
 - For non-trivial changes, open an issue first to discuss the approach.
 - Do not commit secrets (`.env`, tokens, signed URLs).
 
@@ -31,7 +31,8 @@ you could not test. Do not claim hardware tests you did not run.
 
 ## Style
 
-- Keep the Node.js + Python stack; no frontend build step.
+- Keep the Node.js + Python stack; the frontend is built to `frontend/dist`
+  (`npm run build -w wiim-music-bridge-web`). Backend runtime dependencies: none.
 - Add JSDoc to new functions and comments where the reason is not obvious.
 - Prefer stable object IDs over list positions.
 - Do not add dependencies without a documented reason.

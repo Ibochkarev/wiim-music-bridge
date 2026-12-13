@@ -22,7 +22,8 @@ ProviderClient (Node)                 <-- например src/providers/yandex/
 ```
 
 DLNA-ядро не знает деталей конкретного сервиса. Специфика провайдера живёт в клиенте и
-адаптере.
+адаптере. Python-адаптер нужен только Yandex; Radio Record, PromoDJ и Lossless Radio —
+нативные Node-модули в `src/providers/`, отдельный процесс им не требуется.
 
 ## Контракт адаптера (процесс)
 
@@ -35,8 +36,9 @@ DLNA-ядро не знает деталей конкретного сервис
 - Секреты (токены) и подписанные URL не выводятся в stdout/stderr.
 
 Команды текущего Yandex-адаптера: `search`, `liked`, `resolve`, `liked-albums`, `liked-artists`,
-`liked-playlists`, `playlists`, `playlist`, `album`, `artist`, `history`, `new-releases`,
-`chart`, `wave`, `like`, `unlike`, `personal`.
+`liked-playlists`, `playlists`, `playlist`, `album`, `artist`, `history`, `collection`,
+`new-releases`, `chart`, `discovery`, `wave`, `wave-presets`, `wave-shake`, `wave-feedback`,
+`genres`, `track-info`, `like`, `unlike`, `personal`.
 
 ## Контракт клиента провайдера (Node)
 
@@ -58,7 +60,9 @@ DLNA-ядро не знает деталей конкретного сервис
 2. Реализовать Node-клиент (очередь, таймауты, retry, дедупликация resolve, кэш URL).
 3. Реализовать каталог, который отображает модель провайдера в DIDL-Lite элементы
    и стабильные object ID (`provider:kind:id`).
-4. Подключить каталог в `src/http-server.mjs` (или в будущий мультикаталоговый слой).
+4. Подключить каталог в реестре провайдеров в `src/main.mjs`
+   (`registry.registerCatalog(...)`); `src/http-server.mjs` отдаёт каталоги
+   через `registry.catalogEntries()`.
 5. Добавить фикстуры и integration-тесты с фейковым адаптером (см.
    `tests/fixtures/fake_adapter.py` и `tests/integration/adapter-client.test.mjs`).
 6. Не менять DLNA-ядро под конкретный сервис.

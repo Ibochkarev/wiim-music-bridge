@@ -105,8 +105,9 @@ The Python adapter is the only component that talks to Yandex Music.
   playlists, history, discovery, My Wave.
 - **Radio Record**: stations grouped by category, podcasts and episodes (official API).
 - **Lossless Radio**: 34 curated internet radio stations with ffprobe-verified
-  codec/resolution from CD quality up to true Hi-Res 24/192 (played on WiiM Pro),
-  plus user-added stations with SSRF-safe URL validation.
+  codec/resolution from CD quality up to true Hi-Res 24/192 (playback confirmed
+  on WiiM Pro for stations marked compatible), plus user-added stations with
+  SSRF-safe URL validation.
 - **PromoDJ**: Top 100 mixes for the year or month, streamed through the bridge.
 
 ## Requirements
@@ -143,7 +144,7 @@ docker compose -f deploy/compose.yaml up -d --build
 
 Host networking is required for SSDP/multicast. On Docker Desktop (macOS/Windows) DLNA
 discovery is not supported - use native installation there. Details:
-`docs/deployment/DEPLOYMENT-OPTIONS.md`.
+`docs/installation.md` §10.
 
 ## Configuration
 
@@ -193,15 +194,16 @@ Quality is reported at three levels:
   or MP3, byte count matches `Content-Length`).
 - **Renderer reported** — WiiM does not expose the decoded format (`actualQuality` is empty).
 
-We therefore say **Lossless Reported**, never "Lossless Verified". Details:
-`docs/research/audio-quality-test.md`.
+We therefore say **Lossless Reported** for tracks, never "Lossless Verified"
+(stations carry a separate probe-verified quality field). Details:
+`docs/audio-quality.md` and `LOSSLESS-WIIM-COMPATIBILITY.md`.
 
 ## Limitations
 
 - Unofficial Yandex Music API: it can change or break without notice.
 - FLAC is not available for every track; MP3 fallback is used.
 - DLNA `Search` from the WiiM Home UI has not been observed; folder-based search is used.
-- `protocolInfo` is conservative (`audio/mpeg`) while the real MIME is sent in HTTP.
+- `protocolInfo` for Yandex tracks is conservative (`audio/mpeg`); radio items announce their real MIME.
 - Audiobooks are not implemented yet (roadmap); Radio Record podcasts and episodes are supported.
 - No transcoding, ever: if a format is unavailable, a different available format is used.
 

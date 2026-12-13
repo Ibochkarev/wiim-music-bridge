@@ -45,7 +45,7 @@ export function createStaticHandler({ root, log, enabled = true }) {
       res.end(
         '<!doctype html><meta charset="utf-8"><title>WiiM Music Bridge</title>' +
           '<body style="font-family:system-ui;padding:24px"><h1>WiiM Music Bridge</h1>' +
-          '<p>Admin UI is not built yet. Run:</p><pre>npm --prefix frontend ci\nnpm --prefix frontend run build</pre>' +
+          '<p>Admin UI is not built yet. Run:</p><pre>npm ci\nnpm run build -w wiim-music-bridge-web</pre>' +
           '<p>DLNA server and APIs are running normally.</p></body>'
       );
       return true;

@@ -52,5 +52,4 @@ Contract: stdout = exactly one JSON document, stderr = diagnostics, non-zero exi
 - `protocolInfo` is conservative (`audio/mpeg`) while the actual codec is announced via
   HTTP `Content-Type`; the WiiM renderer probes the stream (verified with MP3 and FLAC).
 
-Подробнее: `docs/development/POC-AUDIT.md`, `docs/architecture/proposed-architecture.md`,
-`docs/development/PROVIDERS.md`.
+Подробнее: `docs/development/PROVIDERS.md`.
