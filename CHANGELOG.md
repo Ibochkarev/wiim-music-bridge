@@ -6,6 +6,23 @@ versioning follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+- One-command Linux installer `scripts/install.sh` (packages, Node >= 22
+  tarball when missing/old, clone/update, venv, deps, optional frontend
+  build, systemd service) with a `--no-ui` headless mode.
+- Optional UI at runtime: `--no-ui` / `WMB_DISABLE_UI=1` serves DLNA + APIs
+  only (404 for the SPA), so the bridge can run without building the frontend.
+- Track like buttons now toggle (like/unlike) with a state-aware menu label;
+  liked tracks are marked on load in Music.
+- Detailed ARM64 installation guide (`docs/installation.md` §6–7: Raspberry Pi
+  OS 64-bit and Khadas VIM2 Max on Armbian — verified end-to-end on real
+  hardware 2026-12-13, including SSDP, search and playback).
+
+### Fixed
+- Search pagination: album/artist/playlist "Load more" stalled at the first
+  page because provider pages for those types hold 10 items, not 20; windows
+  are now filled across provider pages for any offset.
+
 ## [0.5.1] - 2026-12-13
 
 ### Fixed

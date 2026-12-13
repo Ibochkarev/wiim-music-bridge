@@ -19,11 +19,12 @@ const MIME = {
 
 /**
  * Serves the built Vue SPA from disk with an index.html fallback for client
- * routes. API/DLNA routes must be handled before this.
+ * routes. API/DLNA routes must be handled before this. With `enabled: false`
+ * the handler answers 404 (headless mode: DLNA + APIs only).
  *
- * @param {{ root: string, log?: Function }} deps
+ * @param {{ root: string, log?: Function, enabled?: boolean }} deps
  */
-export function createStaticHandler({ root, log }) {
+export function createStaticHandler({ root, log, enabled = true }) {
   const indexFile = path.join(root, 'index.html');
 
   /**
@@ -34,6 +35,11 @@ export function createStaticHandler({ root, log }) {
    */
   function handle(req, res, url) {
     if (req.method !== 'GET' && req.method !== 'HEAD') return false;
+    if (!enabled) {
+      res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' });
+      res.end('Web UI is disabled (headless mode). DLNA and APIs are available.');
+      return true;
+    }
     if (!fs.existsSync(indexFile)) {
       res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
       res.end(

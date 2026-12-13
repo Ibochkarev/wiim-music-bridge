@@ -74,3 +74,25 @@ test('serves index, assets with MIME, SPA fallback and 404', async () => {
     await close();
   }
 });
+
+test('static handler answers 404 when the UI is disabled (headless)', async () => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'wmb-static-'));
+  fs.writeFileSync(path.join(root, 'index.html'), '<!doctype html><div id="app"></div>');
+  const handler = createStaticHandler({ root, enabled: false });
+  const server = http.createServer((req, res) => {
+    if (!handler.handle(req, res, new URL(req.url || '/', 'http://localhost'))) {
+      res.writeHead(404, { 'Content-Type': 'text/plain' });
+      res.end('not found');
+    }
+  });
+  await new Promise((resolve) => server.listen({ port: 0, host: '127.0.0.1' }, () => resolve(undefined)));
+  try {
+    const address = server.address();
+    const port = typeof address === 'object' && address ? address.port : 0;
+    const res = await fetch(`http://127.0.0.1:${port}/`);
+    assert.equal(res.status, 404);
+    assert.match(await res.text(), /disabled/);
+  } finally {
+    await new Promise((r) => server.close(r));
+  }
+});

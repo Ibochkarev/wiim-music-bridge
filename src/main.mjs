@@ -135,7 +135,7 @@ handleTrackEnd = async () => {
 };
 
 const api = createApi({ yandexClient, yandexCatalog, lossless, stationStore, radioRecord, promoDJ, controller, queue, player, state, events, config });
-const staticHandler = createStaticHandler({ root: path.join(PROJECT_ROOT, 'frontend', 'dist'), log });
+const staticHandler = createStaticHandler({ root: path.join(PROJECT_ROOT, 'frontend', 'dist'), log, enabled: !config.uiDisabled });
 
 const admin = createAdmin({
   client: yandexClient,
@@ -175,6 +175,8 @@ server.listen(config.port, config.bindHost, async () => {
     webServer.listen(config.webPort, config.bindHost, () => {
       log(`Web UI (HTTPS): ${config.webUrl}/ · DLNA stays on ${config.baseUrl}`);
     });
+  } else if (config.uiDisabled) {
+    log(`Web UI: disabled (headless) · Admin API: ${config.baseUrl}/admin`);
   } else {
     log(`Web UI: ${config.baseUrl}/ · Admin API: ${config.baseUrl}/admin`);
   }

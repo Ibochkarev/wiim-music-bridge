@@ -93,6 +93,8 @@ export function loadConfig(argv = process.argv.slice(2)) {
   const tlsCert = tlsCertRaw ? path.resolve(PROJECT_ROOT, tlsCertRaw) : '';
   const tlsKey = tlsKeyRaw ? path.resolve(PROJECT_ROOT, tlsKeyRaw) : '';
   const tlsEnabled = Boolean(tlsCert && tlsKey);
+  // Headless mode: DLNA + APIs only, the SPA is not served (WMB_DISABLE_UI=1 or --no-ui).
+  const uiDisabled = argv.includes('--no-ui') || /^(1|true|yes)$/i.test(process.env.WMB_DISABLE_UI || '');
   const version = readAppVersion();
 
   return {
@@ -109,6 +111,7 @@ export function loadConfig(argv = process.argv.slice(2)) {
     tlsCert,
     tlsKey,
     tlsEnabled,
+    uiDisabled,
     // Browser UI is HTTPS when TLS is configured, otherwise the HTTP server.
     webUrl: tlsEnabled ? `https://${host}:${webPort}` : `http://${host}:${port}`,
     friendlyName: getArg('--name', process.env.WMB_NAME || 'WiiM Music Bridge'),

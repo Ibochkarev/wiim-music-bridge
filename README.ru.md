@@ -91,12 +91,16 @@ cd wiim-music-bridge
 npm ci
 python3 -m venv .venv
 .venv/bin/pip install -r requirements.txt
+npm run build -w wiim-music-bridge-web
 
 cp .env.example .env    # вписать YANDEX_MUSIC_TOKEN
 npm start
 ```
 
-Подробнее (Linux/systemd): `docs/installation.md`.
+Подробнее — полный гид в `docs/installation.md`: Linux/systemd и пошаговая установка
+на ARM64 (Raspberry Pi 64-bit, Khadas VIM2 Max на Armbian — проверено на железе).
+На Linux всё делает одна команда: `sudo ./scripts/install.sh`, с `--no-ui` — headless
+установка без сборки фронтенда (только DLNA + API).
 
 ### Docker (быстрый старт, Linux)
 

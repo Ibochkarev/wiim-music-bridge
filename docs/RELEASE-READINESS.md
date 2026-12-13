@@ -2,7 +2,7 @@
 
 Дата: 2026-12-11
 Версия: 0.5.1
-Проверенный commit: `56ba172` (код); форматы и статусы провайдеров — по состоянию на эту дату.
+Проверенный commit: `2d3769c` (код); форматы и статусы провайдеров — по состоянию на эту дату.
 Recommended version: **NOT READY для 1.0.0**; `0.5.1` — очередной pre-1.0 релиз, следующий шаг — `1.0.0-rc` после закрытия блокеров ниже.
 
 ## CI и QA
@@ -10,7 +10,7 @@ Recommended version: **NOT READY для 1.0.0**; `0.5.1` — очередной 
 | Проверка | Результат |
 |---|---|
 | GitHub Actions | PASS (последние прогоны зелёные) |
-| Backend tests | **103/103 PASS** |
+| Backend tests | **110/110 PASS** |
 | Frontend tests | **10/10 PASS** |
 | Typecheck (root + web) | PASS |
 | Production build | PASS |
@@ -32,8 +32,8 @@ Recommended version: **NOT READY для 1.0.0**; `0.5.1` — очередной 
 |---|---|---|---|
 | macOS arm64 | PASS | PARTIAL (bridge network) | проверено |
 | Linux x64 | PARTIAL (CI) | NOT TESTED (SSDP) | нужен реальный хост |
-| Linux ARM64 | NOT TESTED | PARTIAL (образ + запуск в arm64 VM) | реальное железо не проверено |
-| Khadas VIM2 Max | BLOCKED | BLOCKED | нет доступа |
+| Linux ARM64 | PASS (Khadas VIM2 Max) | PARTIAL (образ + запуск в arm64 VM) | проверено на железе: деплой, поиск, SSDP, воспроизведение |
+| Khadas VIM2 Max | PASS | BLOCKED | Armbian 26.8.1: healthz/search/SSDP/playback проверены 2026-12-13 |
 
 ## WiiM Controller
 
@@ -93,7 +93,7 @@ BLOCKED: нет доступа. Аудит будет `KHADAS-AUDIT.md` посл
 2. URL expiry на реальном устройстве не воспроизведён.
 3. Hi-Res-станции 24/96 и 24/192 доступны через Radio Club 80 (проверено на устройстве); SuperStereo/Klasu Pro/Mother Earth по-прежнему недоступны из сети моста.
 4. Docker SSDP/DLNA на Linux не проверен.
-5. ARM64/Khadas на реальном железе не проверены.
+5. Raspberry Pi отдельно не прогонялся (ARM64 проверен на Khadas VIM2 Max; инструкция для Pi написана по аналогии).
 6. Dev-only npm advisories.
 
 ## Breaking changes
@@ -115,7 +115,7 @@ BLOCKED: нет доступа. Аудит будет `KHADAS-AUDIT.md` посл
 | Security: нет critical/high | PASS |
 | Native install | PASS (macOS, clean install) |
 | Docker на заявленных платформах | OPEN (Linux не проверен) |
-| ARM64 статус определён | PARTIAL |
+| ARM64 статус определён | PASS (Khadas VIM2 Max на железе; Raspberry Pi — по инструкции) |
 | CI зелёный | PASS |
 | Documentation соответствует | PASS |
 

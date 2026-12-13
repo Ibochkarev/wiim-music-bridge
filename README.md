@@ -124,12 +124,16 @@ cd wiim-music-bridge
 npm ci
 python3 -m venv .venv
 .venv/bin/pip install -r requirements.txt
+npm run build -w wiim-music-bridge-web
 
 cp .env.example .env    # add YANDEX_MUSIC_TOKEN
 npm start
 ```
 
-See `docs/installation.md` for Linux/systemd setup.
+See `docs/installation.md` for the full guide: Linux/systemd and step-by-step
+ARM64 installs (Raspberry Pi 64-bit, Khadas VIM2 Max on Armbian — verified on
+real hardware). On Linux, `sudo ./scripts/install.sh` does the whole setup;
+add `--no-ui` for a headless DLNA-only install (no frontend build).
 
 ### Docker (quick start, Linux)
 
@@ -233,7 +237,7 @@ node scripts/ui-audit.mjs  # UI audit at 1440x990 + 1920x1080 via Chrome DevTool
 - [x] Yandex genres tree in Web UI Discovery and DLNA, mapped to playable wave stations
 - [x] Docker image and compose deployment (SSDP inside Docker still needs a Linux host check)
 - [ ] Audiobooks and Zvuk: no usable unofficial API found yet (see `docs/STATUS.md`)
-- [ ] Verified ARM64 deployment (Khadas VIM2 Max)
+- [x] Verified ARM64 deployment (Khadas VIM2 Max on Armbian: healthz, search, SSDP, playback)
 
 See `CHANGELOG.md` and [`docs/STATUS.md`](docs/STATUS.md) for the current state.
 
