@@ -13,6 +13,10 @@ versioning follows [Semantic Versioning](https://semver.org/).
 - Audiobook progress tracker no longer records radio/podcast positions
   against a stale queue album: it only records when the renderer is
   actually playing that queue track (matched by stream URI).
+- Podcast feeds load in parallel with short timeouts, brief failure
+  caching and a fallback URL (ASOT mirrors to mapetr.moe); the Web UI
+  uses a longer request timeout for podcast endpoints. One dead or
+  slow feed no longer blocks the whole Podcasts page.
 
 ## [0.7.0] - 2026-12-13
 

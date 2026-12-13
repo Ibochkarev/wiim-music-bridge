@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { parsePodcastFeed, parseDuration, episodeKey } from '../../src/providers/podcast/podcast.mjs';
+import { parsePodcastFeed, parseDuration, episodeKey, createPodcastProvider } from '../../src/providers/podcast/podcast.mjs';
 import { createProgressStore, playingYandexTrackId } from '../../src/providers/yandex/progress-store.mjs';
 
 const SAMPLE = `<?xml version="1.0" encoding="UTF-8"?>
@@ -58,4 +58,33 @@ test('playingYandexTrackId matches only yandex stream URIs', () => {
   assert.equal(playingYandexTrackId('https://cdn.example/ep49.mp3'), null);
   assert.equal(playingYandexTrackId(''), null);
   assert.equal(playingYandexTrackId(undefined), null);
+});
+
+test('podcast provider falls back to fallbackUrl when primary feed fails', async () => {
+  const fetchImpl = async (url) =>
+    String(url).includes('miroppb')
+      ? new Response('', { status: 502 })
+      : new Response(SAMPLE, { status: 200 });
+  const provider = createPodcastProvider({ fetchImpl });
+  const eps = await provider.episodes('asot');
+  assert.equal(eps.length, 2);
+  assert.equal(eps[0].title, 'Episode 049');
+  const resolved = await provider.resolve(eps[0].id);
+  assert.equal(resolved.url, 'https://cdn.example/ep49.mp3');
+  assert.equal(resolved.mime, 'audio/mpeg');
+  assert.equal(resolved.infinite, false);
+});
+
+test('podcast provider caches failures briefly instead of refetching', async () => {
+  let calls = 0;
+  const fetchImpl = async () => {
+    calls++;
+    return new Response('', { status: 503 });
+  };
+  const provider = createPodcastProvider({ fetchImpl });
+  await assert.rejects(() => provider.episodes('asot'));
+  const afterFirst = calls;
+  assert.ok(afterFirst >= 2, 'primary and fallback were both tried');
+  await assert.rejects(() => provider.episodes('asot'));
+  assert.equal(calls, afterFirst, 'second load within FAIL_TTL must not refetch');
 });

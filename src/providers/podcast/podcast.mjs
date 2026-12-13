@@ -14,11 +14,14 @@ export const PODCAST_FEEDS = [
   { id: 'clublife', title: 'CLUBLIFE by Tiësto (archive)', url: 'https://feed.podbean.com/clublife/feed.xml' },
   // The official ASOT interview podcast lives only on Spotify/Anchor domains,
   // which return 403 from RU networks; the weekly ASOT radio show feed below
-  // is reachable and playable (MP3 enclosures).
-  { id: 'asot', title: 'A State of Trance', url: 'https://miroppb.com/rss' },
+  // is reachable and playable (MP3 enclosures). mapetr.moe mirrors the same
+  // show (Opus enclosures) as a fallback when the primary host is down.
+  { id: 'asot', title: 'A State of Trance', url: 'https://miroppb.com/rss', fallbackUrl: 'https://cdn.mapetr.moe/podcast/asot/asot.xml' },
 ];
 
 const CACHE_TTL_MS = 10 * 60_000;
+const FAIL_TTL_MS = 60_000;
+const FETCH_TIMEOUT_MS = 10_000;
 
 /** @param {string} s */
 function decodeEntities(s) {
@@ -95,40 +98,59 @@ export function parsePodcastFeed(xml, showId) {
 export function createPodcastProvider({ log, fetchImpl = fetch } = {}) {
   /** @type {Map<string, { at: number, data: any }>} */
   const cache = new Map();
+  /** @type {Map<string, { at: number, message: string }>} */
+  const failures = new Map();
 
-  /** @param {{ id: string, title: string, url: string }} feed */
+  /** @param {{ id: string, title: string, url: string, fallbackUrl?: string }} feed */
   async function loadFeed(feed) {
     const hit = cache.get(feed.id);
     if (hit && Date.now() - hit.at < CACHE_TTL_MS) return hit.data;
-    const res = await fetchImpl(feed.url, {
-      headers: { 'User-Agent': 'WiiM-Music-Bridge' },
-      signal: AbortSignal.timeout(20_000),
-    });
-    if (!res.ok) throw new Error(`podcast feed ${feed.id}: HTTP ${res.status}`);
-    const xml = await res.text();
-    const data = parsePodcastFeed(xml, feed.id);
-    cache.set(feed.id, { at: Date.now(), data });
-    return data;
+    const failed = failures.get(feed.id);
+    if (failed && Date.now() - failed.at < FAIL_TTL_MS) throw new Error(failed.message);
+    const urls = [feed.url, feed.fallbackUrl].filter(Boolean);
+    let lastError = null;
+    for (const url of urls) {
+      try {
+        const res = await fetchImpl(url, {
+          headers: { 'User-Agent': 'WiiM-Music-Bridge' },
+          signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
+        });
+        if (!res.ok) throw new Error(`podcast feed ${feed.id}: HTTP ${res.status}`);
+        const xml = await res.text();
+        const data = parsePodcastFeed(xml, feed.id);
+        if (!data.episodes.length) throw new Error(`podcast feed ${feed.id}: no episodes parsed`);
+        cache.set(feed.id, { at: Date.now(), data });
+        failures.delete(feed.id);
+        return data;
+      } catch (e) {
+        lastError = e;
+      }
+    }
+    const message = lastError ? lastError.message : `podcast feed ${feed.id} failed`;
+    failures.set(feed.id, { at: Date.now(), message });
+    throw lastError || new Error(message);
   }
 
   async function shows() {
-    const out = [];
-    for (const feed of PODCAST_FEEDS) {
-      try {
-        const data = await loadFeed(feed);
-        out.push({
-          id: feed.id,
-          title: data.title || feed.title,
-          cover: data.cover,
-          episodeCount: data.episodes.length,
-          url: feed.url,
-        });
-      } catch (e) {
-        if (log) log(`podcast feed ${feed.id} failed:`, e.message);
-        out.push({ id: feed.id, title: feed.title, cover: null, episodeCount: 0, url: feed.url, error: e.message });
-      }
-    }
-    return out;
+    // Parallel: one slow/dead feed must not delay the others past the
+    // Web UI request timeout.
+    return Promise.all(
+      PODCAST_FEEDS.map(async (feed) => {
+        try {
+          const data = await loadFeed(feed);
+          return {
+            id: feed.id,
+            title: data.title || feed.title,
+            cover: data.cover,
+            episodeCount: data.episodes.length,
+            url: feed.url,
+          };
+        } catch (e) {
+          if (log) log(`podcast feed ${feed.id} failed:`, e.message);
+          return { id: feed.id, title: feed.title, cover: null, episodeCount: 0, url: feed.url, error: e.message };
+        }
+      }),
+    );
   }
 
   /** @param {string} showId */

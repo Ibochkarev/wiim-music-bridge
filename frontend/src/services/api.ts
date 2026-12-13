@@ -168,10 +168,11 @@ export const api = {
   radiorecordPodcast: (id: string) => request<any>('/api/radiorecord/podcast/' + encodeURIComponent(id)),
   radiorecordRefresh: () => request<any>('/api/radiorecord/refresh', { method: 'POST' }),
 
-  // Podcasts (RSS)
-  podcasts: () => request<any>('/api/podcasts'),
+  // Podcasts (RSS) — feeds are fetched server-side and can be slow on a
+  // cold cache, hence the longer timeouts.
+  podcasts: () => request<any>('/api/podcasts', {}, 25_000),
   podcastEpisodes: (showId: string, offset = 0, limit = 50) =>
-    request<any>('/api/podcasts/' + encodeURIComponent(showId) + '/episodes?offset=' + offset + '&limit=' + limit),
+    request<any>('/api/podcasts/' + encodeURIComponent(showId) + '/episodes?offset=' + offset + '&limit=' + limit, {}, 25_000),
 
   // Lossless Radio
   losslessSummary: () => request<any>('/api/lossless/summary'),
