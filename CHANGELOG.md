@@ -6,6 +6,14 @@ versioning follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Fixed
+- ASOT podcast now opens: the official interview feed lives only on
+  Spotify/Anchor domains, which return 403 from RU networks. The entry now
+  uses the weekly A State of Trance radio show RSS (100 MP3 episodes).
+- Audiobook progress tracker no longer records radio/podcast positions
+  against a stale queue album: it only records when the renderer is
+  actually playing that queue track (matched by stream URI).
+
 ## [0.7.0] - 2026-12-13
 
 ### Added

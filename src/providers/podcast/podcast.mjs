@@ -1,9 +1,10 @@
 import { createHash } from 'node:crypto';
 
 /**
- * Podcast RSS provider: a small set of official publisher feeds (Tiësto's
- * PRISMATIC, the Club Life archive, ASOT Podcast). Episodes are finite MP3
- * files played through the radio proxy (infinite: false) — no transcoding.
+ * Podcast RSS provider: a small set of publisher feeds (Tiësto's
+ * PRISMATIC, the Club Life archive, the weekly A State of Trance radio
+ * show). Episodes are finite MP3 files played through the radio proxy
+ * (infinite: false) — no transcoding.
  * Feed parsing is intentionally minimal (item/title/enclosure/pubDate/guid/
  * duration) and tolerant of missing fields.
  */
@@ -11,7 +12,10 @@ import { createHash } from 'node:crypto';
 export const PODCAST_FEEDS = [
   { id: 'prismatic', title: 'PRISMATIC by Tiësto', url: 'https://feeds.acast.com/public/shows/clublife-by-tiesto' },
   { id: 'clublife', title: 'CLUBLIFE by Tiësto (archive)', url: 'https://feed.podbean.com/clublife/feed.xml' },
-  { id: 'asot', title: 'ASOT Podcast', url: 'https://anchor.fm/s/4a00d814/podcast/rss' },
+  // The official ASOT interview podcast lives only on Spotify/Anchor domains,
+  // which return 403 from RU networks; the weekly ASOT radio show feed below
+  // is reachable and playable (MP3 enclosures).
+  { id: 'asot', title: 'A State of Trance', url: 'https://miroppb.com/rss' },
 ];
 
 const CACHE_TTL_MS = 10 * 60_000;

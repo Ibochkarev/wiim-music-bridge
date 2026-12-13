@@ -2,6 +2,25 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 /**
+ * Extracts the Yandex track id from a stream URI of the form
+ * `/yandex/stream/<trackId>` (the same shape the playback state parses).
+ * Returns null for radio/podcast/other URIs — the progress tracker uses
+ * this to avoid attributing a radio position to a stale queue item.
+ *
+ * @param {string} [uri]
+ * @returns {string|null}
+ */
+export function playingYandexTrackId(uri) {
+  const m = /\/yandex\/stream\/([^/?#]+)/.exec(String(uri || ''));
+  if (!m) return null;
+  try {
+    return decodeURIComponent(m[1]);
+  } catch {
+    return m[1];
+  }
+}
+
+/**
  * Persisted listening progress per album (audiobooks first): last track and
  * position, so playback can offer "continue" on the album page. Stored as
  * one JSON file in the data dir, mirroring the lossless station store.

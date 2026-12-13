@@ -24,7 +24,7 @@ import { createPromoDJ } from './providers/promodj/promodj.mjs';
 import { createPromoDJCatalog } from './catalog/promodj.mjs';
 import { createPodcastProvider } from './providers/podcast/podcast.mjs';
 import { createPodcastCatalog } from './catalog/podcasts.mjs';
-import { createProgressStore } from './providers/yandex/progress-store.mjs';
+import { createProgressStore, playingYandexTrackId } from './providers/yandex/progress-store.mjs';
 import { createProviderRegistry } from './providers/registry.mjs';
 import { createAdmin } from './admin/admin.mjs';
 import { createApi } from './api/router.mjs';
@@ -116,6 +116,9 @@ const progressTimer = setInterval(() => {
     const cur = queue.current();
     const transport = snap?.transport?.state;
     if (!cur?.albumId || !cur?.trackId) return;
+    // The queue can hold a stale album while radio/podcasts play out-of-band;
+    // only record when the renderer is actually playing this queue track.
+    if (playingYandexTrackId(snap?.track?.uri) !== String(cur.trackId)) return;
     if (transport !== 'PLAYING' && transport !== 'PAUSED_PLAYBACK') return;
     const pos = Number(snap.positionSec || 0);
     const dur = Number(snap.durationSec || 0);
