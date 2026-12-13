@@ -96,3 +96,37 @@ test('seek formats REL_TIME and volume clamps', async () => {
   const vol = controller.calls.find((c) => c[0] === 'rc' && c[1] === 'SetVolume');
   assert.equal(vol[2].DesiredVolume, 100);
 });
+
+test('sleep timer stops playback when it fires and can be cancelled', async () => {
+  const { controller, player } = setup();
+  await player.setSleepTimer(0.001); // ~60 ms
+  assert.ok(player.sleepInfo().sleepEndsAt, 'sleep end time is set');
+  await new Promise((r) => setTimeout(r, 200));
+  assert.ok(controller.calls.some((c) => c[1] === 'Stop'), 'timer fired Stop');
+  assert.equal(player.sleepInfo().sleepEndsAt, null);
+
+  const s2 = setup();
+  await s2.player.setSleepTimer(5);
+  await s2.player.cancelSleepTimer();
+  assert.equal(s2.player.sleepInfo().sleepEndsAt, null);
+  await new Promise((r) => setTimeout(r, 120));
+  assert.ok(!s2.controller.calls.some((c) => c[1] === 'Stop'), 'cancelled timer must not fire');
+});
+
+test('playRadioAt plays the episode and seeks to the resume position', async () => {
+  const controller = fakeController();
+  const cacheDir = fs.mkdtempSync(path.join(os.tmpdir(), 'wmb-player-'));
+  const queue = createQueue({ cacheDir });
+  const state = {
+    pollOnce: async () => {},
+    refreshVolume: async () => {},
+    get: () => ({ ok: true, transport: { state: 'PLAYING' }, positionSec: 50 }),
+  };
+  const player = createPlayer({ controller, queue, state, config: { baseUrl: 'http://192.0.2.10:8899' } });
+  await player.playRadioAt({ providerId: 'podcasts', itemId: 'hexagon:abc123', title: 'Episode 619', mime: 'audio/mpeg' }, 37);
+  const setCall = controller.calls.find((c) => c[1] === 'SetAVTransportURI');
+  assert.match(setCall[2].CurrentURI, /\/stream\/podcasts\/hexagon%3Aabc123$/);
+  const seekCall = controller.calls.find((c) => c[1] === 'Seek');
+  assert.ok(seekCall, 'Seek should be issued after PLAYING');
+  assert.equal(seekCall[2].Target, '0:00:37');
+});

@@ -23,8 +23,10 @@ import { createRadioRecordCatalog } from './catalog/radiorecord.mjs';
 import { createPromoDJ } from './providers/promodj/promodj.mjs';
 import { createPromoDJCatalog } from './catalog/promodj.mjs';
 import { createPodcastProvider } from './providers/podcast/podcast.mjs';
+import { createFeedStore } from './providers/podcast/feed-store.mjs';
 import { createPodcastCatalog } from './catalog/podcasts.mjs';
-import { createProgressStore, playingYandexTrackId } from './providers/yandex/progress-store.mjs';
+import { createProgressStore, playingYandexTrackId, playingPodcastEpisodeId } from './providers/yandex/progress-store.mjs';
+import { getYandexStreamMetrics } from './streaming/yandex-proxy.mjs';
 import { createProviderRegistry } from './providers/registry.mjs';
 import { createAdmin } from './admin/admin.mjs';
 import { createApi } from './api/router.mjs';
@@ -67,9 +69,11 @@ const radioRecord = createRadioRecord({ log });
 const radioRecordCatalog = createRadioRecordCatalog({ provider: radioRecord, baseUrl: config.baseUrl, language: config.language });
 const promoDJ = createPromoDJ({ log });
 const promoDJCatalog = createPromoDJCatalog({ provider: promoDJ, baseUrl: config.baseUrl, language: config.language });
-const podcasts = createPodcastProvider({ log });
+const feedStore = createFeedStore({ dataDir: config.dataDir, log });
+const podcasts = createPodcastProvider({ log, extraFeeds: () => feedStore.list() });
 const podcastCatalog = createPodcastCatalog({ provider: podcasts, baseUrl: config.baseUrl, language: config.language });
 const progressStore = createProgressStore({ dataDir: config.dataDir, log });
+const podcastProgressStore = createProgressStore({ dataDir: config.dataDir, log, fileName: 'podcast-progress.json' });
 
 // Provider registry: one catalog per source, shared by DLNA and the Web API.
 const registry = createProviderRegistry();
@@ -108,31 +112,109 @@ const state = createPlaybackState({
 });
 const player = createPlayer({ controller, queue, state, config });
 
-// Album/audiobook progress: periodically record the current album track
-// position so the album page can offer "continue" (dataDir/album-progress.json).
+// Album/audiobook + podcast episode progress: periodically record the
+// current position so album pages and the Overview shelf can offer
+// "continue" (dataDir/album-progress.json, podcast-progress.json).
 const progressTimer = setInterval(() => {
   try {
     const snap = state.get();
-    const cur = queue.current();
     const transport = snap?.transport?.state;
+    if (transport !== 'PLAYING' && transport !== 'PAUSED_PLAYBACK') return;
+    const pos = Number(snap.positionSec || 0);
+    const dur = Number(snap.durationSec || 0);
+    if (pos < 5 || (dur && pos >= dur - 10)) return;
+    // Podcast episodes play out-of-band via the radio proxy; match by URI.
+    const podcastId = playingPodcastEpisodeId(snap?.track?.uri);
+    if (podcastId) {
+      podcastProgressStore.set(podcastId, {
+        trackId: podcastId,
+        positionSec: pos,
+        title: snap.track?.title || undefined,
+        cover: snap.track?.cover || undefined,
+        showId: podcastId.split(':')[0],
+      });
+      return;
+    }
+    const cur = queue.current();
     if (!cur?.albumId || !cur?.trackId) return;
     // The queue can hold a stale album while radio/podcasts play out-of-band;
     // only record when the renderer is actually playing this queue track.
     if (playingYandexTrackId(snap?.track?.uri) !== String(cur.trackId)) return;
-    if (transport !== 'PLAYING' && transport !== 'PAUSED_PLAYBACK') return;
-    const pos = Number(snap.positionSec || 0);
-    const dur = Number(snap.durationSec || 0);
-    if (pos >= 5 && (!dur || pos < dur - 10)) {
-      progressStore.set(cur.albumId, { trackId: cur.trackId, positionSec: pos });
-    }
+    progressStore.set(cur.albumId, {
+      trackId: cur.trackId,
+      positionSec: pos,
+      title: snap.track?.title || undefined,
+      cover: snap.track?.cover || undefined,
+    });
   } catch {}
 }, 15_000);
 progressTimer.unref?.();
 
+// Next-track prefetch: warm the signed URL of the upcoming Yandex track
+// shortly before the current one ends (less gap, fewer expired URLs).
+let prefetchKey = null;
+let prefetchCount = 0;
+const prefetchTimer = setInterval(() => {
+  try {
+    const snap = state.get();
+    if (snap?.transport?.state !== 'PLAYING') return;
+    const cur = queue.current();
+    if (!cur?.trackId) return;
+    if (playingYandexTrackId(snap?.track?.uri) !== String(cur.trackId)) return;
+    const dur = Number(snap.durationSec || 0);
+    const pos = Number(snap.positionSec || 0);
+    if (!dur || dur < 45 || dur - pos > 35) return;
+    const nextIndex = queue.nextIndex();
+    if (nextIndex === -1) return;
+    const nextItem = queue.snapshot().items[nextIndex];
+    if (!nextItem?.trackId) return;
+    const key = `${cur.trackId}->${nextItem.trackId}`;
+    if (prefetchKey === key) return;
+    prefetchKey = key;
+    const { promise, release } = yandexClient.resolve(String(nextItem.trackId));
+    log(`[PREFETCH] warming next track ${nextItem.trackId}`);
+    promise
+      .then(() => {
+        prefetchCount += 1;
+      })
+      .catch(() => {})
+      .finally(() => {
+        try {
+          release();
+        } catch {}
+      });
+  } catch {}
+}, 5_000);
+prefetchTimer.unref?.();
+
 // Endless My Wave in the Web UI: when a wave track ends, append a fresh batch
 // and continue. The rotor feedback API is not used (see docs).
 let waveRefilling = false;
-handleTrackEnd = async () => {
+let podcastAdvancing = false;
+/** Plays the next episode of the same podcast show after a natural end. */
+async function podcastAutoNext(episodeId) {
+  if (podcastAdvancing) return;
+  podcastAdvancing = true;
+  try {
+    const showId = String(episodeId).split(':')[0];
+    const eps = await podcasts.episodes(showId);
+    const idx = eps.findIndex((e) => e.id === episodeId);
+    const nextEp = idx >= 0 ? eps[idx + 1] : null;
+    if (nextEp) {
+      log(`[PODCAST] auto-next: ${nextEp.title}`);
+      await player.playRadio({ providerId: 'podcasts', itemId: nextEp.id, title: nextEp.title, mime: nextEp.mime });
+    }
+  } catch (e) {
+    warn('Podcast auto-next failed:', e.message);
+  } finally {
+    podcastAdvancing = false;
+  }
+}
+handleTrackEnd = async (info) => {
+  if (info?.kind === 'podcast') {
+    await podcastAutoNext(info.id);
+    return;
+  }
   if (waveRefilling) return;
   const item = queue.current();
   if (!item || !item.waveStation) return;
@@ -163,14 +245,14 @@ handleTrackEnd = async () => {
   }
 };
 
-const api = createApi({ yandexClient, yandexCatalog, lossless, stationStore, radioRecord, promoDJ, podcasts, progressStore, controller, queue, player, state, events, config });
+const api = createApi({ yandexClient, yandexCatalog, lossless, stationStore, radioRecord, promoDJ, podcasts, podcastFeedStore: feedStore, progressStore, podcastProgressStore, controller, queue, player, state, events, config });
 const staticHandler = createStaticHandler({ root: path.join(PROJECT_ROOT, 'frontend', 'dist'), log, enabled: !config.uiDisabled });
 
 const admin = createAdmin({
   client: yandexClient,
   yandexCatalog,
   config,
-  getRuntime: () => ({ ssdp: ssdp.stats() }),
+  getRuntime: () => ({ ssdp: ssdp.stats(), streamRefresh: { ...getYandexStreamMetrics(), prefetches: prefetchCount } }),
 });
 
 const handler = createRequestHandler({ config, udn, localCatalog, yandexClient, catalogs: registry.catalogEntries(), registry, admin, api, staticHandler });

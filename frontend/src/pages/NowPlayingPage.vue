@@ -4,6 +4,7 @@ import { useRouter } from 'vue-router';
 import {
   Heart,
   ListMusic,
+  Moon,
   MoreHorizontal,
   Pause,
   Play,
@@ -26,7 +27,7 @@ import CoverArt from '../components/ui/CoverArt.vue';
 const router = useRouter();
 const { t } = useI18n();
 const toast = useToast();
-const { playback, currentQueueItem, currentTrackId, isPlaying, isOnline, toggle, next, previous, stop, seek, volume, mute, queue } = usePlayer();
+const { playback, currentQueueItem, currentTrackId, isPlaying, isOnline, sleepEndsAt, toggle, next, previous, stop, seek, volume, mute, setSleep, cancelSleep, queue } = usePlayer();
 
 // Local position while dragging; synced from the renderer otherwise.
 const position = ref(0);
@@ -63,6 +64,19 @@ const album = computed(() => playback.value?.track?.album || providerTrack.value
 const showAlbum = computed(() => Boolean(album.value) && album.value.toLowerCase() !== title.value.toLowerCase());
 const subtitle = computed(() => [artist.value, showAlbum.value ? album.value : ''].filter(Boolean).join(' · '));
 const remaining = computed(() => Math.max(0, duration.value - position.value));
+
+// Sleep timer preset chosen on this page (minutes; 0 = off). The authoritative
+// end time comes from the server (sleepEndsAt); the remaining time derives from it.
+const sleepPreset = ref(0);
+const sleepRemainingSec = computed(() => {
+  if (!sleepEndsAt.value) return 0;
+  return Math.max(0, Math.round((new Date(sleepEndsAt.value).getTime() - Date.now()) / 1000));
+});
+function applySleep(minutes: number): void {
+  sleepPreset.value = minutes;
+  if (minutes === 0) void cancelSleep();
+  else void setSleep(minutes);
+}
 
 /** Clock with zero-padded minutes, as on the WiiM Home player ("00:00", "-03:32"). */
 function clock(sec: number): string {
@@ -259,6 +273,22 @@ function menuStop(): void {
       </div>
 
       <p v-if="upNext && !live" class="up-next">{{ t('player.upNext') }}: {{ upNext.title }} · {{ upNext.artist }}</p>
+
+      <div class="row sleep-row">
+        <span class="muted small sleep-label">
+          <Moon :size="14" aria-hidden="true" /> {{ t('player.sleepTimer') }}<span v-if="sleepEndsAt"> · {{ clock(sleepRemainingSec) }}</span>
+        </span>
+        <button
+          v-for="m in [0, 5, 15, 30, 60]"
+          :key="m"
+          type="button"
+          class="btn sm sleep-btn"
+          :class="{ primary: m === 0 ? !sleepEndsAt : sleepPreset === m && !!sleepEndsAt }"
+          @click="applySleep(m)"
+        >
+          {{ m === 0 ? t('player.sleepOff') : `${m}m` }}
+        </button>
+      </div>
 
       <div class="device-bar">
         <RouterLink to="/devices" class="device-pill">
@@ -772,5 +802,18 @@ function menuStop(): void {
     width: 2.5rem;
     height: 2.5rem;
   }
+}
+.sleep-row {
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+.sleep-label {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+.sleep-btn {
+  flex: 0 0 auto;
 }
 </style>

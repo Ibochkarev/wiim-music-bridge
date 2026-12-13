@@ -37,6 +37,7 @@ export function createAdmin({ client, yandexCatalog, config, getRuntime }) {
       adminAuth: Boolean(config.adminPassword),
       yandex: client.stats(),
       ssdp: runtime.ssdp || null,
+      streamRefresh: runtime.streamRefresh || null,
       recentStreams: getRecentStreams().slice(0, 5),
     };
   }

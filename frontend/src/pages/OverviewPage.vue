@@ -1,27 +1,57 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
+import { useRouter } from 'vue-router';
 import { api } from '../services/api';
 import type { LogEntry, ServerStatus } from '../types/api';
 import { usePolling } from '../composables/usePolling';
 import { usePlayer } from '../composables/usePlayer';
+import { useToast } from '../composables/useToast';
 import { useI18n } from '../i18n';
 import { friendlyError } from '../utils/errors';
 import { formatTime, formatUptime, qualityFromCodec, timeAgo } from '../utils/format';
 import { qualityKey, transportStateKey } from '../utils/quality';
 import StatusPill from '../components/ui/StatusPill.vue';
 import ErrorState from '../components/ui/ErrorState.vue';
+import CoverArt from '../components/ui/CoverArt.vue';
 
 const { t, locale } = useI18n();
-const { playback, isOnline } = usePlayer();
+const router = useRouter();
+const toast = useToast();
+const { playback, isOnline, devicesLoaded, discoverDevices } = usePlayer();
 
 const status = ref<ServerStatus | null>(null);
 const logs = ref<LogEntry[]>([]);
+const devices = ref<any[]>([]);
+const continueItems = ref<any[]>([]);
 
 const poll = usePolling(async () => {
   const [s, l] = await Promise.all([api.status(), api.logs()]);
   status.value = s;
   logs.value = l.logs.slice(-6).reverse();
+  try {
+    const d = await api.devices();
+    devices.value = d.devices || [];
+  } catch {}
+  try {
+    const c = await api.continueProgress();
+    continueItems.value = c.items || [];
+  } catch {}
 }, 10_000);
+
+const selectedDevice = computed(() => devices.value.find((d) => d.selected) ?? null);
+const deviceOffline = computed(() => devicesLoaded.value && !isOnline.value);
+
+async function openContinue(item: any): Promise<void> {
+  try {
+    if (item.kind === 'album') {
+      await router.push({ path: `/music/album/${item.albumId}`, query: item.title ? { title: item.title } : {} });
+    } else if (item.kind === 'podcast') {
+      await api.playRadio({ provider: 'podcasts', id: item.episodeId, title: item.title || undefined, positionSec: item.positionSec });
+    }
+  } catch (e: any) {
+    toast.error(friendlyError(e, t));
+  }
+}
 
 const lastStream = computed(() => status.value?.recentStreams?.[0] ?? null);
 /** Shows only the tail of the interpreter path; the full path is in the tooltip. */
@@ -38,6 +68,16 @@ const playbackTone = computed(() => (playback.value?.transport?.state === 'PLAYI
 <template>
   <div class="stack">
     <ErrorState v-if="poll.error.value" :message="friendlyError(poll.error.value, t)" :retry-label="t('common.retry')" @retry="poll.refresh()" />
+
+    <section v-if="deviceOffline" class="card offline-banner">
+      <div class="offline-text">
+        <strong>{{ t('overview.deviceOffline') }}</strong>
+        <span v-if="selectedDevice?.lastSeenAt" class="muted small">
+          {{ t('overview.lastSeen') }}: {{ timeAgo(selectedDevice.lastSeenAt, new Date(), locale) }}
+        </span>
+      </div>
+      <button type="button" class="btn sm" @click="discoverDevices()">{{ t('overview.rediscover') }}</button>
+    </section>
 
     <section class="card stack">
       <div class="card-head">
@@ -80,6 +120,17 @@ const playbackTone = computed(() => (playback.value?.transport?.state === 'PLAYI
         <RouterLink class="btn sm" to="/music">{{ t('overview.openService') }}</RouterLink>
       </section>
     </div>
+
+    <section v-if="continueItems.length" class="card stack">
+      <h2 class="section-title">{{ t('overview.continue') }}</h2>
+      <div class="row continue-row">
+        <button v-for="(item, i) in continueItems" :key="i" type="button" class="continue-card" @click="openContinue(item)">
+          <CoverArt :src="item.cover" :alt="item.title || ''" class="continue-cover" />
+          <span class="continue-title">{{ item.title || (item.kind === 'album' ? `${t('overview.continueAlbum')} ${item.albumId}` : t('overview.continuePodcast')) }}</span>
+          <span class="muted small">{{ item.kind === 'album' ? t('overview.continueAlbum') : t('overview.continuePodcast') }} · {{ formatTime(item.positionSec) }}</span>
+        </button>
+      </div>
+    </section>
 
     <div class="two">
       <section class="card stack">
@@ -213,6 +264,50 @@ const playbackTone = computed(() => (playback.value?.transport?.state === 'PLAYI
 }
 .level.warn {
   color: var(--color-warning);
+}
+.offline-banner {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  border-color: var(--color-warning);
+}
+.offline-text {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.continue-row {
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  padding-bottom: var(--space-2);
+}
+.continue-card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-2);
+  width: 9rem;
+  flex: 0 0 auto;
+  padding: var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  color: var(--color-text-primary);
+  text-align: left;
+  cursor: pointer;
+}
+.continue-cover {
+  width: 100%;
+}
+.continue-title {
+  font-weight: 600;
+  font-size: var(--text-sm);
+  line-height: 1.35;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
 }
 /* Log text wraps (see `.logs .msg` above): a nowrap/ellipsis rule here used
    to override the wrap and clip every long line with an ellipsis. */

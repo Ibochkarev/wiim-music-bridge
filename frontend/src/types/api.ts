@@ -40,7 +40,15 @@ export interface ServerStatus {
   adminAuth: boolean;
   yandex: YandexStats;
   ssdp: SsdpStatus | null;
+  streamRefresh?: StreamRefreshMetrics | null;
   recentStreams: RecentStream[];
+}
+
+export interface StreamRefreshMetrics {
+  refreshAttempts: number;
+  refreshSuccess: number;
+  lastRefreshAt: string | null;
+  prefetches?: number;
 }
 
 export interface LogEntry {
@@ -128,6 +136,7 @@ export interface PlaybackState {
   muted: boolean | null;
   updatedAt: string | null;
   stale: boolean;
+  sleepEndsAt?: string | null;
 }
 
 export interface PlaybackStateResponse {

@@ -72,6 +72,7 @@ export function usePlayer() {
   const isOnline = computed(() => Boolean(playback.value?.device?.online));
   const transportState = computed(() => playback.value?.transport?.state ?? 'UNKNOWN');
   const isPlaying = computed(() => transportState.value === 'PLAYING');
+  const sleepEndsAt = computed(() => playback.value?.sleepEndsAt ?? null);
   const currentTrack = computed(() => playback.value?.track ?? null);
 
   /** Queue entry matching the track the renderer is actually playing (for artwork). */
@@ -117,6 +118,8 @@ export function usePlayer() {
   const seek = (positionSec: number) => command('Seek', () => api.seek(positionSec));
   const volume = (value: number) => command('Volume', () => api.volume(value));
   const mute = (muted: boolean) => command('Mute', () => api.mute(muted));
+  const setSleep = (minutes: number) => command('Sleep timer', () => api.setSleepTimer(minutes));
+  const cancelSleep = () => command('Sleep timer', () => api.cancelSleepTimer());
 
   /**
    * Plays a catalog item immediately on the selected WiiM.
@@ -177,6 +180,7 @@ export function usePlayer() {
     lastUpdated,
     isOnline,
     isPlaying,
+    sleepEndsAt,
     transportState,
     currentTrack,
     currentQueueItem,
@@ -193,6 +197,8 @@ export function usePlayer() {
     seek,
     volume,
     mute,
+    setSleep,
+    cancelSleep,
     playNow,
     playList,
     addToQueue,

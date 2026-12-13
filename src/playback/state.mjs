@@ -38,7 +38,7 @@ function metaField(meta, tag) {
  * The device is the source of truth for what is playing; the queue is only
  * kept in sync by track id.
  *
- * @param {{ controller: any, queue: any, events: any, log: Function, pollMs?: number, onTrackEnd?: () => Promise<void>, describeStream?: (uri: string) => any, onTrackEvent?: (event: { type: 'started'|'finished'|'skip', trackId: string, playedSec: number, durationSec: number }) => void }} deps
+ * @param {{ controller: any, queue: any, events: any, log: Function, pollMs?: number, onTrackEnd?: (info?: { kind: string, id: string|null }) => Promise<void>, describeStream?: (uri: string) => any, onTrackEvent?: (event: { type: 'started'|'finished'|'skip', trackId: string, playedSec: number, durationSec: number }) => void }} deps
  */
 export function createPlaybackState({ controller, queue, events, log, pollMs = 2000, onTrackEnd = async () => {}, describeStream = () => null, onTrackEvent = () => {} }) {
   /** @type {any} */
@@ -62,6 +62,7 @@ export function createPlaybackState({ controller, queue, events, log, pollMs = 2
   let previousTransport = 'UNKNOWN';
   // Previous poll's track identity, for started/finished/skip transitions.
   let prevTrackId = null;
+  let prevPodcastId = null;
   let prevPositionSec = 0;
   let prevDurationSec = 0;
   let startedForId = null;
@@ -102,6 +103,15 @@ export function createPlaybackState({ controller, queue, events, log, pollMs = 2
       const uri = pi.TrackURI || '';
       const streamMatch = /\/yandex\/stream\/([^/?#]+)/.exec(uri);
       const trackId = streamMatch ? decodeURIComponent(streamMatch[1]) : null;
+      const podcastMatch = /\/stream\/podcasts\/([^/?#]+)/.exec(uri);
+      let podcastId = null;
+      if (podcastMatch) {
+        try {
+          podcastId = decodeURIComponent(podcastMatch[1]);
+        } catch {
+          podcastId = podcastMatch[1];
+        }
+      }
 
       const meta = pi.TrackMetaData || '';
       const track = uri
@@ -125,6 +135,9 @@ export function createPlaybackState({ controller, queue, events, log, pollMs = 2
       // RelTime == TrackDuration, which must not count as "finished".
       const ended = wasPlaying && transportState === 'STOPPED' && durationSec > 0 && positionSec >= durationSec - 2
         && prevTrackId === trackId && prevDurationSec > 0 && prevPositionSec >= prevDurationSec - 6;
+      // Same natural-end detection for finite podcast episodes (auto-next).
+      const endedPodcast = Boolean(podcastId) && wasPlaying && transportState === 'STOPPED' && durationSec > 0 && positionSec >= durationSec - 2
+        && prevPodcastId === podcastId && prevDurationSec > 0 && prevPositionSec >= prevDurationSec - 6;
 
       // Playback transitions for feedback consumers (e.g. rotor sessions).
       // "finished" is only the natural end above; a track change or stop well
@@ -146,6 +159,7 @@ export function createPlaybackState({ controller, queue, events, log, pollMs = 2
         emitTrackEvent('skip', prevTrackId, prevPositionSec, prevDurationSec);
       }
       prevTrackId = trackId;
+      prevPodcastId = podcastId;
       prevPositionSec = positionSec;
       prevDurationSec = durationSec;
       previousTransport = transportState;
@@ -176,7 +190,13 @@ export function createPlaybackState({ controller, queue, events, log, pollMs = 2
 
       if (ended) {
         try {
-          await onTrackEnd();
+          await onTrackEnd({ kind: 'yandex', id: trackId });
+        } catch (e) {
+          log('onTrackEnd failed:', e.message);
+        }
+      } else if (endedPodcast) {
+        try {
+          await onTrackEnd({ kind: 'podcast', id: podcastId });
         } catch (e) {
           log('onTrackEnd failed:', e.message);
         }

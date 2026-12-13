@@ -67,6 +67,84 @@ export function createPlayer({ controller, queue, state, config }) {
   }
 
   /**
+   * Seeks to an absolute position, waiting for a confirmed PLAYING state
+   * first (renderers drop Seek while TRANSITIONING) and retrying until
+   * the reported position catches up (bounded).
+   * @param {number} at
+   */
+  async function seekToPosition(at) {
+    const target = Math.floor(Number(at) || 0);
+    if (target <= 0) return;
+    const deadline = Date.now() + 15_000;
+    while (Date.now() < deadline) {
+      await state.pollOnce();
+      const snap = state.get();
+      if (snap?.transport?.state === 'PLAYING' && Number(snap.positionSec || 0) >= 1) break;
+      await new Promise((r) => setTimeout(r, 1000));
+    }
+    for (let attempt = 0; attempt < 4; attempt++) {
+      await seek(target);
+      await state.pollOnce();
+      const pos = Number(state.get()?.positionSec || 0);
+      if (pos >= target - 10) break;
+      await new Promise((r) => setTimeout(r, 2000));
+    }
+  }
+
+  /**
+   * Plays a radio/podcast episode, optionally resuming at a position.
+   * @param {{ providerId: string, itemId: string, title?: string, mime?: string, cover?: string }} radio
+   * @param {number} [positionSec]
+   */
+  async function playRadioAt(radio, positionSec = 0) {
+    await playRadio(radio);
+    await seekToPosition(positionSec);
+    return state.get();
+  }
+
+  // Sleep timer: wall-clock stop, independent of the renderer.
+  /** @type {NodeJS.Timeout|null} */
+  let sleepTimer = null;
+  /** @type {string|null} */
+  let sleepEndsAt = null;
+
+  function clearSleepTimer() {
+    if (sleepTimer) {
+      clearTimeout(sleepTimer);
+      sleepTimer = null;
+    }
+    sleepEndsAt = null;
+  }
+
+  function sleepInfo() {
+    return { sleepEndsAt };
+  }
+
+  /**
+   * @param {number} minutes 0 cancels
+   * @returns {Promise<any>} current state snapshot
+   */
+  async function setSleepTimer(minutes) {
+    clearSleepTimer();
+    const m = Number(minutes) || 0;
+    if (m > 0) {
+      sleepEndsAt = new Date(Date.now() + m * 60_000).toISOString();
+      sleepTimer = setTimeout(() => {
+        sleepTimer = null;
+        sleepEndsAt = null;
+        stop().catch(() => {});
+      }, m * 60_000);
+      sleepTimer.unref?.();
+    }
+    return state.get();
+  }
+
+  async function cancelSleepTimer() {
+    clearSleepTimer();
+    return state.get();
+  }
+
+  /**
    * @param {any} item
    */
   async function playItem(item) {
@@ -91,6 +169,7 @@ export function createPlayer({ controller, queue, state, config }) {
   }
 
   async function stop() {
+    clearSleepTimer();
     await controller.av('Stop');
     await state.pollOnce();
     return state.get();
@@ -153,26 +232,7 @@ export function createPlayer({ controller, queue, state, config }) {
     queue.replaceAll(valid, startIndex);
     await playItem(queue.current());
     await state.pollOnce();
-    const at = Math.floor(Number(startPositionSec) || 0);
-    if (at > 0) {
-      // Renderers ignore Seek issued while still TRANSITIONING after Play;
-      // wait for a confirmed PLAYING state first, then retry until the
-      // reported position catches up (bounded).
-      const deadline = Date.now() + 15_000;
-      while (Date.now() < deadline) {
-        await state.pollOnce();
-        const snap = state.get();
-        if (snap?.transport?.state === 'PLAYING' && Number(snap.positionSec || 0) >= 1) break;
-        await new Promise((r) => setTimeout(r, 1000));
-      }
-      for (let attempt = 0; attempt < 4; attempt++) {
-        await seek(at);
-        await state.pollOnce();
-        const pos = Number(state.get()?.positionSec || 0);
-        if (pos >= at - 10) break;
-        await new Promise((r) => setTimeout(r, 2000));
-      }
-    }
+    await seekToPosition(startPositionSec);
     return state.get();
   }
 
@@ -204,5 +264,5 @@ export function createPlayer({ controller, queue, state, config }) {
     return state.get();
   }
 
-  return { play, pause, stop, seek, next, previous, playNow, playList, playIndex, playRadio, setVolume, setMute, streamUrl };
+  return { play, pause, stop, seek, next, previous, playNow, playList, playIndex, playRadio, playRadioAt, setVolume, setMute, streamUrl, setSleepTimer, cancelSleepTimer, sleepInfo };
 }

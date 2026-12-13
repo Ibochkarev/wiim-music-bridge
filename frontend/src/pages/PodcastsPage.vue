@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { onMounted, ref } from 'vue';
-import { Play, RotateCw } from 'lucide-vue-next';
+import { Play, Plus, RotateCw, Trash2 } from 'lucide-vue-next';
 import { api } from '../services/api';
 import { useToast } from '../composables/useToast';
 import { useI18n } from '../i18n';
@@ -22,6 +22,8 @@ const loading = ref(false);
 const loadingEpisodes = ref(false);
 const error = ref<any>(null);
 const episodesError = ref<any>(null);
+const feedUrlInput = ref('');
+const addingFeed = ref(false);
 
 async function loadShows(): Promise<void> {
   loading.value = true;
@@ -63,9 +65,49 @@ async function selectShow(show: any, more = false): Promise<void> {
 
 const hasMore = () => episodes.value.length > 0 && episodes.value.length < episodesTotal.value;
 
-async function playEpisode(ep: any): Promise<void> {
+async function playEpisode(ep: any, positionSec = 0): Promise<void> {
   try {
-    await api.playRadio({ provider: 'podcasts', id: ep.id, title: ep.title, mime: ep.mime || 'audio/mpeg', cover: selected.value?.cover ?? undefined });
+    await api.playRadio({
+      provider: 'podcasts',
+      id: ep.id,
+      title: ep.title,
+      mime: ep.mime || 'audio/mpeg',
+      cover: selected.value?.cover ?? undefined,
+      ...(positionSec > 0 ? { positionSec } : {}),
+    });
+  } catch (e: any) {
+    toast.error(friendlyError(e, t));
+  }
+}
+
+async function addFeed(): Promise<void> {
+  const url = feedUrlInput.value.trim();
+  if (!url || addingFeed.value) return;
+  addingFeed.value = true;
+  try {
+    const res = await api.addPodcastFeed(url);
+    toast.success(res.feed?.title || url);
+    feedUrlInput.value = '';
+    await loadShows();
+    const added = shows.value.find((s) => s.id === res.feed?.id);
+    if (added) await selectShow(added);
+  } catch (e: any) {
+    toast.error(friendlyError(e, t));
+  } finally {
+    addingFeed.value = false;
+  }
+}
+
+async function removeFeed(show: any): Promise<void> {
+  try {
+    await api.removePodcastFeed(show.id);
+    if (selected.value?.id === show.id) {
+      selected.value = null;
+      episodes.value = [];
+      episodesTotal.value = 0;
+    }
+    await loadShows();
+    toast.success(show.title);
   } catch (e: any) {
     toast.error(friendlyError(e, t));
   }
@@ -89,20 +131,43 @@ onMounted(loadShows);
       <section>
         <h2 class="section-title">{{ t('nav.podcasts') }}</h2>
         <div class="row shows">
-          <button
-            v-for="show in shows"
-            :key="show.id"
-            type="button"
-            class="show-card"
-            :class="{ active: selected?.id === show.id }"
-            :aria-pressed="selected?.id === show.id"
-            @click="selectShow(show)"
-          >
-            <CoverArt :src="show.cover" :alt="show.title" class="show-cover" />
-            <span class="show-title">{{ show.title }}</span>
-            <span class="muted small">{{ show.episodeCount }}{{ show.error ? ' · error' : '' }}</span>
-          </button>
+          <div v-for="show in shows" :key="show.id" class="show-wrap">
+            <button
+              type="button"
+              class="show-card"
+              :class="{ active: selected?.id === show.id }"
+              :aria-pressed="selected?.id === show.id"
+              @click="selectShow(show)"
+            >
+              <CoverArt :src="show.cover" :alt="show.title" class="show-cover" />
+              <span class="show-title">{{ show.title }}</span>
+              <span class="muted small">{{ show.episodeCount }}{{ show.bitrateKbps ? ` · ${show.bitrateKbps} kbps` : '' }}{{ show.custom ? ` · ${t('podcasts.customFeed')}` : '' }}{{ show.error ? ' · error' : '' }}</span>
+            </button>
+            <button
+              v-if="show.custom"
+              type="button"
+              class="btn icon ghost remove-feed"
+              :aria-label="t('podcasts.removeFeed')"
+              :title="t('podcasts.removeFeed')"
+              @click="removeFeed(show)"
+            >
+              <Trash2 :size="14" aria-hidden="true" />
+            </button>
+          </div>
         </div>
+        <form class="row add-feed" @submit.prevent="addFeed">
+          <input
+            v-model="feedUrlInput"
+            class="input"
+            type="url"
+            :placeholder="t('podcasts.feedUrlPlaceholder')"
+            :aria-label="t('podcasts.addFeed')"
+            autocomplete="off"
+          />
+          <button type="submit" class="btn sm" :disabled="addingFeed || !feedUrlInput.trim()">
+            <Plus :size="14" aria-hidden="true" /> {{ t('podcasts.addFeed') }}
+          </button>
+        </form>
       </section>
 
       <section v-if="selected">
@@ -117,8 +182,16 @@ onMounted(loadShows);
             </button>
             <span class="ep-meta">
               <span class="ep-title">{{ ep.title }}</span>
-              <span class="muted small">{{ ep.date ? fmtDate(ep.date) : '' }}{{ ep.durationSec ? ` · ${formatTime(ep.durationSec)}` : '' }}</span>
+              <span class="muted small">{{ ep.date ? fmtDate(ep.date) : '' }}{{ ep.durationSec ? ` · ${formatTime(ep.durationSec)}` : '' }}{{ ep.bitrateKbps ? ` · ${ep.bitrateKbps} kbps` : '' }}</span>
             </span>
+            <button
+              v-if="ep.progress?.positionSec >= 5"
+              type="button"
+              class="btn sm continue-chip"
+              @click="playEpisode(ep, ep.progress.positionSec)"
+            >
+              <RotateCw :size="12" aria-hidden="true" /> {{ t('music.continue') }} · {{ formatTime(ep.progress.positionSec) }}
+            </button>
           </li>
         </ul>
         <button v-if="hasMore()" type="button" class="btn sm load-more" :disabled="loadingEpisodes" @click="selectShow(selected, true)">
@@ -200,5 +273,28 @@ onMounted(loadShows);
 }
 .load-more {
   margin-top: var(--space-3);
+}
+.show-wrap {
+  position: relative;
+}
+.remove-feed {
+  position: absolute;
+  top: var(--space-2);
+  right: var(--space-2);
+  z-index: 1;
+  border-radius: 50%;
+}
+.add-feed {
+  margin-top: var(--space-3);
+  flex-wrap: nowrap;
+  max-width: 36rem;
+}
+.add-feed .input {
+  flex: 1;
+  min-width: 0;
+}
+.continue-chip {
+  margin-left: auto;
+  flex: 0 0 auto;
 }
 </style>

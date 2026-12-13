@@ -70,6 +70,8 @@ async function onClearClick(): Promise<void> {
       <div class="metric"><span class="label">{{ t('overview.node') }}</span><span class="value mono">{{ status?.node ?? '—' }}</span></div>
       <div class="metric"><span class="label">SSDP</span><span class="value">{{ status?.ssdp?.running ? t('common.running') : t('common.stopped') }}</span></div>
       <div class="metric"><span class="label">{{ t('monitoring.adapter') }}</span><span class="value">{{ status?.yandex?.activeChildren ?? 0 }} {{ t('common.active') }}</span></div>
+      <div class="metric"><span class="label">{{ t('monitoring.streamRefresh') }}</span><span class="value">{{ status?.streamRefresh ? `${status.streamRefresh.refreshSuccess}/${status.streamRefresh.refreshAttempts}` : '—' }}</span></div>
+      <div class="metric"><span class="label">{{ t('monitoring.prefetches') }}</span><span class="value">{{ status?.streamRefresh?.prefetches ?? 0 }}</span></div>
     </section>
 
     <section class="card">

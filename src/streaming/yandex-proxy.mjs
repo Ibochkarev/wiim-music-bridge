@@ -6,6 +6,14 @@ const UPSTREAM_HEADER_TIMEOUT_MS = 20_000;
 const UPSTREAM_READ_TIMEOUT_MS = 30_000;
 const MAX_URL_REFRESHES = 1;
 
+// Signed-URL refresh counters, surfaced in Monitoring (URL expiry health).
+const streamMetrics = { refreshAttempts: 0, refreshSuccess: 0, lastRefreshAt: null };
+
+/** @returns {{ refreshAttempts: number, refreshSuccess: number, lastRefreshAt: string|null }} */
+export function getYandexStreamMetrics() {
+  return { ...streamMetrics };
+}
+
 /**
  * Reads one chunk from a web stream, aborting on timeout.
  * @param {ReadableStreamDefaultReader<Uint8Array>} reader
@@ -102,6 +110,7 @@ export async function serveYandexStream(req, res, urlPath, { client, serverName 
     if (req.headers['user-agent']) requestHeaders['User-Agent'] = req.headers['user-agent'];
 
     let upstream;
+    let refreshed = false;
     for (let attempt = 0; ; attempt++) {
       const headerTimer = setTimeout(() => {
         try {
@@ -129,6 +138,9 @@ export async function serveYandexStream(req, res, urlPath, { client, serverName 
       }
 
       if ((upstream.status === 401 || upstream.status === 403) && attempt < MAX_URL_REFRESHES) {
+        refreshed = true;
+        streamMetrics.refreshAttempts += 1;
+        streamMetrics.lastRefreshAt = new Date().toISOString();
         log(`[YAX] upstream ${upstream.status} for track=${trackId}, refreshing signed URL`);
         try {
           await upstream.body?.cancel();
@@ -143,6 +155,7 @@ export async function serveYandexStream(req, res, urlPath, { client, serverName 
       }
       break;
     }
+    if (refreshed && upstream.status < 400) streamMetrics.refreshSuccess += 1;
 
     const u = new URL(upstream.url);
     log(`[YAX] resolved track=${trackId} codec=${info.codec || '?'} bitrate=${info.bitrate_in_kbps || '?'} host=${u.host} status=${upstream.status}`);

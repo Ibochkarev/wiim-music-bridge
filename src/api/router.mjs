@@ -41,9 +41,9 @@ export async function searchPage(fetchPage, offset, limit, providerPageSize) {
  * All routes require auth (enforced by the HTTP server) except SSE is also
  * handled there.
  *
- * @param {{ yandexClient: any, yandexCatalog?: any, lossless?: any, stationStore?: any, radioRecord?: any, promoDJ?: any, podcasts?: any, progressStore?: any, controller: any, queue: any, player: any, state: any, events: any, config: any }} deps
+ * @param {{ yandexClient: any, yandexCatalog?: any, lossless?: any, stationStore?: any, radioRecord?: any, promoDJ?: any, podcasts?: any, podcastFeedStore?: any, progressStore?: any, podcastProgressStore?: any, controller: any, queue: any, player: any, state: any, events: any, config: any }} deps
  */
-export function createApi({ yandexClient, yandexCatalog, lossless, stationStore, radioRecord, promoDJ, podcasts, progressStore, controller, queue, player, state, events, config }) {
+export function createApi({ yandexClient, yandexCatalog, lossless, stationStore, radioRecord, promoDJ, podcasts, podcastFeedStore, progressStore, podcastProgressStore, controller, queue, player, state, events, config }) {
   /**
    * @param {import('node:http').ServerResponse} res
    * @param {number} status
@@ -308,11 +308,64 @@ export function createApi({ yandexClient, yandexCatalog, lossless, stationStore,
         const items = await podcasts.shows();
         return ok(res, { items, total: items.length }), true;
       }
+      if (podcasts && req.method === 'GET' && pathname === '/api/podcasts/search') {
+        const q = (url.searchParams.get('q') || '').trim().slice(0, 200);
+        if (!q) return fail(res, 400, ErrorCode.MISSING_QUERY, 'q is required'), true;
+        const { offset, limit } = pageArgs(url);
+        const { items, total } = await podcasts.searchEpisodes(q, { offset, limit });
+        return ok(res, { items, total, offset, limit }), true;
+      }
+      if (podcasts && podcastFeedStore && req.method === 'GET' && pathname === '/api/podcasts/custom') {
+        return ok(res, { items: podcastFeedStore.list() }), true;
+      }
+      if (podcasts && podcastFeedStore && req.method === 'POST' && pathname === '/api/podcasts/custom') {
+        const body = await readJson(req);
+        const feedUrl = String(body.url || '').trim();
+        if (!/^https?:\/\//i.test(feedUrl)) return fail(res, 400, ErrorCode.INVALID_ITEM, 'http(s) feed url is required'), true;
+        try {
+          const validated = await podcasts.validateFeedUrl(feedUrl);
+          const feed = podcastFeedStore.add({ url: feedUrl, title: body.title ? String(body.title) : validated.title });
+          return ok(res, { feed }), true;
+        } catch (e) {
+          return fail(res, 400, ErrorCode.INVALID_ITEM, e.message), true;
+        }
+      }
+      const customFeedMatch = /^\/api\/podcasts\/custom\/([^/]+)$/.exec(pathname);
+      if (podcasts && podcastFeedStore && customFeedMatch && req.method === 'DELETE') {
+        try {
+          podcastFeedStore.remove(decodeURIComponent(customFeedMatch[1]));
+          return ok(res, {}), true;
+        } catch (e) {
+          return fail(res, 404, ErrorCode.INVALID_ITEM, e.message), true;
+        }
+      }
       const podcastShowMatch = /^\/api\/podcasts\/([^/]+)\/episodes$/.exec(pathname);
       if (podcasts && podcastShowMatch && req.method === 'GET') {
         const { offset, limit } = pageArgs(url);
-        const all = await podcasts.episodes(decodeURIComponent(podcastShowMatch[1]));
-        return ok(res, { items: all.slice(offset, offset + limit), total: all.length, offset, limit }), true;
+        const { items, total } = await podcasts.episodesPage(decodeURIComponent(podcastShowMatch[1]), { offset, limit, enrich: true });
+        const withProgress = items.map((ep) => ({ ...ep, progress: podcastProgressStore?.get(ep.id) ?? null }));
+        return ok(res, { items: withProgress, total, offset, limit }), true;
+      }
+
+      // ---- Continue listening (albums + podcast episodes) ----
+      if (req.method === 'GET' && pathname === '/api/progress/continue') {
+        /** @type {Array<any>} */
+        const items = [];
+        if (progressStore) {
+          for (const e of progressStore.list()) {
+            items.push({ kind: 'album', albumId: e.key, trackId: e.trackId, positionSec: e.positionSec, title: e.title || null, cover: e.cover || null, updatedAt: e.updatedAt });
+          }
+        }
+        if (podcastProgressStore) {
+          const shows = podcasts ? await podcasts.shows().catch(() => []) : [];
+          const coverByShow = new Map(shows.map((s) => [s.id, s.cover]));
+          for (const e of podcastProgressStore.list()) {
+            const showId = e.showId || String(e.key).split(':')[0];
+            items.push({ kind: 'podcast', episodeId: e.key, showId, trackId: e.trackId, positionSec: e.positionSec, title: e.title || null, cover: e.cover || coverByShow.get(showId) || null, updatedAt: e.updatedAt });
+          }
+        }
+        items.sort((a, b) => String(b.updatedAt || '').localeCompare(String(a.updatedAt || '')));
+        return ok(res, { items: items.slice(0, 20) }), true;
       }
 
       // ---- Lossless Radio ----
@@ -401,11 +454,21 @@ export function createApi({ yandexClient, yandexCatalog, lossless, stationStore,
       if (req.method === 'POST' && pathname === '/api/playback/radio') {
         const body = await readJson(req);
         if (!body.provider || !body.id) return fail(res, 400, ErrorCode.INVALID_ITEM, 'provider and id are required'), true;
-        const snapshot = await player.playRadio({ providerId: String(body.provider), itemId: String(body.id), title: body.title ? String(body.title) : undefined, mime: body.mime ? String(body.mime) : undefined, cover: body.cover ? String(body.cover) : undefined });
+        const radio = { providerId: String(body.provider), itemId: String(body.id), title: body.title ? String(body.title) : undefined, mime: body.mime ? String(body.mime) : undefined, cover: body.cover ? String(body.cover) : undefined };
+        const snapshot = Number(body.positionSec) > 0 ? await player.playRadioAt(radio, body.positionSec) : await player.playRadio(radio);
         return ok(res, { state: snapshot }), true;
       }
+      if (req.method === 'POST' && pathname === '/api/playback/sleep') {
+        const body = await readJson(req);
+        const snap = await player.setSleepTimer(body.minutes);
+        return ok(res, { state: { ...snap, sleepEndsAt: player.sleepInfo().sleepEndsAt } }), true;
+      }
+      if (req.method === 'DELETE' && pathname === '/api/playback/sleep') {
+        const snap = await player.cancelSleepTimer();
+        return ok(res, { state: { ...snap, sleepEndsAt: null } }), true;
+      }
       if (req.method === 'GET' && pathname === '/api/playback/state') {
-        return ok(res, { state: state.get() }), true;
+        return ok(res, { state: { ...state.get(), sleepEndsAt: player.sleepInfo ? player.sleepInfo().sleepEndsAt : null } }), true;
       }
       if (req.method === 'GET' && pathname === '/api/playback/queue') {
         return json(res, 200, queue.snapshot()), true;

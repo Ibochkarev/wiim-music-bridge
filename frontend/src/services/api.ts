@@ -173,6 +173,15 @@ export const api = {
   podcasts: () => request<any>('/api/podcasts', {}, 25_000),
   podcastEpisodes: (showId: string, offset = 0, limit = 50) =>
     request<any>('/api/podcasts/' + encodeURIComponent(showId) + '/episodes?offset=' + offset + '&limit=' + limit, {}, 25_000),
+  podcastCustomFeeds: () => request<any>('/api/podcasts/custom', {}, 25_000),
+  addPodcastFeed: (url: string, title?: string) =>
+    request<any>('/api/podcasts/custom', { method: 'POST', body: JSON.stringify({ url, title }) }, 25_000),
+  removePodcastFeed: (id: string) => request<any>('/api/podcasts/custom/' + encodeURIComponent(id), { method: 'DELETE' }),
+  searchPodcastEpisodes: (q: string, offset = 0, limit = 25) =>
+    request<any>('/api/podcasts/search?q=' + encodeURIComponent(q) + '&offset=' + offset + '&limit=' + limit, {}, 25_000),
+  continueProgress: () => request<any>('/api/progress/continue'),
+  setSleepTimer: (minutes: number) => request<any>('/api/playback/sleep', { method: 'POST', body: JSON.stringify({ minutes }) }),
+  cancelSleepTimer: () => request<any>('/api/playback/sleep', { method: 'DELETE' }),
 
   // Lossless Radio
   losslessSummary: () => request<any>('/api/lossless/summary'),
