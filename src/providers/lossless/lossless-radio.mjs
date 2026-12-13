@@ -92,7 +92,9 @@ export function createLosslessRadio({ store, log, probe = probeUrl }) {
       const b = qualityBucket(s.probe);
       return b ? QUALITY_BUCKETS.indexOf(b) : QUALITY_BUCKETS.length;
     };
-    return [...curated, ...store.list()].sort((a, b) => rank(a) - rank(b) || String(a.name).localeCompare(String(b.name)));
+    return [...curated, ...store.list()]
+      .map((s) => ({ ...s, favorite: store.isFavorite(s.id) }))
+      .sort((a, b) => rank(a) - rank(b) || String(a.name).localeCompare(String(b.name)));
   }
 
   /** @param {string} id */
@@ -161,7 +163,9 @@ export function createLosslessRadio({ store, log, probe = probeUrl }) {
 
   /** @param {string} id @param {boolean} favorite */
   function setFavorite(id, favorite) {
-    return store.setFavorite(id, favorite);
+    if (!get(id)) throw new Error('Station not found');
+    store.setFavorite(id, favorite);
+    return { ...get(id), favorite: store.isFavorite(id) };
   }
 
   /** @returns {Array<{ id: string, kind: string, count: number }>} */

@@ -10,7 +10,13 @@ versioning follows [Semantic Versioning](https://semver.org/).
 - Album/artist/playlist pages: Play-all and row playback now queue the whole
   loaded list via the new `POST /api/playback/queue/play-list` endpoint instead
   of playing a single track, so Next/Previous walk the list instead of
-  reporting "End of queue" right after the first track.
+  reporting "End of queue" right after the first track. The same list-context
+  playback now applies to Music (liked/history/chart/wave) and Search rows.
+- Lossless Radio favorites now work for curated stations too (favorite ids
+  persisted in the station store); previously the heart button failed with
+  "Station not found" for every curated station.
+- `play-list` validates its payload: items without trackId/title now yield
+  a clean 400 instead of a 502.
 
 ## [0.5.0] - 2026-12-13
 

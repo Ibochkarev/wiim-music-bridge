@@ -70,13 +70,13 @@ onMounted(load);
 
 /** Plays the whole (loaded) collection from the first track. */
 function playAll(): void {
-  const valid = items.value.filter((i) => i.trackId);
+  const valid = items.value.filter((i) => i.trackId && i.title);
   if (valid.length) void player.playList(valid, 0);
 }
 
 function onPlay(item: MusicItem): void {
   if (!item.trackId) return;
-  const valid = items.value.filter((i) => i.trackId);
+  const valid = items.value.filter((i) => i.trackId && i.title);
   const idx = valid.findIndex((x) => x === item || (x.id === item.id && x.trackId === item.trackId));
   void player.playList(valid, Math.max(0, idx));
 }

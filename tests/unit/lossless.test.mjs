@@ -70,6 +70,20 @@ test('station store persists and supports update/favorite/remove', () => {
   assert.equal(createStationStore({ dataDir: dir }).list().length, 0);
 });
 
+test('favorites work for curated stations too', () => {
+  const dir = tmpDir();
+  const store = createStationStore({ dataDir: dir });
+  const radio = createLosslessRadio({ store, probe: async () => { throw new Error('unused'); } });
+  assert.notEqual(radio.stations().find((s) => s.id === 'radio-calico')?.favorite, true);
+  const updated = radio.setFavorite('radio-calico', true);
+  assert.equal(updated.favorite, true);
+  assert.equal(updated.name, 'Radio Calico');
+  assert.equal(radio.byCategory('favorites').some((s) => s.id === 'radio-calico'), true);
+  radio.setFavorite('radio-calico', false);
+  assert.equal(radio.byCategory('favorites').some((s) => s.id === 'radio-calico'), false);
+  assert.throws(() => radio.setFavorite('nope', true), /Station not found/);
+});
+
 test('station store rejects unknown fields and missing data', () => {
   const store = createStationStore({ dataDir: tmpDir() });
   assert.throws(() => store.add({ name: 'x' }), /name and url/);

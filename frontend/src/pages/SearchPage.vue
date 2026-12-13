@@ -77,7 +77,9 @@ async function loadMore(): Promise<void> {
 }
 
 function onPlay(item: MusicItem): void {
-  if (item.trackId) void player.playNow(item);
+  const valid = items.value.filter((i) => i.trackId && i.title);
+  const idx = valid.findIndex((x) => x === item || (x.id === item.id && x.trackId === item.trackId));
+  if (idx >= 0) void player.playList(valid as any, idx);
 }
 function onQueue(item: MusicItem): void {
   if (item.trackId) void player.addToQueue(item);

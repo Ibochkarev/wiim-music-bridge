@@ -148,7 +148,7 @@ export function createPlayer({ controller, queue, state, config }) {
    * @param {number} [startIndex]
    */
   async function playList(list, startIndex = 0) {
-    const valid = (Array.isArray(list) ? list : []).filter((i) => i && i.trackId);
+    const valid = (Array.isArray(list) ? list : []).filter((i) => i && i.trackId && i.title);
     if (!valid.length) throw new Error('Nothing to play');
     queue.replaceAll(valid, startIndex);
     await playItem(queue.current());

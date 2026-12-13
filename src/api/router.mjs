@@ -376,6 +376,7 @@ export function createApi({ yandexClient, yandexCatalog, lossless, stationStore,
       if (req.method === 'POST' && pathname === '/api/playback/queue/play-list') {
         const body = await readJson(req);
         if (!Array.isArray(body.items) || !body.items.length) return fail(res, 400, ErrorCode.INVALID_ITEM, 'items array is required'), true;
+        if (!body.items.some((i) => i && i.trackId && i.title)) return fail(res, 400, ErrorCode.INVALID_ITEM, 'at least one item with trackId and title is required'), true;
         const snapshot = await player.playList(body.items, body.startIndex);
         return ok(res, { state: snapshot }), true;
       }

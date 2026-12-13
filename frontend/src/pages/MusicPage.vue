@@ -132,14 +132,22 @@ async function loadMoreLiked(): Promise<void> {
 }
 
 function onWavePlay(item: MusicItem): void {
-  void player.playNow({ ...item, waveStation: waveStation.value ?? 'user:onyourwave' } as any);
+  const station = waveStation.value ?? 'user:onyourwave';
+  const valid = wave.value.filter((i) => i.trackId && i.title).map((i) => ({ ...i, waveStation: station }));
+  const idx = valid.findIndex((x) => x.id === item.id && x.trackId === item.trackId);
+  if (idx >= 0) void player.playList(valid as any, idx);
 }
 function onWaveQueue(item: MusicItem): void {
   void player.addToQueue({ ...item, waveStation: waveStation.value ?? 'user:onyourwave' } as any);
 }
 
-function onPlay(item: MusicItem): void {
-  if (item.trackId) void player.playNow(item);
+/** Plays the clicked track with its list context queued (Next walks the list). */
+function playFrom(list: MusicItem[]) {
+  return (item: MusicItem): void => {
+    const valid = list.filter((i) => i.trackId && i.title);
+    const idx = valid.findIndex((x) => x === item || (x.id === item.id && x.trackId === item.trackId));
+    if (idx >= 0) void player.playList(valid as any, idx);
+  };
 }
 function onQueue(item: MusicItem): void {
   if (item.trackId) void player.addToQueue(item);
@@ -214,7 +222,7 @@ onMounted(loadCollection);
     <template v-if="tab === 'collection' && !loading && !error">
       <section>
         <h2 class="section-title">{{ t('music.likedTracks') }} <span class="muted count">{{ liked.length }} / {{ likedTotal }}</span></h2>
-        <TrackList v-if="liked.length" :items="liked" @play="onPlay" @queue="onQueue" @like="onLike" />
+        <TrackList v-if="liked.length" :items="liked" @play="playFrom(liked)" @queue="onQueue" @like="onLike" />
         <EmptyState v-else :message="t('music.emptySection')" />
         <button v-if="hasMoreLiked" type="button" class="btn sm" @click="loadMoreLiked">{{ t('common.loadMore') }}</button>
       </section>
@@ -235,7 +243,7 @@ onMounted(loadCollection);
       </section>
       <section>
         <h2 class="section-title">{{ t('music.history') }}</h2>
-        <TrackList v-if="history.length" :items="history" @play="onPlay" @queue="onQueue" @like="onLike" />
+        <TrackList v-if="history.length" :items="history" @play="playFrom(history)" @queue="onQueue" @like="onLike" />
         <EmptyState v-else :message="t('music.emptySection')" />
       </section>
     </template>
@@ -253,7 +261,7 @@ onMounted(loadCollection);
       </section>
       <section>
         <h2 class="section-title">{{ t('music.chart') }}</h2>
-        <TrackList v-if="discovery.chart.length" :items="discovery.chart" @play="onPlay" @queue="onQueue" @like="onLike" />
+        <TrackList v-if="discovery.chart.length" :items="discovery.chart" @play="playFrom(discovery.chart)" @queue="onQueue" @like="onLike" />
         <EmptyState v-else :message="t('music.emptySection')" />
       </section>
       <section v-if="playableGenres.length">

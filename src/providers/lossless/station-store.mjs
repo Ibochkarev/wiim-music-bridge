@@ -10,12 +10,16 @@ const ALLOWED_FIELDS = ['name', 'description', 'genre', 'country', 'site', 'url'
  */
 export function createStationStore({ dataDir, log }) {
   const file = path.join(dataDir, 'lossless-stations.json');
-  /** @type {{ version: number, stations: any[] }} */
-  let state = { version: 1, stations: [] };
+  /** @type {{ version: number, stations: any[], favorites: string[] }} */
+  let state = { version: 1, stations: [], favorites: [] };
   try {
     const data = JSON.parse(fs.readFileSync(file, 'utf8'));
-    if (data && Array.isArray(data.stations)) state = { version: data.version || 1, stations: data.stations };
+    if (data && Array.isArray(data.stations)) state = { version: data.version || 1, stations: data.stations, favorites: Array.isArray(data.favorites) ? data.favorites : [] };
   } catch {}
+  // Migrate legacy per-station favorite flags into the id list.
+  for (const s of state.stations) {
+    if (s.favorite && !state.favorites.includes(s.id)) state.favorites.push(s.id);
+  }
 
   function save() {
     try {
@@ -81,18 +85,32 @@ export function createStationStore({ dataDir, log }) {
     const index = state.stations.findIndex((s) => s.id === id);
     if (index === -1) throw new Error('Station not found');
     state.stations.splice(index, 1);
+    state.favorites = state.favorites.filter((f) => f !== id);
     save();
   }
 
   /** @param {string} id @param {boolean} favorite */
   function setFavorite(id, favorite) {
+    const fav = Boolean(favorite);
+    const idx = state.favorites.indexOf(id);
+    if (fav && idx === -1) state.favorites.push(id);
+    if (!fav && idx !== -1) state.favorites.splice(idx, 1);
     const station = state.stations.find((s) => s.id === id);
-    if (!station) throw new Error('Station not found');
-    station.favorite = Boolean(favorite);
-    station.updatedAt = new Date().toISOString();
+    if (station) {
+      station.favorite = fav;
+      station.updatedAt = new Date().toISOString();
+      save();
+      return { ...station };
+    }
     save();
-    return { ...station };
+    return { id, favorite: fav };
   }
 
-  return { list, get, add, update, remove, setFavorite, file };
+  /** @param {string} id */
+  function isFavorite(id) {
+    if (state.favorites.includes(id)) return true;
+    return Boolean(state.stations.find((s) => s.id === id)?.favorite);
+  }
+
+  return { list, get, add, update, remove, setFavorite, isFavorite, file };
 }
