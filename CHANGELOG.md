@@ -6,6 +6,8 @@ versioning follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.5.1] - 2026-12-13
+
 ### Fixed
 - Album/artist/playlist pages: Play-all and row playback now queue the whole
   loaded list via the new `POST /api/playback/queue/play-list` endpoint instead
