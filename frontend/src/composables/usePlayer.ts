@@ -125,6 +125,14 @@ export function usePlayer() {
   const playNow = (item: any) => command('Play now', () => api.playNow(item));
 
   /**
+   * Plays a whole catalog list (album/playlist) from startIndex; the server
+   * queue is replaced with the list so Next/Previous walk it natively.
+   * @param {any[]} items
+   * @param {number} [startIndex]
+   */
+  const playList = (items: any[], startIndex = 0) => command('Play', () => api.playList(items, startIndex));
+
+  /**
    * Appends a catalog item to the server queue.
    * @param {any} item
    */
@@ -186,6 +194,7 @@ export function usePlayer() {
     volume,
     mute,
     playNow,
+    playList,
     addToQueue,
     playIndex,
     removeFromQueue,

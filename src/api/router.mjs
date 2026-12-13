@@ -373,6 +373,12 @@ export function createApi({ yandexClient, yandexCatalog, lossless, stationStore,
         const snapshot = await player.playNow(body);
         return ok(res, { state: snapshot }), true;
       }
+      if (req.method === 'POST' && pathname === '/api/playback/queue/play-list') {
+        const body = await readJson(req);
+        if (!Array.isArray(body.items) || !body.items.length) return fail(res, 400, ErrorCode.INVALID_ITEM, 'items array is required'), true;
+        const snapshot = await player.playList(body.items, body.startIndex);
+        return ok(res, { state: snapshot }), true;
+      }
       if (req.method === 'POST' && pathname === '/api/playback/queue/clear') {
         queue.clear();
         return ok(res, {}), true;

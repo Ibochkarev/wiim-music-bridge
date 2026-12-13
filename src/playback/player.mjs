@@ -142,6 +142,21 @@ export function createPlayer({ controller, queue, state, config }) {
   }
 
   /**
+   * Plays a whole catalog list (album/playlist) starting at startIndex:
+   * replaces the queue with the list so Next/Previous walk it natively.
+   * @param {any[]} list
+   * @param {number} [startIndex]
+   */
+  async function playList(list, startIndex = 0) {
+    const valid = (Array.isArray(list) ? list : []).filter((i) => i && i.trackId);
+    if (!valid.length) throw new Error('Nothing to play');
+    queue.replaceAll(valid, startIndex);
+    await playItem(queue.current());
+    await state.pollOnce();
+    return state.get();
+  }
+
+  /**
    * @param {number} index
    */
   async function playIndex(index) {
@@ -169,5 +184,5 @@ export function createPlayer({ controller, queue, state, config }) {
     return state.get();
   }
 
-  return { play, pause, stop, seek, next, previous, playNow, playIndex, playRadio, setVolume, setMute, streamUrl };
+  return { play, pause, stop, seek, next, previous, playNow, playList, playIndex, playRadio, setVolume, setMute, streamUrl };
 }

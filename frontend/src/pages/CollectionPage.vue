@@ -68,13 +68,17 @@ const hasMore = computed(() => items.value.length > 0 && items.value.length < to
 
 onMounted(load);
 
-/** Plays the whole collection from the first track. */
+/** Plays the whole (loaded) collection from the first track. */
 function playAll(): void {
-  if (items.value.length) void player.playNow(items.value[0]);
+  const valid = items.value.filter((i) => i.trackId);
+  if (valid.length) void player.playList(valid, 0);
 }
 
 function onPlay(item: MusicItem): void {
-  if (item.trackId) void player.playNow(item);
+  if (!item.trackId) return;
+  const valid = items.value.filter((i) => i.trackId);
+  const idx = valid.findIndex((x) => x === item || (x.id === item.id && x.trackId === item.trackId));
+  void player.playList(valid, Math.max(0, idx));
 }
 function onQueue(item: MusicItem): void {
   if (item.trackId) void player.addToQueue(item);

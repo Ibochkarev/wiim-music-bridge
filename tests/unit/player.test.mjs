@@ -43,6 +43,27 @@ test('playNow adds the item and sends SetAVTransportURI + Play', async () => {
   assert.match(controller.calls[0][2].CurrentURIMetaData, /<dc:title>Song<\/dc:title>/);
 });
 
+test('playList replaces the queue and next walks the list', async () => {
+  const { queue, player } = setup();
+  queue.add({ trackId: 'old', title: 'Old' });
+  await player.playList(
+    [
+      { trackId: '1', title: 'One' },
+      { trackId: '2', title: 'Two' },
+      { trackId: '3', title: 'Three' },
+    ],
+    1,
+  );
+  assert.deepEqual(
+    queue.snapshot().items.map((i) => i.title),
+    ['One', 'Two', 'Three'],
+  );
+  assert.equal(queue.snapshot().currentIndex, 1);
+  await player.next();
+  assert.equal(queue.snapshot().currentIndex, 2);
+  assert.equal(queue.current().title, 'Three');
+});
+
 test('next/previous walk the queue and respect boundaries', async () => {
   const { queue, player } = setup();
   await player.playNow({ trackId: '1', title: 'One' });

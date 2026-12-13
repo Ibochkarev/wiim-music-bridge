@@ -6,6 +6,12 @@ versioning follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Fixed
+- Album/artist/playlist pages: Play-all and row playback now queue the whole
+  loaded list via the new `POST /api/playback/queue/play-list` endpoint instead
+  of playing a single track, so Next/Previous walk the list instead of
+  reporting "End of queue" right after the first track.
+
 ## [0.5.0] - 2026-12-13
 
 ### Added

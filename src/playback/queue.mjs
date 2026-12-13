@@ -48,6 +48,21 @@ export function createQueue({ cacheDir, events, log }) {
     return entry;
   }
 
+  /**
+   * Replaces the whole queue with a catalog list (album/playlist playback)
+   * and positions the cursor at startIndex. Items without trackId/title are
+   * skipped; startIndex is clamped to the filtered list.
+   * @param {any[]} list
+   * @param {number} [startIndex]
+   */
+  function replaceAll(list, startIndex = 0) {
+    const valid = (Array.isArray(list) ? list : []).filter((i) => i && i.trackId && i.title);
+    items = valid.map((item) => ({ id: randomUUID().slice(0, 8), provider: item.provider || 'yandex', ...item }));
+    currentIndex = items.length ? Math.max(0, Math.min(items.length - 1, Number(startIndex) || 0)) : -1;
+    emit();
+    return snapshot();
+  }
+
   /** @param {string} id */
   function remove(id) {
     const idx = items.findIndex((x) => x.id === id);
@@ -114,5 +129,5 @@ export function createQueue({ cacheDir, events, log }) {
     }
   }
 
-  return { snapshot, add, remove, move, clear, setCurrent, current, nextIndex, prevIndex, syncFromUri };
+  return { snapshot, add, remove, move, clear, replaceAll, setCurrent, current, nextIndex, prevIndex, syncFromUri };
 }
