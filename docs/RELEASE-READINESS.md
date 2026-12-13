@@ -80,7 +80,7 @@ PASS на Khadas VIM2 Max (Armbian 26.8.1, aarch64): деплой, healthz, по
 ## Открытые проблемы
 
 1. Длительная стабильность проверена частично: 120-мин соук Radio Paradise (Main) FLAC на WiiM Pro пройден (120 опросов PLAYING, 0 сбоев, RSS без роста; `scripts/stability-soak.mjs`). Radio Calico, Radio Record и пользовательские потоки не прогонялись.
-2. URL expiry на реальном устройстве не воспроизведён.
+2. URL expiry: подписанный URL жив ≥16 мин паузы (пробы 206), resume после 180 с работает; фактическое истечение не воспроизведено (refresh при 401/403 покрыт тестами прокси).
 3. Hi-Res 24/96 и 24/192 доступны через Radio Club 80 (проверено на устройстве). SuperStereo/Klasu Pro/Mother Earth недоступны из сети моста.
 4. Docker SSDP/DLNA на Linux не проверен.
 5. Raspberry Pi отдельно не прогонялся (ARM64 проверен на Khadas VIM2 Max; инструкция для Pi — по аналогии).

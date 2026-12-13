@@ -49,7 +49,7 @@
 
 1. Длительная стабильность (1–2 ч) для Radio Calico, Radio Record и пользовательских потоков. Radio Paradise (Main): 120-мин соук пройден (120/120 опросов PLAYING, 0 сбоев, RSS без роста; `scripts/stability-soak.mjs`, `.cache/soak/result.json`). Остальные источники не прогонялись.
 2. Hi-Res 24/96 и 24/192: PASS через Radio Club 80 (24/96 Rock; 24/192 Trance/Retro/Clasicos — WiiM PLAYING 2026-12-13). FLAC 24/44.1 на WiiM — PASS (SECTOR, в каталоге с 2026-12-13). SuperStereo/Klasu Pro/Mother Earth недоступны.
-3. Истечение подписанного URL на реальном устройстве не воспроизведено.
+3. Истечение подписанного URL на реальном устройстве: подписанный URL оставался валиден ≥16 мин паузы (пробы 206), resume после 180 с паузы работает; момент фактического истечения (>16 мин) не достигнут, refresh при 401/403 покрыт юнит-тестами прокси.
 4. ARM64: PASS на Khadas VIM2 Max (Armbian, деплой + воспроизведение); Raspberry Pi отдельно не прогонялся (инструкция `docs/installation.md` §6 — по аналогии).
 5. Docker SSDP/DLNA discovery на Linux host network.
 6. Аудиокниги Яндекса реализованы через podcast-альбомы (главы — треки MP3 192; lossless нет); общего podcast-RSS провайдера нет (P2; эпизоды Radio Record работают).
