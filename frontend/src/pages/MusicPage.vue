@@ -149,6 +149,15 @@ function playFrom(list: MusicItem[]) {
     if (idx >= 0) void player.playList(valid as any, idx);
   };
 }
+function onLikedPlay(item: MusicItem): void {
+  playFrom(liked.value)(item);
+}
+function onHistoryPlay(item: MusicItem): void {
+  playFrom(history.value)(item);
+}
+function onChartPlay(item: MusicItem): void {
+  playFrom(discovery.value?.chart ?? [])(item);
+}
 function onQueue(item: MusicItem): void {
   if (item.trackId) void player.addToQueue(item);
 }
@@ -222,7 +231,7 @@ onMounted(loadCollection);
     <template v-if="tab === 'collection' && !loading && !error">
       <section>
         <h2 class="section-title">{{ t('music.likedTracks') }} <span class="muted count">{{ liked.length }} / {{ likedTotal }}</span></h2>
-        <TrackList v-if="liked.length" :items="liked" @play="playFrom(liked)" @queue="onQueue" @like="onLike" />
+        <TrackList v-if="liked.length" :items="liked" @play="onLikedPlay" @queue="onQueue" @like="onLike" />
         <EmptyState v-else :message="t('music.emptySection')" />
         <button v-if="hasMoreLiked" type="button" class="btn sm" @click="loadMoreLiked">{{ t('common.loadMore') }}</button>
       </section>
@@ -243,7 +252,7 @@ onMounted(loadCollection);
       </section>
       <section>
         <h2 class="section-title">{{ t('music.history') }}</h2>
-        <TrackList v-if="history.length" :items="history" @play="playFrom(history)" @queue="onQueue" @like="onLike" />
+        <TrackList v-if="history.length" :items="history" @play="onHistoryPlay" @queue="onQueue" @like="onLike" />
         <EmptyState v-else :message="t('music.emptySection')" />
       </section>
     </template>
@@ -261,7 +270,7 @@ onMounted(loadCollection);
       </section>
       <section>
         <h2 class="section-title">{{ t('music.chart') }}</h2>
-        <TrackList v-if="discovery.chart.length" :items="discovery.chart" @play="playFrom(discovery.chart)" @queue="onQueue" @like="onLike" />
+        <TrackList v-if="discovery.chart.length" :items="discovery.chart" @play="onChartPlay" @queue="onQueue" @like="onLike" />
         <EmptyState v-else :message="t('music.emptySection')" />
       </section>
       <section v-if="playableGenres.length">
