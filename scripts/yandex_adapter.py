@@ -152,6 +152,10 @@ def cmd_search(args):
     elif kind == 'playlist':
         items = [playlist_card(pl) for pl in ((getattr(res, 'playlists', None).results if res and getattr(res, 'playlists', None) else []) or [])[:limit]]
         key = 'playlists'
+    elif kind == 'podcast':
+        # Audiobooks/podcasts are Album models in the Yandex API; chapters are tracks.
+        items = [album_card(a) for a in ((getattr(res, 'podcasts', None).results if res and getattr(res, 'podcasts', None) else []) or [])[:limit]]
+        key = 'podcasts'
     else:
         items = [track_to_dict(t) for t in ((res.tracks.results if res and res.tracks else []) or [])[:limit]]
         key = 'tracks'

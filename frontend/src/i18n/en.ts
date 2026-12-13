@@ -107,6 +107,7 @@ const en = {
   'search.type.album': 'Albums',
   'search.type.artist': 'Artists',
   'search.type.playlist': 'Playlists',
+  'search.type.podcast': 'Audiobooks',
   'search.noResults': 'No results',
   'search.initial': 'Type a query to find tracks, albums, artists and playlists',
 

@@ -6,6 +6,11 @@ versioning follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+- Yandex audiobooks via podcast albums: adapter `podcast` search, Web UI
+  "Audiobooks" search tab, DLNA Search mixes podcast albums into results.
+  Chapters play as regular tracks (MP3 192; no lossless variant exists).
+
 ## [0.6.0] - 2026-12-13
 
 ### Added

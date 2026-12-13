@@ -19,7 +19,7 @@ const player = usePlayer();
 const toast = useToast();
 
 const query = ref('');
-const type = ref<'track' | 'album' | 'artist' | 'playlist'>('track');
+const type = ref<'track' | 'album' | 'artist' | 'playlist' | 'podcast'>('track');
 const items = ref<MusicItem[]>([]);
 const total = ref(0);
 const loading = ref(false);
@@ -51,7 +51,7 @@ async function doSearch(): Promise<void> {
 const hasMore = computed(() => items.value.length > 0 && items.value.length < total.value);
 
 /** A tab change is a new search: results of the previous type must not linger. */
-function selectType(kind: 'track' | 'album' | 'artist' | 'playlist'): void {
+function selectType(kind: 'track' | 'album' | 'artist' | 'playlist' | 'podcast'): void {
   if (type.value === kind) return;
   type.value = kind;
   items.value = [];
@@ -115,7 +115,7 @@ async function onLike(item: MusicItem): Promise<void> {
     <p class="muted small">{{ t('search.hint') }}</p>
 
     <div class="row tabs-row" role="tablist">
-      <button v-for="kind in (['track', 'album', 'artist', 'playlist'] as const)" :key="kind" type="button" class="btn sm" :class="{ primary: type === kind }" role="tab" :aria-selected="type === kind" @click="selectType(kind)">
+      <button v-for="kind in (['track', 'album', 'artist', 'playlist', 'podcast'] as const)" :key="kind" type="button" class="btn sm" :class="{ primary: type === kind }" role="tab" :aria-selected="type === kind" @click="selectType(kind)">
         {{ t(`search.type.${kind}`) }}
       </button>
     </div>

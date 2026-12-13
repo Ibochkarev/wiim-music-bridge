@@ -36,7 +36,7 @@
 | My Wave | Rotor stations / sessions / feedback | `rotor_session_new/tracks`, `rotor_session_feedback_*` | IMPLEMENTED_WITH_LIMITATIONS | Сессия персистится адаптером (`.cache/yandex-wave-session.json`, права 600), legacy `rotor_station_tracks` — fallback; feedback `started/finished/skip` от реальных переходов воспроизведения в Node.js, дедупликация с обеих сторон. Проверено на WiiM Pro: started/skip; finished — по эвристике естественного конца |
 | History | Recently played | `music_history` | IMPLEMENTED | Вложенная структура `MusicHistoryTab -> MusicHistoryGroup -> tracks[]`; треки добираются batch-запросом |
 | Podcasts | Catalog/episodes | `podcasts` | DEFERRED | P2 |
-| Audiobooks | Catalog/chapters/progress | библиотека | DEFERRED | P2 |
+| Audiobooks | Catalog/chapters/progress | `search(type_='podcast')`, `albums_with_tracks` | IMPLEMENTED_WITH_LIMITATIONS | Аудиокниги Яндекса — podcast-альбомы, главы — треки MP3 192 (lossless нет); поиск: Web UI вкладка «Аудиокниги» + DLNA Search; прогресс не сохраняется |
 | Lyrics | Text | `tracks_lyrics` | NOT_SUPPORTED_BY_DLNA | Нет представления в DLNA-каталоге |
 | Clips/video | Video content | `clips` | NOT_SUPPORTED_BY_DLNA | Не аудио-треки |
 | Cross-device progress | Audiobook/podcast resume | API | DEFERRED | Требует записи прогресса |

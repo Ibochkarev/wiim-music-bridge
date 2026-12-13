@@ -235,10 +235,10 @@ node scripts/ui-audit.mjs  # UI audit at 1440x990 + 1920x1080 via Chrome DevTool
 
 - [x] Radio Record podcasts and episodes in the catalog and player; general audiobooks still P2
 - [x] Search categories (albums/artists/playlists) in ContentDirectory Search (WiiM Home UI support unverified)
-- [x] Provider registry (Yandex, Radio Record, PromoDJ, Lossless Radio); more services e.g. Zvuk still P2
+- [x] Provider registry (Yandex, Radio Record, PromoDJ, Lossless Radio)
 - [x] Yandex genres tree in Web UI Discovery and DLNA, mapped to playable wave stations
 - [x] Docker image and compose deployment (SSDP inside Docker still needs a Linux host check)
-- [ ] Audiobooks and Zvuk: no usable unofficial API found yet (see `docs/STATUS.md`)
+- [x] Yandex audiobooks via podcast albums (Web UI search tab + DLNA search; MP3 chapters, no lossless)
 - [x] Verified ARM64 deployment (Khadas VIM2 Max on Armbian: healthz, search, SSDP, playback)
 
 See `CHANGELOG.md` and [`docs/STATUS.md`](docs/STATUS.md) for the current state.

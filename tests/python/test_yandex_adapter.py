@@ -149,5 +149,37 @@ class MainErrorHandlingTest(unittest.TestCase):
         self.assertIn("upstream exploded", doc["error"])
 
 
+class PodcastSearchTest(unittest.TestCase):
+    def test_podcast_search_maps_albums(self):
+        import contextlib
+        import io
+
+        album = SimpleNamespace(
+            id=22265729, title="Мастер и Маргарита. Аудиоспектакль",
+            artists=[SimpleNamespace(name="Михаил Булгаков")],
+            cover_uri="avatars.yandex.net/get-music-content/1/cover%%",
+            track_count=39,
+        )
+        fake = fake_client(
+            search=lambda *a, **k: SimpleNamespace(
+                podcasts=SimpleNamespace(results=[album], total=21)
+            )
+        )
+        old = adapter.get_client
+        adapter.get_client = lambda: fake
+        out = io.StringIO()
+        try:
+            with contextlib.redirect_stdout(out):
+                adapter.cmd_search(argparse.Namespace(query="Мастер", type="podcast", page=0, limit=20))
+        finally:
+            adapter.get_client = old
+        doc = json.loads(out.getvalue())
+        self.assertEqual(doc["total"], 21)
+        self.assertEqual(len(doc["podcasts"]), 1)
+        self.assertEqual(doc["podcasts"][0]["id"], "22265729")
+        self.assertEqual(doc["podcasts"][0]["track_count"], 39)
+        self.assertIn("400x400", doc["podcasts"][0]["cover"])
+
+
 if __name__ == "__main__":
     unittest.main()

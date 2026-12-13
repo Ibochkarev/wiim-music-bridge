@@ -108,6 +108,7 @@ const ru: Record<MessageKey, string> = {
   'search.type.album': 'Альбомы',
   'search.type.artist': 'Исполнители',
   'search.type.playlist': 'Плейлисты',
+  'search.type.podcast': 'Аудиокниги',
   'search.noResults': 'Ничего не найдено',
   'search.initial': 'Введите запрос, чтобы найти треки, альбомы, исполнителей и плейлисты',
 

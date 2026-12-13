@@ -309,6 +309,7 @@ export function createYandexCatalog({ client, baseUrl, defaultQuery, language = 
     const data = await client.search(query, 25, kind);
     let items;
     if (kind === 'album') items = albumItems(data.albums, parentID);
+    else if (kind === 'podcast') items = albumItems(data.podcasts, parentID);
     else if (kind === 'artist') items = artistItems(data.artists, parentID);
     else if (kind === 'playlist') items = playlistItems(data.playlists, parentID);
     else items = trackItems(data.tracks, parentID);
@@ -323,7 +324,16 @@ export function createYandexCatalog({ client, baseUrl, defaultQuery, language = 
    */
   async function searchTracks(query, parentID = 'yandex:search') {
     const page = await searchByType(query, 'track', parentID);
-    return { items: page.items, total: page.total, query };
+    let items = page.items;
+    let total = page.total;
+    try {
+      const podcasts = await searchByType(query, 'podcast', parentID);
+      items = [...items, ...podcasts.items];
+      total += podcasts.total;
+    } catch {
+      // Podcast/audiobook search is best-effort; track results still work.
+    }
+    return { items, total, query };
   }
 
   return {

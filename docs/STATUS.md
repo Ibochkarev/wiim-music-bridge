@@ -52,7 +52,7 @@
 3. Истечение подписанного URL на реальном устройстве не воспроизведено.
 4. ARM64: PASS на Khadas VIM2 Max (Armbian, деплой + воспроизведение); Raspberry Pi отдельно не прогонялся (инструкция `docs/installation.md` §6 — по аналогии).
 5. Docker SSDP/DLNA discovery на Linux host network.
-6. Подкасты/аудиокниги общего назначения (P2; эпизоды Radio Record уже работают).
+6. Аудиокниги Яндекса реализованы через podcast-альбомы (главы — треки MP3 192; lossless нет); общего podcast-RSS провайдера нет (P2; эпизоды Radio Record работают).
 
 ## E. Вывод
 
