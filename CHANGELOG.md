@@ -6,6 +6,8 @@ versioning follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-12-13
+
 ### Added
 - One-command Linux installer `scripts/install.sh` (packages, Node >= 22
   tarball when missing/old, clone/update, venv, deps, optional frontend

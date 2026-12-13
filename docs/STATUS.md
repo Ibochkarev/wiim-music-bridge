@@ -1,8 +1,8 @@
 # Project Status
 
 Снимок на 2026-12-13. Репозиторий: `github.com/Ibochkarev/wiim-music-bridge`, ветка `main`.
-Версия: `0.5.1` (pre-1.0). Релизы: `v0.1.0`, `v0.2.0`, `v0.3.0`, `v0.4.0`, `v0.4.1`, `v0.5.0`, `v0.5.1`. Лицензия: Apache-2.0.
-Коммит кода: `2d3769c` (bump версии и документальные коммиты не меняют код).
+Версия: `0.6.0` (pre-1.0). Релизы: `v0.1.0`, `v0.2.0`, `v0.3.0`, `v0.4.0`, `v0.4.1`, `v0.5.0`, `v0.5.1`, `v0.6.0`. Лицензия: Apache-2.0.
+Коммит кода: `6757e49` (bump версии и документальные коммиты не меняют код).
 
 Легенда: ✅ PASS · ⚠️ PARTIAL · ⛔ BLOCKED · ❌ FAIL · ⬜ NOT TESTED.
 
@@ -43,7 +43,7 @@
 - Чистая установка из `git archive`: `npm ci`, venv + pip, frontend build, запуск без токена.
 - Тесты: **110 backend** (`node:test`), **8 python adapter** (`unittest`, в CI), **10 frontend** (`vitest`); `tsc`/`vue-tsc` clean; CI зелёный.
 - Yandex: Lossless через библиотечный `tracks_file_info` (эквивалентность проверена вживую), Rotor Sessions с feedback started/finished/skip от реальных событий WiiM; Ynison исследован, интеграция нецелесообразна (см. `docs/development/YANDEX-FEATURE-MATRIX.md`).
-- Релизы: `v0.1.0` (PoC), `v0.2.0` (Web UI/Player, WiiM Controller), `v0.3.0` (Radio Record/PromoDJ/Lossless Radio, radio streaming, полировка Web UI), `v0.4.0` (дерево жанров Yandex в Web UI и DLNA, мобильные фиксы, UI-аудит 390px/светлая тема), `v0.4.1` (CSRF-токены и Host allowlist), `v0.5.0` (Rotor Sessions + библиотечный Lossless API Яндекса, CLS/скелетоны, Lossless Radio — 34 станции включая Hi-Res 24/192), `v0.5.1` (play-list очередь для альбомов/плейлистов и списков Music/Search, избранное для курируемых станций).
+- Релизы: `v0.1.0` (PoC), `v0.2.0` (Web UI/Player, WiiM Controller), `v0.3.0` (Radio Record/PromoDJ/Lossless Radio, radio streaming, полировка Web UI), `v0.4.0` (дерево жанров Yandex в Web UI и DLNA, мобильные фиксы, UI-аудит 390px/светлая тема), `v0.4.1` (CSRF-токены и Host allowlist), `v0.5.0` (Rotor Sessions + библиотечный Lossless API Яндекса, CLS/скелетоны, Lossless Radio — 34 станции включая Hi-Res 24/192), `v0.5.1` (play-list очередь для альбомов/плейлистов и списков Music/Search, избранное для курируемых станций), `v0.6.0` (установщик одной командой + headless-режим без UI, джиттер-буфер радио-прокси, тоггл лайка, фикс пагинации поиска).
 
 ## D. Блокеры до 1.0
 
