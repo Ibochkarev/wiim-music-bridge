@@ -20,7 +20,8 @@ const episodes = ref<any[]>([]);
 const episodesTotal = ref(0);
 const loading = ref(false);
 const loadingEpisodes = ref(false);
-const error = ref<string | null>(null);
+const error = ref<any>(null);
+const episodesError = ref<any>(null);
 
 async function loadShows(): Promise<void> {
   loading.value = true;
@@ -32,7 +33,7 @@ async function loadShows(): Promise<void> {
       await selectShow(shows.value[0]);
     }
   } catch (e: any) {
-    error.value = e?.message ?? 'error';
+    error.value = e ?? 'error';
   } finally {
     loading.value = false;
   }
@@ -43,16 +44,18 @@ async function selectShow(show: any, more = false): Promise<void> {
     selected.value = show;
     episodes.value = [];
     episodesTotal.value = 0;
+    episodesError.value = null;
   }
   loadingEpisodes.value = true;
   try {
     const res = await api.podcastEpisodes(show.id, more ? episodes.value.length : 0, 50);
     episodes.value = more ? [...episodes.value, ...(res.items || [])] : (res.items || []);
     episodesTotal.value = res.total || episodes.value.length;
+    episodesError.value = null;
     if (!more) selected.value = show;
   } catch (e: any) {
     if (more) toast.error(friendlyError(e, t));
-    else error.value = e?.message ?? 'error';
+    else episodesError.value = e ?? 'error';
   } finally {
     loadingEpisodes.value = false;
   }
@@ -105,6 +108,7 @@ onMounted(loadShows);
       <section v-if="selected">
         <h2 class="section-title">{{ selected.title }}</h2>
         <SkeletonList v-if="loadingEpisodes && !episodes.length" :rows="8" />
+        <ErrorState v-else-if="episodesError" :message="friendlyError(episodesError, t)" :retry-label="t('common.retry')" @retry="selectShow(selected)" />
         <EmptyState v-else-if="!episodes.length && !loadingEpisodes" :message="t('music.emptySection')" />
         <ul v-else class="episodes">
           <li v-for="ep in episodes" :key="ep.id" class="episode">
