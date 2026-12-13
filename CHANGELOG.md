@@ -19,6 +19,10 @@ versioning follows [Semantic Versioning](https://semver.org/).
   "Station not found" for every curated station.
 - `play-list` validates its payload: items without trackId/title now yield
   a clean 400 instead of a 502.
+- Radio streaming proxy now holds a ~2.5 s jitter cushion between the
+  upstream reader and the renderer, absorbing short stalls/reconnects on
+  marginal Hi-Res feeds (e.g. Radio Club 80 24/192 from RU): measured lag
+  vs realtime ≤2.1 s with zero stall intervals over 90 s.
 
 ## [0.5.0] - 2026-12-13
 

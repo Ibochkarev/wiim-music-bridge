@@ -17,7 +17,7 @@ AVTransport (`GetTransportInfo`, `GetPositionInfo`), плюс анализ по�
 | FLAC (native) | 16/44.1 | Yandex Music (flac-mp4) | `audio/mp4` | `http-get:*:audio/mpeg:*` | PASS (FLAC играл) | Yandex отдаёт FLAC в MP4 |
 | FLAC (native) | 24/48 | — | — | — | NOT TESTED | Нет проверенной станции |
 | FLAC (Ogg) | 24/96 | Radio Club 80 Rock; SECTOR Jazz | `application/ogg` | `http-get:*:audio/mpeg:*` (консервативно) | **PASS** | ffprobe 96000 Hz/24 bit; WiiM PLAYING (2026-12-13). SuperStereo demo — AAC (не FLAC), Klasu Pro недостижим |
-| FLAC (Ogg) | 24/192 | Radio Club 80 Trance/Retro/Clasicos | `application/ogg` | `http-get:*:audio/mpeg:*` (консервативно) | **PASS** | ffprobe 192000 Hz/24 bit; WiiM PLAYING (2026-12-13, у Trance старт медленный ~15 с). Mother Earth закрылась в 2026 |
+| FLAC (Ogg) | 24/192 | Radio Club 80 Trance/Retro/Clasicos | `application/ogg` | `http-get:*:audio/mpeg:*` (консервативно) | **PASS** | ffprobe 192000 Hz/24 bit; WiiM PLAYING (2026-12-13). Upstream из RU на грани realtime (~700 КБ/с при нужных ~570), старт медленный; с джиттер-буфером прокси (~2.5 с) лаг ≤2.1 с, сталов нет. Mother Earth закрылась в 2026 |
 | FLAC (Ogg) | 24/44.1 | SECTOR Geny/Indigo/Next/Zed/Space; TrancePulse | `application/ogg` | `http-get:*:audio/mpeg:*` (консервативно) | **PASS** | Bridge probe + WiiM PLAYING (2026-12-13). Сеть SECTOR и TrancePulse с 2026-12-13 в курируемом каталоге |
 | CD Quality | 16/44.1 | Radio Paradise, Naim Radio | `application/ogg` | `http-get:*:application/ogg:*` | **PASS** | 7 станций добавлены в курированный каталог |
 | WAV / PCM | — | — | — | — | NOT TESTED | Нужен проверенный поток |
