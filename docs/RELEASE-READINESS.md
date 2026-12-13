@@ -53,7 +53,7 @@ Web UI работает независимо и одновременно с WiiM
 
 ## Hi-Res
 
-CD 16/44.1 — PASS на реальном WiiM (Radio Paradise, Naim Jazz). FLAC 24/44.1 — PASS (SECTOR Geny probe: bridge probe + WiiM PLAYING; в каталог не добавлялась). 24/96 и 24/192 — BLOCKED: SuperStereo demo оказался AAC 96 kHz/16-bit, Klasu Pro и Mother Earth недостижимы из сети моста.
+CD 16/44.1 — PASS на реальном WiiM (Radio Paradise, Naim Jazz). FLAC 24/44.1 — PASS (SECTOR Geny: bridge probe + WiiM PLAYING; с 2026-12-13 сеть SECTOR в каталоге). 24/96 и 24/192 — PASS через Radio Club 80 (Rock 24/96; Trance/Retro/Clasicos 24/192 играли на WiiM Pro 2026-12-13; у Trance старт медленный ~15 с).
 В каталог добавляются только проверенные станции; выдуманные характеристики не показываются.
 
 ## Docker Linux
@@ -81,7 +81,7 @@ BLOCKED: нет доступа. Аудит будет `KHADAS-AUDIT.md` посл
 - Renderer не сообщает фактический кодек → `Lossless Reported`, не Verified.
 - `protocolInfo` консервативный; фактический MIME в HTTP-ответе.
 - Очередь сервера не синхронизирована с очередью WiiM Home.
-- Hi-Res 24/96/192 не подтверждены на реальном устройстве; CD 16/44.1 подтверждён.
+- Hi-Res 24/96/192 подтверждён воспроизведением на устройстве (Radio Club 80, 2026-12-13; рендерер формат не сообщает); длинные прогоны Hi-Res не проводились.
 - Подкасты/аудиокниги общего назначения (P2); эпизоды Radio Record работают.
 - DLNA Search из UI WiiM Home не наблюдался.
 
@@ -91,7 +91,7 @@ BLOCKED: нет доступа. Аудит будет `KHADAS-AUDIT.md` посл
    пройден (120 опросов PLAYING, 0 сбоев, RSS без роста; `scripts/stability-soak.mjs`).
    Radio Calico, Radio Record и пользовательские потоки ещё не прогонялись.
 2. URL expiry на реальном устройстве не воспроизведён.
-3. Hi-Res-станции 24/96 и 24/192 недоступны из сети моста (SuperStereo — AAC; Klasu Pro/Mother Earth не отвечают).
+3. Hi-Res-станции 24/96 и 24/192 доступны через Radio Club 80 (проверено на устройстве); SuperStereo/Klasu Pro/Mother Earth по-прежнему недоступны из сети моста.
 4. Docker SSDP/DLNA на Linux не проверен.
 5. ARM64/Khadas на реальном железе не проверены.
 6. Dev-only npm advisories.
@@ -110,7 +110,7 @@ BLOCKED: нет доступа. Аудит будет `KHADAS-AUDIT.md` посл
 | Все 4 провайдера играют на WiiM | PASS |
 | Streaming без критических проблем | PARTIAL (120-мин соук Radio Paradise PASS; других источников нет) |
 | CD 16/44.1 подтверждён на устройстве | PASS |
-| Hi-Res подтверждён на устройстве | OPEN (BLOCKED: сеть) |
+| Hi-Res подтверждён на устройстве | PASS (Radio Club 80 24/96 и 24/192, воспроизведение подтверждено 2026-12-13) |
 | URL expiry проверен или согласован | OPEN |
 | Security: нет critical/high | PASS |
 | Native install | PASS (macOS, clean install) |
@@ -121,4 +121,4 @@ BLOCKED: нет доступа. Аудит будет `KHADAS-AUDIT.md` посл
 
 ## Рекомендация
 
-Выпуск `1.0.0` пока не обоснован: не закрыты длительная стабильность, URL expiry на устройстве, Hi-Res и Docker на Linux. Всё остальное проверено и задокументировано.
+Выпуск `1.0.0` пока не обоснован: не закрыты длительная стабильность остальных источников, URL expiry на устройстве и Docker на Linux. Всё остальное проверено и задокументировано.

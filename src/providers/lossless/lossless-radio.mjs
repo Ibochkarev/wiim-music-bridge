@@ -5,7 +5,7 @@ import { probeUrl } from '../../streaming/probe.mjs';
 const curated = JSON.parse(fs.readFileSync(new URL('./curated.json', import.meta.url), 'utf8'));
 
 /** Quality buckets, highest first. */
-export const QUALITY_BUCKETS = ['hi-res-192', 'hi-res-96', 'hi-res-48', 'cd-quality'];
+export const QUALITY_BUCKETS = ['hi-res-192', 'hi-res-96', 'hi-res-48', 'lossless-24', 'lossless-other', 'cd-quality'];
 
 /**
  * Maps probe parameters to a quality bucket.
@@ -16,10 +16,12 @@ export function qualityBucket(probe) {
   const rate = Number(probe?.sampleRate || 0);
   const bits = Number(probe?.bitDepth || 0);
   if (!rate || !bits) return null;
-  if (bits >= 24 && rate >= 192000) return 'hi-res-192';
-  if (bits >= 24 && rate >= 96000) return 'hi-res-96';
+  if (bits >= 24 && rate >= 176400) return 'hi-res-192';
+  if (bits >= 24 && rate >= 88200) return 'hi-res-96';
   if (bits >= 24 && rate >= 48000) return 'hi-res-48';
-  if (bits >= 16 && rate >= 44100) return 'cd-quality';
+  if (bits >= 24 && rate >= 44100) return 'lossless-24';
+  if (bits === 16 && rate === 44100) return 'cd-quality';
+  if (bits >= 16 && rate > 44100) return 'lossless-other';
   return null;
 }
 
@@ -39,7 +41,9 @@ export function resolutionText(probe) {
 const GENRE_MATCHERS = [
   ['jazz', /jazz|blues|swing/i],
   ['classical', /classic|opera|symph|chamber/i],
-  ['electronic', /electronic|ambient|techno|house|chill|dance|trance|edm/i],
+  ['trance', /trance/i],
+  ['dance', /dance|house|edm/i],
+  ['electronic', /electronic|techno|progressive|ambient|chill|downtempo|electro|minimal/i],
   ['rock-pop', /rock|pop|indie|metal|hip|rap|r&b|country|folk/i],
 ];
 
@@ -65,7 +69,7 @@ export function categoriesFor(stations) {
     const count = stations.filter((s) => qualityBucket(s.probe) === key).length;
     if (count) out.push({ id: key, kind: /** @type {const} */ ('quality'), count });
   }
-  for (const key of ['jazz', 'classical', 'electronic', 'rock-pop']) {
+  for (const key of ['jazz', 'classical', 'trance', 'dance', 'electronic', 'rock-pop']) {
     const count = stations.filter((s) => genreCategory(s.genre) === key).length;
     if (count) out.push({ id: key, kind: /** @type {const} */ ('genre'), count });
   }
@@ -82,9 +86,13 @@ export function categoriesFor(stations) {
 export function createLosslessRadio({ store, log, probe = probeUrl }) {
   const stationProbe = (url) => probe(url);
 
-  /** @returns {any[]} */
+  /** @returns {any[]} Stations sorted by verified quality (best first), then name. */
   function stations() {
-    return [...curated, ...store.list()];
+    const rank = (/** @type {any} */ s) => {
+      const b = qualityBucket(s.probe);
+      return b ? QUALITY_BUCKETS.indexOf(b) : QUALITY_BUCKETS.length;
+    };
+    return [...curated, ...store.list()].sort((a, b) => rank(a) - rank(b) || String(a.name).localeCompare(String(b.name)));
   }
 
   /** @param {string} id */
@@ -140,16 +148,14 @@ export function createLosslessRadio({ store, log, probe = probeUrl }) {
 
   /** Max verified resolution across the catalog, for the summary block. */
   function summary() {
-    let best = null;
-    for (const station of stations()) {
-      const bucket = qualityBucket(station.probe);
-      if (bucket && (!best || QUALITY_BUCKETS.indexOf(bucket) < QUALITY_BUCKETS.indexOf(best))) best = bucket;
-    }
+    const all = stations();
+    const bestStation = all.find((s) => qualityBucket(s.probe) !== null) || null;
+    const best = bestStation ? qualityBucket(bestStation.probe) : null;
     return {
       best,
-      bestText: best ? QUALITY_BUCKETS.indexOf(best) === 0 ? '24/192' : best === 'hi-res-96' ? '24/96' : best === 'hi-res-48' ? '24/48' : '16/44.1' : null,
-      stations: stations().length,
-      lossless: stations().filter((s) => qualityBucket(s.probe)).length,
+      bestText: bestStation ? resolutionText(bestStation.probe) : null,
+      stations: all.length,
+      lossless: all.filter((s) => qualityBucket(s.probe)).length,
     };
   }
 

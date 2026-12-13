@@ -8,9 +8,13 @@ const TEXT = {
     'hi-res-192': 'Hi-Res 24/192',
     'hi-res-96': 'Hi-Res 24/96',
     'hi-res-48': 'Hi-Res 24/48',
+    'lossless-24': 'Lossless 24/44.1',
+    'lossless-other': 'Lossless (other)',
     'cd-quality': 'CD Quality 16/44.1',
     jazz: 'Jazz',
     classical: 'Classical',
+    trance: 'Trance',
+    dance: 'Dance',
     electronic: 'Electronic / Ambient',
     'rock-pop': 'Rock / Pop',
     favorites: 'My Favorites',
@@ -20,16 +24,20 @@ const TEXT = {
     'hi-res-192': 'Hi-Res 24/192',
     'hi-res-96': 'Hi-Res 24/96',
     'hi-res-48': 'Hi-Res 24/48',
+    'lossless-24': 'Lossless 24/44.1',
+    'lossless-other': 'Lossless (прочее)',
     'cd-quality': 'CD Quality 16/44.1',
     jazz: 'Джаз',
     classical: 'Классика',
+    trance: 'Транс',
+    dance: 'Танцевальная',
     electronic: 'Электроника / Ambient',
     'rock-pop': 'Рок / Поп',
     favorites: 'Избранное',
   },
 };
 
-const GENRES = ['jazz', 'classical', 'electronic', 'rock-pop'];
+const GENRES = ['jazz', 'classical', 'trance', 'dance', 'electronic', 'rock-pop'];
 
 /**
  * DLNA catalog for Lossless Radio. Categories are built from real station

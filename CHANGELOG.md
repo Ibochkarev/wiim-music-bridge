@@ -7,6 +7,15 @@ versioning follows [Semantic Versioning](https://semver.org/).
 ## [Unreleased]
 
 ### Added
+- Lossless Radio expanded from 8 to 34 curated stations (all verified by ffprobe and
+  played on WiiM Pro): Radio Club 80 in true Hi-Res (Trance/Retro/Clasicos 24/192,
+  Rock 24/96), Frequence 3 network (Dance/Gold/Urban/World 24/48), six more Radio
+  Paradise FLAC channels (CD), TrancePulse (24/44.1), Distorsion FM + BDPST Rock,
+  and the SECTOR network (Progressive 24/48, Jazz 24/96, Classical 24/48, five
+  24/44.1 channels). New quality buckets `lossless-24` and `lossless-other` with
+  corrected thresholds, new DLNA/UI genre categories Trance and Dance, stations
+  sorted by verified quality. This closes the long-standing Hi-Res 24/96+ blocker:
+  24/192 streams now play on the device (renderer-reported format still unavailable).
 - Rotor Sessions for My Wave: the adapter creates a session once and
   continues it across requests (persisted in `.cache/yandex-wave-session.json`),
   with the legacy `rotor_station_tracks` aggregation as fallback. Feedback

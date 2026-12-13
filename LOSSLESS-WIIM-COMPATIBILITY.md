@@ -16,9 +16,9 @@ AVTransport (`GetTransportInfo`, `GetPositionInfo`), плюс анализ по�
 | Ogg-FLAC | 16-bit / 44.1 kHz | Radio Paradise (Main/Chill/Rock/Eclectic), Naim Radio/Jazz/Classical | `application/ogg` | `http-get:*:application/ogg:*` | **PASS** | Radio Paradise и Naim Jazz: PLAYING, позиция растёт; остальные проверены ffprobe |
 | FLAC (native) | 16/44.1 | Yandex Music (flac-mp4) | `audio/mp4` | `http-get:*:audio/mpeg:*` | PASS (FLAC играл) | Yandex отдаёт FLAC в MP4 |
 | FLAC (native) | 24/48 | — | — | — | NOT TESTED | Нет проверенной станции |
-| FLAC (native) | 24/96 | — | — | — | BLOCKED | SuperStereo demo — AAC 96 kHz/16-bit (не FLAC); Klasu Pro (`iradio.fi`) не резолвится/таймаутится из сети моста |
-| FLAC (native) | 24/192 | — | — | — | BLOCKED | Mother Earth: хост резолвится (`178.16.177.104`), соединения не проходят из сети моста |
-| FLAC (Ogg) | 24/44.1 | SECTOR Geny (probe) | `audio/ogg` | `http-get:*:audio/mpeg:*` (консервативно) | **PASS** | Bridge probe: flac/ogg 44100 Hz/24 bit; WiiM PLAYING, позиция растёт. Станция тестовая, в курированный каталог не добавлена (контент не vetted) |
+| FLAC (Ogg) | 24/96 | Radio Club 80 Rock; SECTOR Jazz | `application/ogg` | `http-get:*:audio/mpeg:*` (консервативно) | **PASS** | ffprobe 96000 Hz/24 bit; WiiM PLAYING (2026-12-13). SuperStereo demo — AAC (не FLAC), Klasu Pro недостижим |
+| FLAC (Ogg) | 24/192 | Radio Club 80 Trance/Retro/Clasicos | `application/ogg` | `http-get:*:audio/mpeg:*` (консервативно) | **PASS** | ffprobe 192000 Hz/24 bit; WiiM PLAYING (2026-12-13, у Trance старт медленный ~15 с). Mother Earth закрылась в 2026 |
+| FLAC (Ogg) | 24/44.1 | SECTOR Geny/Indigo/Next/Zed/Space; TrancePulse | `application/ogg` | `http-get:*:audio/mpeg:*` (консервативно) | **PASS** | Bridge probe + WiiM PLAYING (2026-12-13). Сеть SECTOR и TrancePulse с 2026-12-13 в курируемом каталоге |
 | CD Quality | 16/44.1 | Radio Paradise, Naim Radio | `application/ogg` | `http-get:*:application/ogg:*` | **PASS** | 7 станций добавлены в курированный каталог |
 | WAV / PCM | — | — | — | — | NOT TESTED | Нужен проверенный поток |
 | MP3 | 320 / 192 | Yandex Music, PromoDJ | `audio/mpeg` | `http-get:*:audio/mpeg:*` | **PASS** | Миксы PromoDJ и треки ЯМ |
@@ -51,14 +51,15 @@ MIME не подменяется без подтверждения; переко
 
 - WiiM не сообщает декодированный формат (`actualQuality` пустой), поэтому «WiiM Compatible»
   означает подтверждённое воспроизведение, а не подтверждённое lossless-декодирование.
-- Hi-Res 24/96 и 24/192: достижимого FLAC-потока не нашлось. SuperStereo demo —
-  AAC 96 kHz/16-bit (проверено ffprobe), не lossless. Klasu Pro (`iradio.fi`) и
-  Mother Earth (`motherearth.streamserver24.com` → `178.16.177.104`) из сети моста
-  не отвечают (DNS/таймауты соединений). Проверка BLOCKED.
+- Hi-Res 24/96 и 24/192: PASS через Radio Club 80 (Чили) — потоки 24/96 и 24/192
+  играли на WiiM Pro 2026-12-13 (статус совместимости = факт воспроизведения,
+  не декодирования: рендерер формат не сообщает). Прежние кандидаты непригодны:
+  SuperStereo demo — AAC 96 kHz/16-bit, Klasu Pro не резолвится, Mother Earth
+  закрылась в 2026.
 - Длительное воспроизведение (1–2 ч) не проводилось в этом прогоне.
 
 ## Что нужно для закрытия матрицы
 
-1. Достижимая из сети моста Hi-Res станция 24/96 или 24/192 во FLAC (24/44.1 уже PASS).
+1. Длительный (1–2 ч) прогон Hi-Res 24/192 станции с мониторингом памяти и соединений.
 2. WAV/PCM-поток.
 3. 1–2-часовой прогон радио с мониторингом памяти и соединений.

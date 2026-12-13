@@ -13,8 +13,12 @@ function tmpDir() {
 
 test('quality buckets come from real probe parameters', () => {
   assert.equal(qualityBucket({ sampleRate: 192000, bitDepth: 24 }), 'hi-res-192');
+  assert.equal(qualityBucket({ sampleRate: 176400, bitDepth: 24 }), 'hi-res-192');
   assert.equal(qualityBucket({ sampleRate: 96000, bitDepth: 24 }), 'hi-res-96');
+  assert.equal(qualityBucket({ sampleRate: 88200, bitDepth: 24 }), 'hi-res-96');
   assert.equal(qualityBucket({ sampleRate: 48000, bitDepth: 24 }), 'hi-res-48');
+  assert.equal(qualityBucket({ sampleRate: 44100, bitDepth: 24 }), 'lossless-24');
+  assert.equal(qualityBucket({ sampleRate: 48000, bitDepth: 16 }), 'lossless-other');
   assert.equal(qualityBucket({ sampleRate: 44100, bitDepth: 16 }), 'cd-quality');
   assert.equal(qualityBucket({ sampleRate: 48000, bitDepth: 0 }), null);
   assert.equal(qualityBucket(null), null);
@@ -22,10 +26,27 @@ test('quality buckets come from real probe parameters', () => {
   assert.equal(resolutionText(null), '—');
 });
 
+test('curated catalog entries are unique and bucketed', () => {
+  const curated = JSON.parse(fs.readFileSync(new URL('../../src/providers/lossless/curated.json', import.meta.url), 'utf8'));
+  assert.ok(curated.length >= 8);
+  const ids = new Set();
+  const urls = new Set();
+  for (const s of curated) {
+    assert.ok(!ids.has(s.id), `duplicate id ${s.id}`);
+    assert.ok(!urls.has(s.url), `duplicate url ${s.url}`);
+    ids.add(s.id);
+    urls.add(s.url);
+    assert.ok(qualityBucket(s.probe), `${s.id} must have a quality bucket`);
+  }
+});
+
 test('genre categories map free-form genres', () => {
   assert.equal(genreCategory('Jazz'), 'jazz');
   assert.equal(genreCategory('Classical'), 'classical');
+  assert.equal(genreCategory('Trance'), 'trance');
+  assert.equal(genreCategory('Dance / House'), 'dance');
   assert.equal(genreCategory('Electronic / Ambient'), 'electronic');
+  assert.equal(genreCategory('Techno / Progressive'), 'electronic');
   assert.equal(genreCategory('Rock / Pop'), 'rock-pop');
   assert.equal(genreCategory('Podcast'), null);
 });
@@ -67,8 +88,8 @@ test('lossless summary and categories use verified data only', async () => {
   await radio.validate(station.id);
 
   const summary = radio.summary();
-  assert.equal(summary.best, 'hi-res-96');
-  assert.equal(summary.bestText, '24/96');
+  assert.equal(summary.best, 'hi-res-192');
+  assert.equal(summary.bestText, '24/192');
   assert.ok(summary.lossless >= 1);
   assert.ok(radio.byCategory('hi-res-96').length >= 1);
   assert.ok(radio.byCategory('jazz').length >= 1);
