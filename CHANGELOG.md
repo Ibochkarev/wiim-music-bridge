@@ -6,6 +6,8 @@ versioning follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.8.0] - 2026-12-13
+
 ### Added
 - Two dance podcast shows: «Русский час» (Radio Record, DJ Baldin;
   320 kbps MP3, weekly) and Don Diablo's Hexagon Radio (192 kbps MP3,

@@ -1,16 +1,16 @@
 # Release Readiness
 
 Дата: 2026-12-11
-Версия: 0.7.0
-Проверенный commit: `df5a9a5` (код); форматы и статусы провайдеров — на эту дату.
-Recommended version: **NOT READY для 1.0.0**; `0.7.0` — pre-1.0 релиз. Следующий шаг: `1.0.0-rc` после закрытия блокеров ниже.
+Версия: 0.8.0
+Проверенный commit: `4d48395` (код); форматы и статусы провайдеров — на эту дату.
+Recommended version: **NOT READY для 1.0.0**; `0.8.0` — pre-1.0 релиз. Следующий шаг: `1.0.0-rc` после закрытия блокеров ниже.
 
 ## CI и QA
 
 | Проверка | Результат |
 |---|---|
 | GitHub Actions | PASS (последние прогоны зелёные) |
-| Backend tests | **110/110 PASS** |
+| Backend tests | **127/127 PASS** |
 | Frontend tests | **10/10 PASS** |
 | Typecheck (root + web) | PASS |
 | Production build | PASS |
@@ -88,7 +88,7 @@ PASS на Khadas VIM2 Max (Armbian 26.8.1, aarch64): деплой, healthz, по
 
 ## Breaking changes
 
-Нет по сравнению с 0.6.0 (внутренние изменения API/статики).
+Нет по сравнению с 0.7.0 (внутренние изменения API/статики).
 
 ## Release Gate для 1.0.0
 
