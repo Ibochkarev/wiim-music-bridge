@@ -66,7 +66,7 @@ const loadCollection = () =>
   guard(async () => {
     // One backend call for all Collection sections (single adapter process).
     const data = await api.collection();
-    liked.value = data.liked.items;
+    liked.value = data.liked.items.map((i: MusicItem) => ({ ...i, liked: true }));
     likedTotal.value = data.liked.total;
     albums.value = data.albums.items;
     artists.value = data.artists.items;
@@ -164,8 +164,15 @@ function onQueue(item: MusicItem): void {
 async function onLike(item: MusicItem): Promise<void> {
   if (!item.trackId) return;
   try {
-    await api.likeTrack(item.trackId);
-    toast.success(`${item.title} ♥`);
+    if (item.liked) {
+      await api.unlikeTrack(item.trackId);
+      item.liked = false;
+      toast.success(item.title);
+    } else {
+      await api.likeTrack(item.trackId);
+      item.liked = true;
+      toast.success(`${item.title} ♥`);
+    }
   } catch (e: any) {
     toast.error(friendlyError(e, t));
   }

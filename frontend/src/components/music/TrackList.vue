@@ -128,7 +128,7 @@ onBeforeUnmount(() => {
             <ListPlus :size="14" aria-hidden="true" /> {{ t('common.addToQueue') }}
           </button>
           <button type="button" role="menuitem" @click="openMenu = null; $emit('like', item)">
-            <Heart :size="14" aria-hidden="true" /> {{ t('common.like') }}
+            <Heart :size="14" aria-hidden="true" /> {{ item.liked ? t('common.unlike') : t('common.like') }}
           </button>
         </div>
       </div>

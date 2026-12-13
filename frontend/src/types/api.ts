@@ -69,6 +69,8 @@ export interface MusicItem {
   cover?: string | null;
   durationSec?: number | null;
   trackCount?: number | null;
+  /** Known liked state (only where the source list implies it, e.g. Liked Tracks). */
+  liked?: boolean;
 }
 
 export interface MusicList {
