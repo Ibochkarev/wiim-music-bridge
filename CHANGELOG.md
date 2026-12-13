@@ -11,6 +11,12 @@ versioning follows [Semantic Versioning](https://semver.org/).
   320 kbps MP3, weekly) and Don Diablo's Hexagon Radio (192 kbps MP3,
   600+ episode archive). Both appear in the Web UI Podcasts page and
   the DLNA Podcasts catalog.
+- Seven more Radio Record dance shows at 320 kbps (measured from the
+  MP3 frame header): Record Club Show, Record Superchart, Record
+  Megamix, Record Release, Nejtrino & Baur, Gvozd (250 episodes each)
+  and «Колбасный Цех» (40 episodes), plus Marusya FM (1000 episodes,
+  320 kbps; Disco Marusya dance mixes, TOP-20 chart and Kino po radio
+  in one publisher feed).
 
 ### Fixed
 - ASOT podcast now opens: the official interview feed lives only on

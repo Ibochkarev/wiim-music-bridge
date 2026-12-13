@@ -3,7 +3,8 @@ import { createHash } from 'node:crypto';
 /**
  * Podcast RSS provider: a small set of publisher feeds (Tiësto's
  * PRISMATIC, the Club Life archive, the weekly A State of Trance radio
- * show, Radio Record's «Русский час», Don Diablo's Hexagon Radio).
+ * show, Don Diablo's Hexagon Radio, Radio Record dance shows including
+ * «Русский час» and «Колбасный Цех», and Marusya FM).
  * Episodes are finite MP3 files played through the radio proxy
  * (infinite: false) — no transcoding.
  * Feed parsing is intentionally minimal (item/title/enclosure/pubDate/guid/
@@ -22,6 +23,17 @@ export const PODCAST_FEEDS = [
   { id: 'russkiy-chas', title: 'Русский час — Радио Рекорд', url: 'https://www.radiorecord.ru/rss/45165.xml' },
   // Don Diablo's weekly Hexagon Radio (This Is Distorted): 192 kbps MP3s.
   { id: 'hexagon', title: 'Don Diablo Hexagon Radio', url: 'https://portal-api.thisisdistorted.com/xml/don-diablo-presents-hexagon-radio' },
+  // Radio Record dance shows (radiorecord.ru RSS, 320 kbps MP3 enclosures).
+  { id: 'record-club-show', title: 'Record Club Show', url: 'https://www.radiorecord.ru/rss/15794.xml' },
+  { id: 'record-superchart', title: 'Record Superchart', url: 'https://www.radiorecord.ru/rss/15805.xml' },
+  { id: 'record-megamix', title: 'Record Megamix', url: 'https://www.radiorecord.ru/rss/15761.xml' },
+  { id: 'record-release', title: 'Record Release', url: 'https://www.radiorecord.ru/rss/15801.xml' },
+  { id: 'nejtrino-baur', title: 'Nejtrino & Baur', url: 'https://www.radiorecord.ru/rss/15790.xml' },
+  { id: 'gvozd', title: 'Gvozd', url: 'https://www.radiorecord.ru/rss/15767.xml' },
+  { id: 'kolbasny-tseh', title: 'Колбасный Цех', url: 'https://www.radiorecord.ru/rss/44151.xml' },
+  // Marusya FM (marusya.rus.fm): Disco Marusya dance mixes, TOP-20 chart
+  // and Kino po radio in one publisher feed; 320 kbps MP3 enclosures.
+  { id: 'marusya-fm', title: 'Маруся FM', url: 'https://marusya.rus.fm/feed/podcast/' },
 ];
 
 const CACHE_TTL_MS = 10 * 60_000;
