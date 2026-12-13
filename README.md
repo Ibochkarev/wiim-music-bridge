@@ -4,7 +4,7 @@ A local UPnP/DLNA bridge that lets you browse and play music services on **WiiM*
 
 WiiM Home has no native integration for many music services. This project exposes them as a standard **UPnP/DLNA MediaServer**, so WiiM Home's *Home Music Share* can browse the catalog and the WiiM renderer plays the audio. The first provider is **Yandex Music**.
 
-> Status: pre-1.0 (latest release: v0.4.1). Verified on a real WiiM Pro with WiiM Home across all four providers; the Web UI/Web Player is under active development.
+> Status: pre-1.0 (latest release: v0.5.0). Verified on a real WiiM Pro with WiiM Home across all four providers; the Web UI/Web Player is under active development.
 
 ## Features
 
@@ -104,8 +104,9 @@ The Python adapter is the only component that talks to Yandex Music.
 - **Yandex Music** (primary; unofficial API): collection, search, albums, artists,
   playlists, history, discovery, My Wave.
 - **Radio Record**: stations grouped by category, podcasts and episodes (official API).
-- **Lossless Radio**: curated and user-added internet radio with verified codec/resolution
-  metadata (FLAC/WAV/MP3/AAC), SSRF-safe URL validation.
+- **Lossless Radio**: 34 curated internet radio stations with ffprobe-verified
+  codec/resolution from CD quality up to true Hi-Res 24/192 (played on WiiM Pro),
+  plus user-added stations with SSRF-safe URL validation.
 - **PromoDJ**: Top 100 mixes for the year or month, streamed through the bridge.
 
 ## Requirements

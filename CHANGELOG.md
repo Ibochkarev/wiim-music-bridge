@@ -6,6 +6,8 @@ versioning follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-13
+
 ### Added
 - Lossless Radio expanded from 8 to 34 curated stations (all verified by ffprobe and
   played on WiiM Pro): Radio Club 80 in true Hi-Res (Trance/Retro/Clasicos 24/192,
@@ -22,6 +24,12 @@ versioning follows [Semantic Versioning](https://semver.org/).
   `started/finished/skip` is derived from real playback transitions on the
   WiiM and deduplicated on both sides; verified live (started/skip).
 - Python unit tests for the adapter (`tests/python/`, stdlib unittest, run in CI).
+- 120-minute stability soak on WiiM Pro (Radio Paradise Main, FLAC): 120/120 polls
+  PLAYING, 0 failures, backend RSS flat (80 MB → 76 MB). New reusable
+  `scripts/stability-soak.mjs` (polls transport/health/RSS, restores volume, stops playback).
+- Hi-Res re-check on WiiM Pro: FLAC 24-bit/44.1 kHz verified playing (bridge probe +
+  device state). The 24/96 and 24/192 blockers from that check were later resolved
+  via Radio Club 80 — see the Lossless Radio expansion above.
 
 ### Changed
 - Lossless resolution now uses the library's `tracks_file_info`
@@ -36,15 +44,9 @@ versioning follows [Semantic Versioning](https://semver.org/).
 - Layout stability (CLS): document locked to one viewport, stable scrollbar
   gutter, fixed-height mini player, and skeletons mirroring their real layouts.
   Measured CLS 0.0004 on every route under Slow 4G + 4x CPU.
-
-### Added
-- 120-minute stability soak on WiiM Pro (Radio Paradise Main, FLAC): 120/120 polls
-  PLAYING, 0 failures, backend RSS flat (80 MB → 76 MB). New reusable
-  `scripts/stability-soak.mjs` (polls transport/health/RSS, restores volume, stops playback).
-- Hi-Res re-check on WiiM Pro: FLAC 24-bit/44.1 kHz verified playing (bridge probe +
-  device state; test station not curated). 24/96 (SuperStereo demo is AAC 96 kHz;
-  Klasu Pro unreachable) and 24/192 (Mother Earth unreachable from the bridge network)
-  remain blocked — see `LOSSLESS-WIIM-COMPATIBILITY.md`.
+- Yandex adapter errors now return a clean `{"error": ...}` JSON document
+  instead of a Python traceback on stderr (the streaming proxy answers 502
+  instead of noisy failures).
 
 ## [0.4.1] - 2026-12-11
 
