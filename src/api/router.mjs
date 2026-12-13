@@ -2,6 +2,41 @@ import { log, warn } from '../utils/log.mjs';
 import { ErrorCode, MusicKind, ProviderId } from './enums.mjs';
 
 /**
+ * Fetches one window of search results across provider pages. Provider
+ * pages have a fixed size per result type (tracks 20, others 10), so a
+ * window may span several provider pages.
+ *
+ * @template T
+ * @param {(page: number) => Promise<{ items: T[], total: number }>} fetchPage
+ * @param {number} offset
+ * @param {number} limit
+ * @param {number} providerPageSize
+ * @returns {Promise<{ items: T[], total: number }>}
+ */
+export async function searchPage(fetchPage, offset, limit, providerPageSize) {
+  let page = Math.floor(offset / providerPageSize);
+  let within = offset - page * providerPageSize;
+  const startPage = page;
+  /** @type {T[]} */
+  const items = [];
+  let total = 0;
+  while (items.length < limit) {
+    const { items: all, total: pageTotal } = await fetchPage(page);
+    total = Number(pageTotal ?? total ?? all.length);
+    if (!all.length) break;
+    const from = Math.min(within, all.length);
+    items.push(...all.slice(from, from + (limit - items.length)));
+    // A short provider page mid-results does not mean the end (the provider
+    // occasionally returns fewer); stop only at the reported total.
+    if (total > 0 && offset + items.length >= total) break;
+    page++;
+    within = 0;
+    if (page > startPage + 20) break;
+  }
+  return { items, total };
+}
+
+/**
  * Web API for the SPA: music catalog, playback, devices and SSE events.
  * All routes require auth (enforced by the HTTP server) except SSE is also
  * handled there.
@@ -421,14 +456,21 @@ export function createApi({ yandexClient, yandexCatalog, lossless, stationStore,
         const { offset, limit } = pageArgs(url);
         // Keep the WiiM Home "Search: <query>" folder in sync with the last search.
         if (yandexCatalog) yandexCatalog.setQuery(q);
-        const PAGE_SIZE = 20; // the adapter returns one provider page per call
-        const page = Math.floor(offset / PAGE_SIZE);
-        const data = await yandexClient.search(q, PAGE_SIZE, type, page);
         const key = { track: 'tracks', album: 'albums', artist: 'artists', playlist: 'playlists' }[type] || 'tracks';
         const mapItem = { tracks: trackItem, albums: albumItem, artists: artistItem, playlists: playlistItem }[key];
-        const all = (data[key] || []).map(mapItem);
-        const within = offset - page * PAGE_SIZE;
-        return ok(res, { items: all.slice(within, within + limit), total: Number(data.total ?? all.length), offset, limit }), true;
+        // Provider page sizes differ by type (tracks 20, others 10); fill the
+        // requested window across provider pages so any offset works.
+        const PROVIDER_PAGE = type === 'track' ? 20 : 10;
+        const { items, total } = await searchPage(
+          async (page) => {
+            const data = await yandexClient.search(q, PROVIDER_PAGE, type, page);
+            return { items: (data[key] || []).map(mapItem), total: data.total };
+          },
+          offset,
+          limit,
+          PROVIDER_PAGE,
+        );
+        return ok(res, { items, total, offset, limit }), true;
       }
 
       const listEndpoints = {
