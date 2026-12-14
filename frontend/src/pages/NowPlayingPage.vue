@@ -752,6 +752,7 @@ function menuStop(): void {
       'art timeline'
       'art transport'
       'art volume'
+      'art sleep'
       'quality devicebar';
     column-gap: var(--space-8);
     row-gap: var(--space-3);
@@ -825,6 +826,9 @@ function menuStop(): void {
 
 /* Very short screens: compact rhythm so the player fits without scrolling. */
 @media (max-height: 40rem) {
+  .sleep-row {
+    display: none;
+  }
   .art {
     width: min(100%, 8rem);
   }
