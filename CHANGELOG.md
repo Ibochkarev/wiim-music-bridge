@@ -6,6 +6,19 @@ versioning follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Fixed
+- Podcast auto-next on natural end: the `onTrackEnd` info argument was dropped
+  in `main.mjs`, and a `null === null` match routed podcast ends through the
+  Yandex track path. Both fixed and covered by `playback-state.test.mjs`.
+- Now Playing adapts to large screens (two-column stage at >=64rem) and to
+  short/wide screens (sleep row no longer collapses the grid). Verified at
+  800×480, 1024×768, 390×844 and 1920×1080.
+- Podcasts page scrolls to the episode list after selecting a show; loading
+  skeletons now mirror the real show-card/episode/row layouts.
+
+### Changed
+- README EN/RU restructured as a product-style guide; all screenshots refreshed.
+
 ## [0.8.0] - 2026-12-13
 
 ### Added

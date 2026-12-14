@@ -2,7 +2,7 @@
 
 Дата: 2026-12-11
 Версия: 0.8.0
-Проверенный commit: `4d48395` (код); форматы и статусы провайдеров — на эту дату.
+Проверенный commit: `7df76c1` (код); форматы и статусы провайдеров — на эту дату.
 Recommended version: **NOT READY для 1.0.0**; `0.8.0` — pre-1.0 релиз. Следующий шаг: `1.0.0-rc` после закрытия блокеров ниже.
 
 ## CI и QA
@@ -10,7 +10,7 @@ Recommended version: **NOT READY для 1.0.0**; `0.8.0` — pre-1.0 релиз.
 | Проверка | Результат |
 |---|---|
 | GitHub Actions | PASS (последние прогоны зелёные) |
-| Backend tests | **127/127 PASS** |
+| Backend tests | **130/130 PASS** |
 | Frontend tests | **10/10 PASS** |
 | Typecheck (root + web) | PASS |
 | Production build | PASS |

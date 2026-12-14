@@ -2,7 +2,7 @@
 
 Снимок на 2026-12-13. Репозиторий: `github.com/Ibochkarev/wiim-music-bridge`, ветка `main`.
 Версия: `0.8.0` (pre-1.0). Релизы: `v0.1.0`, `v0.2.0`, `v0.3.0`, `v0.4.0`, `v0.4.1`, `v0.5.0`, `v0.5.1`, `v0.6.0`, `v0.7.0`, `v0.8.0`. Лицензия: Apache-2.0.
-Коммит кода: `4d48395` (bump версии и документальные коммиты не меняют код).
+Коммит кода: `7df76c1` (bump версии и документальные коммиты не меняют код).
 
 Легенда: ✅ PASS · ⚠️ PARTIAL · ⛔ BLOCKED · ❌ FAIL · ⬜ NOT TESTED.
 
@@ -17,7 +17,7 @@
 | 4. Provider Interface | ✅ PASS | Реестр провайдеров (`src/providers/registry.mjs`), единый `/stream/<provider>/<id>`, 4 провайдера, integration-тесты | `src/providers/*` | — |
 | 5. Admin UI / Web UI | ✅ PASS | Vue 3 SPA: 11 экранов, темы, en/ru, скелетоны, inline-ошибки, редактирование станций, параметры потока в «Сейчас играет», адаптив 1920→390 | `frontend/**` | — |
 | 6. Безопасность | ⚠️ PARTIAL | Basic auth, CSRF-токен + Origin-check + Host allowlist (anti-rebinding), валидация, rate limiting, HTTPS, `.env` 600, CSP | `src/http-server.mjs`, `src/security/*`, `docs/security.md` | Полный аудит (пентест); TLS для DLNA-порта невозможен по природе |
-| 7. Тестирование и QA | ⚠️ PARTIAL | **127 backend + 9 python + 10 frontend** тестов, стресс, 10k каталог, Docker, чистая установка, браузерный UI-свип | `tests/**` | Длительные прогоны на устройстве |
+| 7. Тестирование и QA | ⚠️ PARTIAL | **130 backend + 9 python + 10 frontend** тестов, стресс, 10k каталог, Docker, чистая установка, браузерный UI-свип | `tests/**` | Длительные прогоны на устройстве |
 | 8. Deployment и упаковка | ⚠️ PARTIAL | Native/systemd, Docker image + compose, ARM64 на реальном железе (Khadas VIM2 Max, Armbian: деплой, поиск, SSDP, воспроизведение) | `deploy/*`, `docs/installation.md`, `scripts/install.sh` | SSDP в Docker на Linux |
 | 9. Open Source подготовка | ✅ PASS | README EN/RU, Apache-2.0, CONTRIBUTING/SECURITY/CoC/CHANGELOG, CI, релизы v0.1.0/v0.2.0/v0.3.0/v0.4.0/v0.4.1 | корень репозитория, GitHub Releases | Теги следующих версий |
 | 10. Release Readiness | ⚠️ PARTIAL | Отчёт готовности, матрица совместимости WiiM | `docs/RELEASE-READINESS.md`, `LOSSLESS-WIIM-COMPATIBILITY.md` | Закрыть блокеры ниже |
@@ -37,11 +37,12 @@
 
 - WiiM Home: обнаружение, каталог, MP3/FLAC, Next/Previous, Pause/Resume/Seek — **11/11 команд**.
 - Web UI: все экраны, light/dark/system, en/ru, локализованные единицы времени, адаптив 1920→390 (включая 7" 1024×600 и 800×480) без горизонтального overflow; аудит 1440×990 и FullHD (`scripts/ui-audit.mjs`, Chrome DevTools MCP) — без замечаний.
-- Web Player: Play Now запускает поток на WiiM Pro; «Сейчас играет» показывает кодек/разрешение/битрейт из каталога и диагностики (WiiM не сообщает декодированный формат).
+- Web Player: Play Now запускает поток на WiiM Pro; «Сейчас играет» показывает кодек/разрешение/битрейт из каталога и диагностики (WiiM не сообщает декодированный формат); автопереход подкастов и prefetch следующего трека проверены вживую.
+- Подкасты: 13 шоу в DLNA/Web UI (включая 320 кбит/с Радио Рекорд), битрейт/длительность из MP3-заголовка, свои RSS-ленты и поиск по эпизодам; воспроизведение и автопереход эпизодов на WiiM проверены.
 - HTTPS для Web UI (`:8443`) с доверенным mkcert-сертификатом; DLNA/медиа остаются на HTTP (`:8899`).
 - Docker: образ собирается; контейнер отдаёт `/healthz`, SPA, admin API и реальный поиск.
 - Чистая установка из `git archive`: `npm ci`, venv + pip, frontend build, запуск без токена.
-- Тесты: **127 backend** (`node:test`), **9 python adapter** (`unittest`, в CI), **10 frontend** (`vitest`); `tsc`/`vue-tsc` clean; CI зелёный.
+- Тесты: **130 backend** (`node:test`), **9 python adapter** (`unittest`, в CI), **10 frontend** (`vitest`); `tsc`/`vue-tsc` clean; CI зелёный.
 - Yandex: Lossless через библиотечный `tracks_file_info` (эквивалентность проверена вживую), Rotor Sessions с feedback started/finished/skip от реальных событий WiiM; Ynison исследован, интеграция нецелесообразна (см. `docs/development/YANDEX-FEATURE-MATRIX.md`).
 - Релизы: `v0.1.0` (PoC), `v0.2.0` (Web UI/Player, WiiM Controller), `v0.3.0` (Radio Record/PromoDJ/Lossless Radio, radio streaming, полировка Web UI), `v0.4.0` (дерево жанров Yandex в Web UI и DLNA, мобильные фиксы, UI-аудит 390px/светлая тема), `v0.4.1` (CSRF-токены и Host allowlist), `v0.5.0` (Rotor Sessions + библиотечный Lossless API Яндекса, CLS/скелетоны, Lossless Radio — 34 станции включая Hi-Res 24/192), `v0.5.1` (play-list очередь для альбомов/плейлистов и списков Music/Search, избранное для курируемых станций), `v0.6.0` (установщик одной командой + headless-режим без UI, джиттер-буфер радио-прокси, тоггл лайка, фикс пагинации поиска), `v0.7.0` (аудиокниги Яндекса через podcast-альбомы: поиск, DLNA, воспроизведение глав), `v0.8.0` (RSS-подкасты: 13 шоу включая Радио Рекорд 320 кбит/с, Маруся FM и Hexagon Radio; прогресс аудиокниг и эпизодов с «Продолжить» на Обзоре; таймер сна; свои RSS-ленты; prefetch следующего трека; офлайн-баннер устройства).
 
