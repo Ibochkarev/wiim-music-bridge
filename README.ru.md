@@ -1,39 +1,208 @@
 # WiiM Music Bridge
 
-Локальный мост UPnP/DLNA, позволяющий слушать музыку из сервисов на устройствах **WiiM** через привычное приложение **WiiM Home**.
+Ваши музыкальные сервисы — прямо в **WiiM Home** через локальный UPnP/DLNA-мост.
 
-WiiM Home не имеет встроенной интеграции со многими сервисами. Проект поднимает стандартный **UPnP/DLNA MediaServer**: раздел *Home Music Share* в WiiM Home видит каталог, а рендерер WiiM воспроизводит аудио. Первый провайдер — **Яндекс Музыка**.
+WiiM Home уже умеет видеть DLNA-сервер, но не имеет встроенной интеграции со многими
+сервисами. Проект поднимает небольшой локальный сервер, который представляет их как
+стандартный **UPnP/DLNA MediaServer** (SSDP, ContentDirectory, ConnectionManager,
+DIDL-Lite) и проксирует аудио на **WiiM**-рендерер. Откройте *Browse → Home Music Share*
+в WiiM Home — и всё уже там.
 
-Английская версия README (основная): [`README.md`](README.md).
-
-> Статус: pre-1.0 (последний релиз: v0.8.0). Проверено на реальном WiiM Pro с WiiM Home по всем четырём провайдерам; Web UI/Web Player в активной разработке.
-
-## Возможности
-
-- UPnP/DLNA MediaServer: SSDP, ContentDirectory (Browse/Search), ConnectionManager, DIDL-Lite.
-- Каталог Яндекс Музыки: поиск, избранные треки/альбомы/исполнители/плейлисты, свои плейлисты, альбомы, исполнители, история, новые релизы, чарт, персональные плейлисты (Плейлист дня, Премьера, ...), Моя волна.
-- HTTP-стриминг с `GET/HEAD/Range`, перемоткой и без перекодирования.
-- FLAC (lossless), когда сервис его отдаёт; иначе MP3 fallback.
-- Lossless Radio: 34 курируемые интернет-радиостанции во FLAC от CD-качества до Hi-Res 24/192 (все проверены ffprobe; воспроизведение на WiiM Pro подтверждено для станций со статусом compatible), плюс свои станции по URL.
-- Режим радио-потоков: бесконечные потоки с ICY-passthrough и reconnect; в Now Playing — метка LIVE и качество потока (кодек/разрешение/битрейт).
-- Стабильные ID объектов, пагинация на стороне провайдера, in-memory кэш.
-- Web UI + Web Player (Vue 3 + TypeScript + Vite) на `/`: каталог, поиск, очередь, выбор устройства, мини-плеер / Now Playing, мониторинг и настройки. Темы светлая/тёмная/системная, интерфейс EN/RU, адаптив от FullHD до телефонов.
-- WiiM Controller: SSDP discovery, ручное добавление, AVTransport и RenderingControl (play/pause/stop/next/previous/seek/volume/mute), состояние через SSE.
-- Опциональная Basic-auth з��щита admin и control API.
-- Опциональный HTTPS для Web UI/API (DLNA и медиа остаются на HTTP для рендерера).
-- Node.js + Python; без базы данных. Vue-фронтенд собирается на этапе разработки и раздаётся тем же Node-процессом.
-
-## Скриншоты
-
-Web UI на 1440×990 (тёмная тема):
+> **Статус:** pre-1.0 · последний релиз **v0.8.0** · проверено на реальном WiiM Pro
+> с WiiM Home. Web UI/Web Player в активной разработке.
 
 ![Сейчас играет](assets/readme/now-playing.png)
 
-![Обзор](assets/readme/overview.png)
+## Возможности
 
-![Станции Radio Record](assets/readme/radio-record.png)
+**DLNA-сервер и стриминг**
 
-![Коллекция музыки](assets/readme/music.png)
+- UPnP/DLNA MediaServer: SSDP, ContentDirectory (Browse/Search), ConnectionManager, DIDL-Lite.
+- HTTP-стриминг с `GET/HEAD/Range` и перемоткой, без перекодирования.
+- FLAC (lossless), когда сервис его отдаёт; иначе MP3 fallback.
+- Режим радио: бесконечные потоки, ICY-passthrough, reconnect и джиттер-буфер.
+
+**Музыкальные сервисы** (см. таблицу ниже)
+
+- Яндекс Музыка, Radio Record, Lossless Radio, PromoDJ и RSS-подкасты.
+
+**Web UI + Web Player** (`/`)
+
+- Каталог, поиск, очередь, устройства, мониторинг и настройки в одном Vue 3 SPA.
+- Now Playing с обложкой, качеством, таймлайном и таймером сна.
+- Полка «Продолжить слушать»: прогресс аудиокниг/альбомов и эпизодов подкастов.
+- Свои RSS-ленты подкастов; поиск по эпизодам.
+- Темы светлая/тёмная/системная, EN/RU, адаптив от FullHD до телефонов.
+
+**Управление WiiM**
+
+- SSDP discovery, ручное добавление, AVTransport и RenderingControl
+  (play/pause/stop/next/previous/seek/volume/mute), состояние через SSE.
+
+**Развёртывание**
+
+- Node.js + Python, без базы данных; собранный фронтенд раздаёт тот же процесс.
+- Опциональный HTTPS для Web UI/API (DLNA и медиа остаются на HTTP).
+- Опциональная Basic-auth для admin и control API.
+- macOS, Linux, ARM64; Docker (host networking на Linux); установщик одной командой.
+
+## Поддерживаемые провайдеры
+
+| Провайдер | Что даёт | Источник |
+| --- | --- | --- |
+| **Яндекс Музыка** | Поиск, избранные треки/альбомы/исполнители/плейлисты, свои плейлисты, альбомы, исполнители, история, новые релизы, чарт, персональные плейлисты, Моя волна, дерево жанров, аудиокниги (как podcast-альбомы) | неофициальное API через Python-адаптер |
+| **Radio Record** | Станции по категориям, подкасты и эпизоды | официальное API |
+| **Lossless Radio** | 34 курируемые интернет-радиостанции, проверенные ffprobe от CD-качества до Hi-Res 24/192, плюс свои станции | курируемый каталог + проба ffprobe |
+| **PromoDJ** | Top 100 миксов за год или месяц, через мост | официальный сайт |
+| **Подкасты (RSS)** | 13 шоу из коробки (A State of Trance, «Русский час», Маруся FM, Hexagon Radio, Record Club Show и другие шоу Радио Рекорда в 320 кбит/с) плюс любые свои ленты | RSS издателей |
+
+## Быстрый старт
+
+### Требования
+
+- Node.js >= 22
+- Python 3.10+ и зависимости из `requirements.txt`
+- Локальная сеть с разрешённым DLNA multicast
+
+### Установка (нативно)
+
+```bash
+git clone https://github.com/Ibochkarev/wiim-music-bridge.git
+cd wiim-music-bridge
+
+npm ci
+python3 -m venv .venv
+.venv/bin/pip install -r requirements.txt
+npm run build -w wiim-music-bridge-web
+
+cp .env.example .env    # вписать YANDEX_MUSIC_TOKEN
+npm start
+```
+
+### Установка одной командой (Linux)
+
+```bash
+sudo ./scripts/install.sh          # пакеты, Node, venv, сборка, systemd
+sudo ./scripts/install.sh --no-ui  # headless: только DLNA + API
+```
+
+### Docker
+
+```bash
+docker compose -f deploy/compose.yaml up -d --build
+```
+
+Нужен host networking для SSDP/multicast. На Docker Desktop (macOS/Windows)
+DLNA-обнаружение не поддерживается — там используйте нативную установку.
+
+Полные гиды: [`docs/installation.md`](docs/installation.md) (Linux/systemd,
+Raspberry Pi 64-bit, Khadas VIM2 Max на Armbian — проверено на железе, Docker).
+
+## Подключение из WiiM Home
+
+1. Откройте WiiM Home на телефоне (тот же LAN).
+2. **Browse → Home Music Share → WiiM Music Bridge**.
+3. Откройте провайдера (например, **Яндекс Музыка**) и слушайте.
+
+Поиск в Web UI (`/search`) ищет в Яндекс Музыке; запрос также становится папкой
+`Search: <query>` в WiiM Home (перезайдите в папку для обновления).
+
+## Запуск
+
+```bash
+npm run build:web   # production SPA (frontend/dist) раздаёт Node-сервер
+npm start
+# или
+node src/main.mjs --port 8899 --name "WiiM Music Bridge"
+```
+
+Сервер печатает свой LAN-адрес, например `http://192.168.1.10:8899`. Web UI живёт на
+том же порту; при включённом TLS он также доступен по HTTPS на `:8443`
+(DLNA и медиа остаются на HTTP для рендерера). Если активен VPN и определился не тот
+интерфейс — задайте `WMB_ADVERTISE_IP`.
+
+Для разработки UI: `npm run dev:web` (Vite на :5173 с proxy на мост).
+
+## Конфигурация
+
+Все настройки в `.env` (CLI-флаги переопределяют часть из них):
+
+```env
+YANDEX_MUSIC_TOKEN=...
+WMB_LANGUAGE=ru                 # en | ru заголовки каталога
+WMB_ADMIN_PASSWORD=...           # защита /admin
+```
+
+Опциональный HTTPS для Web UI/API: `scripts/gen-self-signed-cert.sh`
+(или доверенный локальный сертификат через `mkcert`), затем `WMB_TLS_CERT` / `WMB_TLS_KEY`.
+
+Полный справочник: [`docs/configuration.md`](docs/configuration.md).
+
+## Архитектура
+
+```text
+                    iPhone
+                      |
+                      v
+                  WiiM Home
+                      |
+                Home Music Share
+                      |
+                      v
+              WiiM Music Bridge
+       +--------------+--------------+
+       |              |              |
+       v              v              v
+  DLNA Server     Web API      WiiM Controller
+       |              |              |
+       |         Playback State      |
+       |         Playback Queue      |
+       +--------------+--------------+
+                      |
+              Music Providers (Python)
+                      |
+                 HTTP Stream
+                      |
+                      v
+                   WiiM Pro
+```
+
+Браузер — только пульт: аудио всегда идёт от провайдера через мост на WiiM-рендерер,
+не через браузер.
+
+Node.js отвечает за DLNA/UPnP, дерево каталога, HTTP-стриминг и admin API.
+Python-адаптер — единственный компонент, который ходит в API Яндекс Музыки.
+
+## Поддерживаемые устройства
+
+- **WiiM Pro** — проверено: обнаружение, browse, воспроизведение, полная матрица
+  транспорта (play/pause/next/previous/seek/volume/mute/stop).
+- Другие устройства WiiM/Linkplay с DLNA Home Music Share, вероятно, подойдут, но
+  не проверялись.
+
+## Качество аудио
+
+Качество показывается на трёх уровнях:
+
+- **Source reported** — что сообщил Яндекс (`flac-mp4`, `mp3` 320/192...).
+- **Stream observed** — что реально отдаёт прокси (FLAC 44.1 кГц/16 бит или MP3,
+  проверено ffprobe, число байт совпадает с `Content-Length`).
+- **Renderer reported** — WiiM не раскрывает декодированный формат
+  (`actualQuality` пустой).
+
+Поэтому для треков статус **Lossless Reported**, а не «Lossless Verified»
+(у станций отдельное поле качества, проверенное пробой потока). Подробнее:
+[`docs/audio-quality.md`](docs/audio-quality.md) и
+[`LOSSLESS-WIIM-COMPATIBILITY.md`](LOSSLESS-WIIM-COMPATIBILITY.md).
+
+## Скриншоты
+
+Web UI на 1440×900, тёмная тема.
+
+| | |
+| --- | --- |
+| ![Обзор](assets/readme/overview.png) Обзор | ![Музыка](assets/readme/music.png) Музыка |
+| ![Подкасты](assets/readme/podcasts.png) Подкасты | ![Radio Record](assets/readme/radio-record.png) Radio Record |
 
 <details>
 <summary>Все разделы</summary>
@@ -52,95 +221,11 @@ Web UI на 1440×990 (тёмная тема):
 
 ![Lossless Radio](assets/readme/sections/lossless.png)
 
-![Плейлист](assets/readme/sections/collection.png)
+![Альбом](assets/readme/sections/collection.png)
 
 ![Эпизоды подкаста](assets/readme/sections/podcast.png)
 
 </details>
-
-## Архитектура
-
-```text
-WiiM Home (iPhone) --UPnP Browse--> WiiM Music Bridge (DLNA MediaServer)
-WiiM Pro --HTTP Range--> WiiM Music Bridge --proxy--> Yandex Music stream
-Браузер --HTTP/SSE--> Web API --> WiiM Controller --> WiiM Pro (управление)
-```
-
-Браузер — только пульт: аудио всегда идёт от провайдера через мост на WiiM, не через браузер.
-
-Node.js отвечает за DLNA/UPnP, дерево каталога, HTTP-стриминг и admin API.
-Python-адаптер — единственный компонент, который ходит в API Яндекс Музыки.
-
-## Поддерживаемые устройства
-
-- **WiiM Pro** (проверено: обнаружение, browse, воспроизведение, полная матрица транспорта — play/pause/next/previous/seek/volume/mute/stop).
-- Другие устройства WiiM/Linkplay с DLNA Home Music Share, вероятно, тоже подойдут, но не проверялись.
-
-## Требования
-
-- Node.js >= 22
-- Python 3.10+ и зависимости из `requirements.txt`
-- Локальная сеть с разрешённым DLNA multicast
-
-## Установка
-
-```bash
-git clone https://github.com/Ibochkarev/wiim-music-bridge.git
-cd wiim-music-bridge
-
-npm ci
-python3 -m venv .venv
-.venv/bin/pip install -r requirements.txt
-npm run build -w wiim-music-bridge-web
-
-cp .env.example .env    # вписать YANDEX_MUSIC_TOKEN
-npm start
-```
-
-Подробнее — полный гид в `docs/installation.md`: Linux/systemd и пошаговая установка
-на ARM64 (Raspberry Pi 64-bit, Khadas VIM2 Max на Armbian — проверено на железе).
-На Linux всё делает одна команда: `sudo ./scripts/install.sh`, с `--no-ui` — headless
-установка без сборки фронтенда (только DLNA + API).
-
-### Docker (быстрый старт, Linux)
-
-```bash
-docker compose -f deploy/compose.yaml up -d --build
-```
-
-Нужен host networking для SSDP/multicast. На Docker Desktop (macOS/Windows) DLNA-обнаружение
-не поддерживается — там используйте нативную установку. Подробнее:
-`docs/installation.md` §10.
-
-## Конфигурация
-
-```env
-YANDEX_MUSIC_TOKEN=...
-WMB_LANGUAGE=ru                 # en | ru заголовки каталога
-WMB_ADMIN_PASSWORD=...           # защита /admin
-```
-
-Полный справочник: `docs/configuration.md`.
-
-## Подключение из WiiM Home
-
-1. Откройте WiiM Home (тот же LAN).
-2. **Browse → Home Music Share → WiiM Music Bridge**.
-3. Откройте **Яндекс Музыка**.
-
-Поиск: выполните запрос в Web UI (`/search`) — он также становится папкой `Search: <query>` в WiiM Home (перезайдите в папку для обновления).
-
-## Качество аудио
-
-Три уровня: **source reported** (что сообщил Яндекс), **stream observed** (что реально отдаёт прокси; проверено ffprobe), **renderer reported** (WiiM не раскрывает декодированный формат — `actualQuality` пустой). Поэтому для треков используется статус **Lossless Reported**, а не «Lossless Verified» (у lossless-станций поле качества означает проверку пробы потока). Подробнее: `docs/audio-quality.md` и `LOSSLESS-WIIM-COMPATIBILITY.md`.
-
-## Ограничения
-
-- Неофициальное API Яндекс Музыки может измениться.
-- FLAC есть не у каждого трека; тогда MP3.
-- DLNA `Search` из UI WiiM Home пока не наблюдался; работает поиск через папку.
-- `protocolInfo` для треков Яндекса консервативный (`audio/mpeg`); для радио объявляется фактический MIME станции.
-- Аудиокниги пока не реализованы; подкасты и эпизоды Radio Record поддерживаются.
 
 ## Разработка
 
@@ -154,22 +239,52 @@ node scripts/ui-audit.mjs  # аудит UI на 1440x990 + 1920x1080 через 
 #                          (нужны запущенные мост и Vite; скрины и report.json — в .cache/ui-audit/)
 ```
 
-## Документация
+Текущее число тестов: 130 backend, 9 Python-адаптер, 10 frontend.
 
-- `docs/architecture.md` — архитектура.
-- `docs/installation.md` — установка, systemd, ARM.
-- `docs/configuration.md` — конфигурация и токен.
-- `docs/troubleshooting.md` — диагностика.
-- `docs/security.md` — безопасность.
-- `docs/development/PROVIDERS.md` — контракт провайдеров.
-- `docs/development/YANDEX-FEATURE-MATRIX.md` — матрица функций Яндекс Музыки.
-- `docs/RELEASE-READINESS.md` — готовность релиза.
+## Роадмап
 
-Полный статус по фазам: [`docs/STATUS.md`](docs/STATUS.md).
+- [x] Реестр провайдеров (Yandex, Radio Record, PromoDJ, Lossless Radio, Podcasts)
+- [x] Категории поиска (альбомы/исполнители/плейлисты) в ContentDirectory Search
+- [x] Дерево жанров Яндекса в Discovery Web UI и DLNA
+- [x] Docker-образ и compose (SSDP внутри Docker ещё требует проверки на Linux-хосте)
+- [x] Аудиокниги Яндекса через podcast-альбомы (MP3-главы, без lossless)
+- [x] Проверенный ARM64-деплой (Khadas VIM2 Max на Armbian)
+- [x] RSS-провайдер подкастов с пользовательскими лентами, поиском эпизодов и 13 шоу
+- [x] «Продолжить слушать»: прогресс альбомов/аудиокниг и эпизодов подкастов
+- [x] Таймер сна, prefetch следующего трека, счётчики обновления подписанных URL
+- [ ] Живое воспроизведение истечения URL на рендерере
+- [ ] Проверка Docker SSDP на Linux-хосте
+
+Текущее состояние: [`CHANGELOG.md`](CHANGELOG.md) и [`docs/STATUS.md`](docs/STATUS.md).
+
+## Ограничения
+
+- Неофициальное API Яндекс Музыки может измениться или сломаться без предупреждения.
+- FLAC есть не у каждого трека; тогда используется MP3.
+- Аудиокниги приходят из Яндекса как podcast-альбомы (MP3-главы; lossless-варианта там нет).
+- Архивы подкастов ограничены RSS издателя: например, Acast отдаёт только свежие выпуски PRISMATIC.
+- DLNA `Search` из UI WiiM Home пока не наблюдался; работает поиск через папку.
+- `protocolInfo` для треков Яндекса консервативный (`audio/mpeg`); радио-элементы объявляют фактический MIME.
+- Перекодирования нет никогда: если формат недоступен, используется другой доступный.
+
+## Диагностика
+
+[`docs/troubleshooting.md`](docs/troubleshooting.md): сервер не виден, проблемы
+воспроизведения, поиск, VPN, конфликты портов.
+
+## Безопасность
+
+- Admin-эндпоинты защищены HTTP Basic auth, если задан `WMB_ADMIN_PASSWORD`;
+  держите сервис в пределах своей LAN.
+- Без проброса портов и без UPnP port mapping.
+- Токен хранится в `.env` (chmod 600) и никогда не пишется в логи.
+- Об уязвимости сообщайте приватно: [`SECURITY.md`](SECURITY.md).
 
 ## Участие
 
-См. `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md`, `SECURITY.md`.
+Issues и PR приветствуются: [`CONTRIBUTING.md`](CONTRIBUTING.md),
+[`CODE_OF_CONDUCT.md`](CODE_OF_CONDUCT.md). Пожалуйста, сохраняйте стек
+(Node.js + Python) и не добавляйте лишние зависимости.
 
 ## Лицензия
 
@@ -177,5 +292,5 @@ Apache License 2.0 — см. [`LICENSE`](LICENSE).
 
 ## Дисклеймер
 
-Независимый проект. Не связан с WiiM, Linkplay или Яндексом. Для воспроизведения нужна
-ваша собственная подписка и аккаунт.
+Независимый проект. Не связан с WiiM, Linkplay или Яндексом. Для воспроизведения
+нужна ваша собственная подписка и аккаунт.
