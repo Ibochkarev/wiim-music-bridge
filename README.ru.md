@@ -227,6 +227,29 @@ Web UI на 1440×900, тёмная тема.
 
 </details>
 
+<details>
+<summary>Возможности Яндекс Музыки</summary>
+
+![Любимая музыка](assets/readme/yandex/liked.png)
+
+![Discovery](assets/readme/yandex/discovery.png)
+
+![Жанры](assets/readme/yandex/genres.png)
+
+![Чарт](assets/readme/yandex/chart.png)
+
+![Мои плейлисты](assets/readme/yandex/playlists.png)
+
+![История прослушивания](assets/readme/yandex/history.png)
+
+![Альбом](assets/readme/yandex/album.png)
+
+![Исполнитель](assets/readme/yandex/artist.png)
+
+![Поиск аудиокниг](assets/readme/yandex/audiobooks.png)
+
+</details>
+
 ## Разработка
 
 ```bash

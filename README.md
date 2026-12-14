@@ -228,6 +228,29 @@ Web UI at 1440×900, dark theme.
 
 </details>
 
+<details>
+<summary>Yandex Music capabilities</summary>
+
+![Liked music](assets/readme/yandex/liked.png)
+
+![Discovery](assets/readme/yandex/discovery.png)
+
+![Genres](assets/readme/yandex/genres.png)
+
+![Chart](assets/readme/yandex/chart.png)
+
+![My playlists](assets/readme/yandex/playlists.png)
+
+![Listening history](assets/readme/yandex/history.png)
+
+![Album](assets/readme/yandex/album.png)
+
+![Artist](assets/readme/yandex/artist.png)
+
+![Audiobooks search](assets/readme/yandex/audiobooks.png)
+
+</details>
+
 ## Development
 
 ```bash
