@@ -1,7 +1,37 @@
 {
   "name": "wiim-music-bridge",
   "version": "0.8.0",
-  "description": "A local UPnP/DLNA bridge for streaming music services to WiiM devices.",
+  "description": "Local UPnP/DLNA bridge bringing Yandex Music, Radio Record, Lossless Radio, PromoDJ and RSS podcasts into WiiM Home, with a Vue web UI and player.",
+  "keywords": [
+    "dlna",
+    "upnp",
+    "wiim",
+    "linkplay",
+    "yandex-music",
+    "home-music-share",
+    "media-server",
+    "podcasts",
+    "internet-radio",
+    "lossless-audio",
+    "hi-res",
+    "music-streaming",
+    "audio-streaming",
+    "self-hosted",
+    "nodejs",
+    "vue",
+    "typescript",
+    "python",
+    "raspberry-pi",
+    "docker"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Ibochkarev/wiim-music-bridge.git"
+  },
+  "homepage": "https://github.com/Ibochkarev/wiim-music-bridge#readme",
+  "bugs": {
+    "url": "https://github.com/Ibochkarev/wiim-music-bridge/issues"
+  },
   "type": "module",
   "private": true,
   "engines": {
