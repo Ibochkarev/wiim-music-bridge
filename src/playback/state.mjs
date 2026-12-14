@@ -133,7 +133,9 @@ export function createPlaybackState({ controller, queue, events, log, pollMs = 2
       // Natural end only when the previous poll already saw the position at
       // the end of the track: after a user Stop some renderers report
       // RelTime == TrackDuration, which must not count as "finished".
-      const ended = wasPlaying && transportState === 'STOPPED' && durationSec > 0 && positionSec >= durationSec - 2
+      // trackId is required: for podcast/radio URIs it is null on both polls
+      // (null === null), which must not route a podcast end to the track path.
+      const ended = Boolean(trackId) && wasPlaying && transportState === 'STOPPED' && durationSec > 0 && positionSec >= durationSec - 2
         && prevTrackId === trackId && prevDurationSec > 0 && prevPositionSec >= prevDurationSec - 6;
       // Same natural-end detection for finite podcast episodes (auto-next).
       const endedPodcast = Boolean(podcastId) && wasPlaying && transportState === 'STOPPED' && durationSec > 0 && positionSec >= durationSec - 2

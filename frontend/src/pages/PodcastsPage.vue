@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { onMounted, ref } from 'vue';
+import { nextTick, onMounted, ref } from 'vue';
 import { Play, Plus, RotateCw, Trash2 } from 'lucide-vue-next';
 import { api } from '../services/api';
 import { useToast } from '../composables/useToast';
@@ -9,6 +9,7 @@ import { formatTime } from '../utils/format';
 import CoverArt from '../components/ui/CoverArt.vue';
 import EmptyState from '../components/ui/EmptyState.vue';
 import SkeletonList from '../components/ui/SkeletonList.vue';
+import SkeletonGrid from '../components/ui/SkeletonGrid.vue';
 import ErrorState from '../components/ui/ErrorState.vue';
 
 const { t, locale } = useI18n();
@@ -24,6 +25,7 @@ const error = ref<any>(null);
 const episodesError = ref<any>(null);
 const feedUrlInput = ref('');
 const addingFeed = ref(false);
+const episodesSection = ref<HTMLElement | null>(null);
 
 async function loadShows(): Promise<void> {
   loading.value = true;
@@ -41,7 +43,7 @@ async function loadShows(): Promise<void> {
   }
 }
 
-async function selectShow(show: any, more = false): Promise<void> {
+async function selectShow(show: any, more = false, scrollTo = false): Promise<void> {
   if (!more) {
     selected.value = show;
     episodes.value = [];
@@ -55,6 +57,11 @@ async function selectShow(show: any, more = false): Promise<void> {
     episodesTotal.value = res.total || episodes.value.length;
     episodesError.value = null;
     if (!more) selected.value = show;
+    if (scrollTo) {
+      await nextTick();
+      const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+      episodesSection.value?.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' });
+    }
   } catch (e: any) {
     if (more) toast.error(friendlyError(e, t));
     else episodesError.value = e ?? 'error';
@@ -124,7 +131,10 @@ onMounted(loadShows);
 <template>
   <div class="stack narrow">
     <ErrorState v-if="error" :message="friendlyError(error, t)" :retry-label="t('common.retry')" @retry="loadShows" />
-    <SkeletonList v-else-if="loading" :rows="8" />
+    <template v-else-if="loading">
+      <SkeletonGrid :cards="5" />
+      <SkeletonList variant="episode" :rows="6" />
+    </template>
     <EmptyState v-else-if="!shows.length" :message="t('music.emptySection')" />
 
     <template v-else>
@@ -137,7 +147,7 @@ onMounted(loadShows);
               class="show-card"
               :class="{ active: selected?.id === show.id }"
               :aria-pressed="selected?.id === show.id"
-              @click="selectShow(show)"
+              @click="selectShow(show, false, true)"
             >
               <CoverArt :src="show.cover" :alt="show.title" class="show-cover" />
               <span class="show-title">{{ show.title }}</span>
@@ -170,9 +180,9 @@ onMounted(loadShows);
         </form>
       </section>
 
-      <section v-if="selected">
+      <section v-if="selected" ref="episodesSection" class="episodes-section">
         <h2 class="section-title">{{ selected.title }}</h2>
-        <SkeletonList v-if="loadingEpisodes && !episodes.length" :rows="8" />
+        <SkeletonList v-if="loadingEpisodes && !episodes.length" variant="episode" :rows="8" />
         <ErrorState v-else-if="episodesError" :message="friendlyError(episodesError, t)" :retry-label="t('common.retry')" @retry="selectShow(selected)" />
         <EmptyState v-else-if="!episodes.length && !loadingEpisodes" :message="t('music.emptySection')" />
         <ul v-else class="episodes">
@@ -296,5 +306,8 @@ onMounted(loadShows);
 .continue-chip {
   margin-left: auto;
   flex: 0 0 auto;
+}
+.episodes-section {
+  scroll-margin-top: var(--space-4);
 }
 </style>

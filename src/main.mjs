@@ -97,7 +97,7 @@ let handleTrackEnd = async () => {};
 const waveFeedbackSent = new Set();
 const state = createPlaybackState({
   controller, queue, events, log, pollMs: config.pollIntervalMs,
-  onTrackEnd: () => handleTrackEnd(),
+  onTrackEnd: (info) => handleTrackEnd(info),
   describeStream: (uri) => describeStream(uri, { lossless, recentStreams: getRecentStreams }),
   // Rotor feedback only for tracks issued by a wave session; deduped here so
   // steady-state polls never spawn the adapter (the adapter dedupes again).

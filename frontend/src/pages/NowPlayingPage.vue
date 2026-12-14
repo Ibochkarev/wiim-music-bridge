@@ -769,6 +769,60 @@ function menuStop(): void {
   }
 }
 
+/*
+ * Large desktop screens: two-column stage (artwork left, controls right)
+ * scaled up, instead of the 30rem phone-width column.
+ */
+@media (min-width: 64rem) and (min-height: 54.0625rem) {
+  .player {
+    max-width: 76rem;
+    padding: var(--space-8);
+  }
+  .stage {
+    display: grid;
+    grid-template-columns: minmax(0, 30rem) minmax(0, 1fr);
+    grid-template-areas:
+      'art quality'
+      'art meta'
+      'art timeline'
+      'art transport'
+      'art volume'
+      'art sleep'
+      'art upnext'
+      'art devicebar';
+    column-gap: var(--space-10);
+    row-gap: var(--space-4);
+    align-content: center;
+    align-items: center;
+    min-height: 34rem;
+    padding-top: 0;
+  }
+  .art {
+    width: 100%;
+    max-width: 30rem;
+  }
+  .quality-row {
+    justify-content: flex-start;
+  }
+  .quality-row,
+  .meta-row,
+  .timeline,
+  .transport,
+  .volume-row,
+  .sleep-row,
+  .up-next,
+  .device-bar {
+    max-width: 40rem;
+  }
+  .title {
+    font-size: 2.25rem;
+  }
+  .transport {
+    justify-content: flex-start;
+    gap: var(--space-6);
+  }
+}
+
 /* Very short screens: compact rhythm so the player fits without scrolling. */
 @media (max-height: 40rem) {
   .art {
@@ -804,6 +858,7 @@ function menuStop(): void {
   }
 }
 .sleep-row {
+  grid-area: sleep;
   align-items: center;
   flex-wrap: wrap;
   gap: var(--space-2);

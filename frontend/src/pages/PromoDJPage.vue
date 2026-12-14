@@ -115,7 +115,7 @@ onBeforeUnmount(() => observer?.disconnect());
     </div>
 
     <ErrorState v-if="error" :message="friendlyError(error, t)" :retry-label="t('common.retry')" @retry="load()" />
-    <SkeletonList v-if="loading" :rows="8" />
+    <SkeletonList v-if="loading" variant="row" :rows="8" />
     <EmptyState v-else-if="!mixes.length && !error" :message="t('music.emptySection')" />
 
     <ul class="mixes">
