@@ -93,6 +93,7 @@ const controller = createWiimController({ config, log, warn });
 const queue = createQueue({ cacheDir: config.cacheDir, events, log });
 // Assigned below once the player exists; the state manager calls it when a
 // track ends naturally.
+/** @type {(info?: { kind: string, id: string|null }) => Promise<void>} */
 let handleTrackEnd = async () => {};
 const waveFeedbackSent = new Set();
 const state = createPlaybackState({
