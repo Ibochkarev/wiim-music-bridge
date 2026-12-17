@@ -8,7 +8,7 @@ WiiM Home уже умеет видеть DLNA-сервер, но не имеет
 DIDL-Lite) и проксирует аудио на **WiiM**-рендерер. Откройте *Browse → Home Music Share*
 в WiiM Home — и всё уже там.
 
-> **Статус:** pre-1.0 · последний релиз **v0.8.0** · проверено на реальном WiiM Pro
+> **Статус:** pre-1.0 · последний релиз **v0.9.0** · проверено на реальном WiiM Pro
 > с WiiM Home. Web UI/Web Player в активной разработке.
 
 ![Сейчас играет](assets/readme/now-playing.png)

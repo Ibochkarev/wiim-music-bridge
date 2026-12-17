@@ -8,9 +8,8 @@ as a standard **UPnP/DLNA MediaServer** (SSDP, ContentDirectory,
 ConnectionManager, DIDL-Lite) and proxies the audio to your **WiiM** renderer.
 Open *Browse → Home Music Share* in WiiM Home and everything is there.
 
-> **Status:** pre-1.0 · latest release **v0.8.0** · Zvuk provider on main (unreleased)
-> · verified on a real WiiM Pro with WiiM Home. The Web UI/Web Player is under
-> active development.
+> **Status:** pre-1.0 · latest release **v0.9.0** · verified on a real WiiM Pro
+> with WiiM Home. The Web UI/Web Player is under active development.
 
 ![Now Playing](assets/readme/now-playing.png)
 

@@ -6,7 +6,32 @@ versioning follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.9.0] - 2026-12-17
+
+### Added
+- Zvuk provider over the unofficial GraphQL API with `X-Auth-Token` auth:
+  DLNA catalog (collection, liked tracks, playlists, history, search,
+  albums, artists, playlists), personal wave with genre seeds, entity radio
+  for track/artist/release/playlist and two-way likes.
+- Zvuk streaming through the bridge: FLAC-in-MP4 when the service provides
+  it, MP3 320/128 fallback, Range/HEAD/seek and signed-URL refresh.
+- Zvuk Web UI: collection, search and wave pages, album/artist/playlist
+  details, track radio, provider card in Settings, artwork, EN/RU copy.
+- Provider-aware playback plumbing: stream URIs, playback events, prefetch
+  and wave auto-refill work for both Yandex and Zvuk.
+- Shared stream-proxy core with per-provider upstream allowlists.
+- DLNA Search now merges results from every enabled provider catalog.
+- `scripts/zvuk_spike.mjs` diagnostics, `docs/zvuk.md`, Zvuk screenshots in
+  the README, `robots.txt` and `llms.txt`.
+
 ### Fixed
+- Queue ids stay unique when the same catalog item is added twice (the
+  catalog id used to overwrite the generated queue id).
+- Relative Zvuk image paths (`/static/avatar/...`) resolve against zvuk.com
+  instead of the bridge origin.
+- MiniPlayer progressbar now has an accessible name; the Now Playing button
+  no longer overrides its visible label.
+- The Zvuk page search placeholder no longer says "Yandex Music".
 - Podcast auto-next on natural end: the `onTrackEnd` info argument was dropped
   in `main.mjs`, and a `null === null` match routed podcast ends through the
   Yandex track path. Both fixed and covered by `playback-state.test.mjs`.
@@ -17,6 +42,8 @@ versioning follows [Semantic Versioning](https://semver.org/).
   skeletons now mirror the real show-card/episode/row layouts.
 
 ### Changed
+- `streamRefresh` in the admin status is now `yandexStreamRefresh`, next to
+  `zvukStreamRefresh`.
 - README EN/RU restructured as a product-style guide; all screenshots refreshed.
 
 ## [0.8.0] - 2026-12-13
