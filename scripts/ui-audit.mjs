@@ -44,8 +44,8 @@ const INIT_SCRIPT = [
   ...(LANG ? [`localStorage.setItem('wmb.locale', ${JSON.stringify(LANG)});`] : []),
 ].join(' ');
 const ALL_ROUTES = [
-  '/', '/music', '/search', '/queue', '/devices', '/monitoring', '/settings',
-  '/now-playing', '/promodj', '/radiorecord', '/lossless',
+  '/', '/music', '/zvuk', '/search', '/queue', '/devices', '/monitoring', '/settings',
+  '/now-playing', '/promodj', '/radiorecord', '/lossless', '/podcasts',
 ];
 const ROUTES = args.routes ? args.routes.split(',') : ALL_ROUTES;
 const OUT = args.out ?? path.join('.cache', 'ui-audit');
@@ -144,7 +144,7 @@ const AUDIT_FN = `() => {
 }`;
 
 // --- MCP stdio client -------------------------------------------------------
-const proc = spawn('npx', ['-y', 'chrome-devtools-mcp@latest', '--headless', '--no-performance-crux'], {
+const proc = spawn('npx', ['-y', 'chrome-devtools-mcp@latest', '--headless', '--isolated', '--no-performance-crux'], {
   stdio: ['pipe', 'pipe', 'inherit'],
 });
 let buf = '';

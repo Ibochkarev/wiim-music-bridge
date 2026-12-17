@@ -32,9 +32,14 @@ const { t } = useI18n();
 }
 .skeleton-grid.hscroll {
   display: flex;
-  overflow: hidden;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: none;
   gap: var(--space-3);
   padding-bottom: var(--space-2);
+}
+.skeleton-grid.hscroll::-webkit-scrollbar {
+  display: none;
 }
 .skeleton-grid.hscroll .card {
   flex: 0 0 9rem;
