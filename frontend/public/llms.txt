@@ -1,0 +1,8 @@
+# WiiM Music Bridge
+
+Local UPnP/DLNA bridge bringing Yandex Music, Zvuk, Radio Record, Lossless Radio, PromoDJ and RSS podcasts into WiiM Home, with a Vue web UI and player.
+
+## Docs
+
+- [README](https://github.com/Ibochkarev/wiim-music-bridge)
+- [Architecture](https://github.com/Ibochkarev/wiim-music-bridge/blob/main/docs/architecture.md)
