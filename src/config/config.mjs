@@ -127,6 +127,8 @@ export function loadConfig(argv = process.argv.slice(2)) {
     zvukEnabled: Boolean(process.env.ZVUK_TOKEN),
     // Normalized by the provider client: lossless (FLAC when available) by default.
     zvukQuality: process.env.ZVUK_QUALITY || 'lossless',
+    // The Zvuk API does not expose the account name; this is a display label.
+    zvukAccountName: process.env.ZVUK_ACCOUNT_NAME || '',
     pythonBin: getArg('--python', process.env.YANDEX_PYTHON || defaultPythonBin()),
     adapterPath: path.join(PROJECT_ROOT, 'scripts', 'yandex_adapter.py'),
     logLevel: process.env.WMB_LOG_LEVEL || 'info',

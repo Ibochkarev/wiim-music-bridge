@@ -23,6 +23,11 @@ export enum MusicKind {
   Playlist = 'playlist',
 }
 
+export enum ProviderId {
+  Yandex = 'yandex',
+  Zvuk = 'zvuk',
+}
+
 export enum QualityStatus {
   LosslessReported = 'lossless_reported',
   Lossy320 = 'lossy_320',

@@ -5,7 +5,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { parsePodcastFeed, parseDuration, episodeKey, createPodcastProvider, parseMp3FrameHeader, estimateBitrateKbps } from '../../src/providers/podcast/podcast.mjs';
 import { createFeedStore } from '../../src/providers/podcast/feed-store.mjs';
-import { createProgressStore, playingYandexTrackId, playingPodcastEpisodeId } from '../../src/providers/yandex/progress-store.mjs';
+import { createProgressStore, playingTrackId, playingPodcastEpisodeId } from '../../src/playback/progress-store.mjs';
 
 const SAMPLE = `<?xml version="1.0" encoding="UTF-8"?>
 <rss version="2.0"><channel>
@@ -53,12 +53,13 @@ test('progress store persists per-album position across reloads', () => {
   assert.equal(reloaded.get('22265729').positionSec, 0);
 });
 
-test('playingYandexTrackId matches only yandex stream URIs', () => {
-  assert.equal(playingYandexTrackId('http://192.168.1.108:8899/yandex/stream/103855234'), '103855234');
-  assert.equal(playingYandexTrackId('http://192.168.1.108:8899/stream/podcasts/prismatic%3A04b683d1a91b'), null);
-  assert.equal(playingYandexTrackId('https://cdn.example/ep49.mp3'), null);
-  assert.equal(playingYandexTrackId(''), null);
-  assert.equal(playingYandexTrackId(undefined), null);
+test('playingTrackId matches yandex and zvuk stream URIs', () => {
+  assert.equal(playingTrackId('http://192.168.1.108:8899/yandex/stream/103855234'), '103855234');
+  assert.equal(playingTrackId('http://192.168.1.108:8899/zvuk/stream/12181204'), '12181204');
+  assert.equal(playingTrackId('http://192.168.1.108:8899/stream/podcasts/prismatic%3A04b683d1a91b'), null);
+  assert.equal(playingTrackId('https://cdn.example/ep49.mp3'), null);
+  assert.equal(playingTrackId(''), null);
+  assert.equal(playingTrackId(undefined), null);
 });
 
 test('playingPodcastEpisodeId matches only podcast proxy URIs', () => {

@@ -2,7 +2,9 @@
 import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue';
 import { Heart, ListPlus, MoreHorizontal, Play } from 'lucide-vue-next';
 import type { MusicItem } from '../../types/api';
+import { ProviderId } from '../../types/enums';
 import { formatTime } from '../../utils/format';
+import { parseStreamUri } from '../../utils/stream-uri';
 import { useI18n } from '../../i18n';
 import { usePlayer } from '../../composables/usePlayer';
 import CoverArt from '../ui/CoverArt.vue';
@@ -22,17 +24,19 @@ function onRowKeydown(event: KeyboardEvent, item: MusicItem): void {
 const { t } = useI18n();
 const { playback } = usePlayer();
 
-/** Track id currently loaded on the renderer, parsed from its stream URI. */
-const currentTrackId = computed(() => {
-  const match = /\/yandex\/stream\/([^/?#]+)/.exec(playback.value?.track?.uri || '');
-  return match ? decodeURIComponent(match[1]) : null;
-});
+/** Track and provider currently loaded on the renderer, parsed from its stream URI. */
+const current = computed(() => parseStreamUri(playback.value?.track?.uri));
 
 const isPlaying = computed(() => playback.value?.transport?.state === 'PLAYING');
 
 /** @param {MusicItem} item */
 function isCurrent(item: MusicItem): boolean {
-  return Boolean(item.trackId && currentTrackId.value && String(item.trackId) === currentTrackId.value);
+  return Boolean(
+    item.trackId &&
+      current.value &&
+      String(item.trackId) === current.value.trackId &&
+      (item.provider || ProviderId.Yandex) === current.value.provider
+  );
 }
 
 // One open row menu at a time; closed by clicking anywhere else.

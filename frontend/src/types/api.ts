@@ -14,6 +14,16 @@ export interface YandexStats {
   inflightTracks: number;
 }
 
+export interface ZvukStats {
+  id?: string;
+  enabled: boolean;
+  quality: string;
+  account?: string;
+  cachedTracks?: number;
+  inflightTracks?: number;
+  cachedLists?: number;
+}
+
 export interface RecentStream {
   at: string;
   trackId: string;
@@ -39,6 +49,7 @@ export interface ServerStatus {
   language: string;
   adminAuth: boolean;
   yandex: YandexStats;
+  zvuk?: ZvukStats | null;
   ssdp: SsdpStatus | null;
   streamRefresh?: StreamRefreshMetrics | null;
   recentStreams: RecentStream[];
@@ -71,6 +82,7 @@ export interface MusicItem {
   artistId?: string;
   owner?: string;
   playlistKind?: string;
+  playlistId?: string;
   title: string;
   artist?: string;
   album?: string | null;
@@ -184,6 +196,31 @@ export interface ApiErrorPayload {
 export interface MusicSection {
   items: MusicItem[];
   total: number;
+}
+
+export interface ZvukProviderStatus {
+  id?: string;
+  enabled: boolean;
+  account?: string;
+  quality: string;
+  stats?: ZvukStats;
+}
+
+export interface ZvukStatusResponse {
+  ok: boolean;
+  provider: ZvukProviderStatus;
+}
+
+export interface ZvukCollectionResponse {
+  ok: boolean;
+  liked: MusicSection;
+  playlists: MusicSection;
+  history: MusicSection;
+}
+
+export interface ZvukListResponse extends MusicList {
+  title?: string;
+  cover?: string | null;
 }
 
 export interface CollectionResponse {

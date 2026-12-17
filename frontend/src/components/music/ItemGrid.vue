@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import type { MusicItem } from '../../types/api';
+import { ProviderId } from '../../types/enums';
 import CoverArt from '../ui/CoverArt.vue';
 import { tPlural, useI18n } from '../../i18n';
 
@@ -14,14 +15,22 @@ function subText(item: MusicItem): string {
   return '';
 }
 
-/** Builds the detail route for a catalog container item. */
+/** Detail route per provider+kind; unknown kinds fall back to the provider root. */
+const detailRoutes: Record<string, (item: MusicItem) => string> = {
+  [`${ProviderId.Yandex}:album`]: (i) => `/music/album/${i.albumId}`,
+  [`${ProviderId.Yandex}:artist`]: (i) => `/music/artist/${i.artistId}`,
+  [`${ProviderId.Yandex}:playlist`]: (i) => `/music/playlist/${i.owner}/${i.playlistKind}`,
+  [`${ProviderId.Zvuk}:album`]: (i) => `/zvuk/album/${i.albumId}`,
+  [`${ProviderId.Zvuk}:artist`]: (i) => `/zvuk/artist/${i.artistId}`,
+  [`${ProviderId.Zvuk}:playlist`]: (i) => `/zvuk/playlist/${i.playlistId}`,
+};
+
 /** Builds the detail route; the title is passed along so the header can show it. */
 function linkFor(item: MusicItem): string {
-  const title = `?title=${encodeURIComponent(item.title)}`;
-  if (item.kind === 'album') return `/music/album/${item.albumId}${title}`;
-  if (item.kind === 'artist') return `/music/artist/${item.artistId}${title}`;
-  if (item.kind === 'playlist') return `/music/playlist/${item.owner}/${item.playlistKind}${title}`;
-  return '/music';
+  const provider = item.provider || ProviderId.Yandex;
+  const route = detailRoutes[`${provider}:${item.kind}`];
+  if (route) return `${route(item)}?title=${encodeURIComponent(item.title)}`;
+  return provider === ProviderId.Zvuk ? '/zvuk' : '/music';
 }
 
 const visible = computed(() => props.items.filter((i) => i.kind !== 'track'));

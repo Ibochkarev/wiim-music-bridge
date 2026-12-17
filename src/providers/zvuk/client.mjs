@@ -5,7 +5,9 @@
 
 import {
   ARTIST_TRACKS,
+  COLLECTION_ADD,
   COLLECTION_PLAYLISTS,
+  COLLECTION_REMOVE,
   COLLECTION_TRACKS,
   GET_PLAYLISTS,
   GET_TRACKS,
@@ -324,7 +326,12 @@ export function createZvukClient(config = {}) {
         const batch = ids.slice(i, i + BATCH_SIZE);
         const data = await gql(GET_PLAYLISTS, { ids: batch });
         for (const p of data.getPlaylists || []) {
-          result.push({ id: String(p.id), title: p.title || '', owner: p.userId !== undefined && p.userId !== null ? String(p.userId) : '' });
+          result.push({
+            id: String(p.id),
+            title: p.title || '',
+            owner: p.userId !== undefined && p.userId !== null ? String(p.userId) : '',
+            cover: p.image?.src || null,
+          });
         }
       }
       return result;
@@ -534,6 +541,36 @@ export function createZvukClient(config = {}) {
     trackCache.delete(validObjectId(trackId));
   }
 
+  /**
+   * All liked track ids (cached collection list).
+   * @returns {Promise<string[]>}
+   */
+  async function likedIds() {
+    return [...(await collectionTrackIds())];
+  }
+
+  /**
+   * Adds or removes a track in the user's Zvuk collection.
+   * @param {string} id
+   * @param {boolean} remove
+   */
+  async function collectionItem(id, remove) {
+    const raw = validObjectId(id);
+    const data = await gql(remove ? COLLECTION_REMOVE : COLLECTION_ADD, { id: raw, type: 'track' }, { retries: 0 });
+    listCache.delete('collection:tracks');
+    return data;
+  }
+
+  /** @param {string} id */
+  function like(id) {
+    return collectionItem(id, false);
+  }
+
+  /** @param {string} id */
+  function unlike(id) {
+    return collectionItem(id, true);
+  }
+
   /** @returns {Record<string, any>} */
   function stats() {
     return {
@@ -555,5 +592,5 @@ export function createZvukClient(config = {}) {
     activeControllers.clear();
   }
 
-  return { id: 'zvuk', enabled, quality, search, tracks, liked, playlists, playlist, album, artist, history, resolve, invalidate, stats, shutdown };
+  return { id: 'zvuk', enabled, quality, search, liked, likedIds, playlists, playlist, album, artist, history, like, unlike, resolve, invalidate, stats, shutdown };
 }

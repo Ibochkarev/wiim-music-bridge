@@ -27,7 +27,8 @@ import { createPromoDJCatalog } from './catalog/promodj.mjs';
 import { createPodcastProvider } from './providers/podcast/podcast.mjs';
 import { createFeedStore } from './providers/podcast/feed-store.mjs';
 import { createPodcastCatalog } from './catalog/podcasts.mjs';
-import { createProgressStore, playingYandexTrackId, playingPodcastEpisodeId } from './providers/yandex/progress-store.mjs';
+import { createProgressStore, playingTrackId, playingPodcastEpisodeId } from './playback/progress-store.mjs';
+import { parseStreamUri } from './playback/stream-uri.mjs';
 import { getYandexStreamMetrics } from './streaming/yandex-proxy.mjs';
 import { createProviderRegistry } from './providers/registry.mjs';
 import { createAdmin } from './admin/admin.mjs';
@@ -149,8 +150,11 @@ const progressTimer = setInterval(() => {
     const cur = queue.current();
     if (!cur?.albumId || !cur?.trackId) return;
     // The queue can hold a stale album while radio/podcasts play out-of-band;
-    // only record when the renderer is actually playing this queue track.
-    if (playingYandexTrackId(snap?.track?.uri) !== String(cur.trackId)) return;
+    // only record when the renderer is actually playing this queue track from
+    // the same provider. The album-progress store is Yandex-only (its keys are
+    // bare album ids), so Zvuk playback is not written into it.
+    const playing = parseStreamUri(snap?.track?.uri);
+    if (!playing || playing.provider !== 'yandex' || playing.trackId !== String(cur.trackId)) return;
     progressStore.set(cur.albumId, {
       trackId: cur.trackId,
       positionSec: pos,
@@ -161,8 +165,8 @@ const progressTimer = setInterval(() => {
 }, 15_000);
 progressTimer.unref?.();
 
-// Next-track prefetch: warm the signed URL of the upcoming Yandex track
-// shortly before the current one ends (less gap, fewer expired URLs).
+// Next-track prefetch: warm the signed URL of the upcoming track shortly
+// before the current one ends (less gap, fewer expired URLs).
 let prefetchKey = null;
 let prefetchCount = 0;
 const prefetchTimer = setInterval(() => {
@@ -171,7 +175,8 @@ const prefetchTimer = setInterval(() => {
     if (snap?.transport?.state !== 'PLAYING') return;
     const cur = queue.current();
     if (!cur?.trackId) return;
-    if (playingYandexTrackId(snap?.track?.uri) !== String(cur.trackId)) return;
+    const playing = parseStreamUri(snap?.track?.uri);
+    if (!playing || playing.trackId !== String(cur.trackId) || playing.provider !== (cur.provider || 'yandex')) return;
     const dur = Number(snap.durationSec || 0);
     const pos = Number(snap.positionSec || 0);
     if (!dur || dur < 45 || dur - pos > 35) return;
@@ -179,11 +184,14 @@ const prefetchTimer = setInterval(() => {
     if (nextIndex === -1) return;
     const nextItem = queue.snapshot().items[nextIndex];
     if (!nextItem?.trackId) return;
-    const key = `${cur.trackId}->${nextItem.trackId}`;
+    const nextProvider = nextItem.provider || 'yandex';
+    const providerClient = nextProvider === 'zvuk' ? zvukClient : yandexClient;
+    if (!providerClient?.enabled) return;
+    const key = `${cur.provider || 'yandex'}:${cur.trackId}->${nextProvider}:${nextItem.trackId}`;
     if (prefetchKey === key) return;
     prefetchKey = key;
-    const { promise, release } = yandexClient.resolve(String(nextItem.trackId));
-    log(`[PREFETCH] warming next track ${nextItem.trackId}`);
+    const { promise, release } = providerClient.resolve(String(nextItem.trackId));
+    log(`[PREFETCH] warming next ${nextProvider} track ${nextItem.trackId}`);
     promise
       .then(() => {
         prefetchCount += 1;
@@ -256,12 +264,13 @@ handleTrackEnd = async (info) => {
   }
 };
 
-const api = createApi({ yandexClient, yandexCatalog, lossless, stationStore, radioRecord, promoDJ, podcasts, podcastFeedStore: feedStore, progressStore, podcastProgressStore, controller, queue, player, state, events, config });
+const api = createApi({ yandexClient, yandexCatalog, zvukClient, lossless, stationStore, radioRecord, promoDJ, podcasts, podcastFeedStore: feedStore, progressStore, podcastProgressStore, controller, queue, player, state, events, config });
 const staticHandler = createStaticHandler({ root: path.join(PROJECT_ROOT, 'frontend', 'dist'), log, enabled: !config.uiDisabled });
 
 const admin = createAdmin({
   client: yandexClient,
   yandexCatalog,
+  zvukClient,
   config,
   getRuntime: () => ({ ssdp: ssdp.stats(), streamRefresh: { ...getYandexStreamMetrics(), prefetches: prefetchCount } }),
 });

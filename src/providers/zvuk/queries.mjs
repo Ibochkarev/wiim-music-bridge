@@ -7,12 +7,16 @@ export const COLLECTION_TRACKS = `query{collection{tracks(orderBy:dateAdded,orde
 export const COLLECTION_PLAYLISTS = `query{collection{playlists{id}}}`;
 
 export const GET_TRACKS = `query($ids:[ID!]!){getTracks(ids:$ids){${TRACK_FIELDS}}}`;
-export const GET_PLAYLISTS = `query($ids:[ID!]!){getPlaylists(ids:$ids){id title userId}}`;
+export const GET_PLAYLISTS = `query($ids:[ID!]!){getPlaylists(ids:$ids){id title userId image{src}}}`;
 export const PLAYLIST_TRACKS = `query($id:ID!,$limit:Int,$offset:Int){playlistTracks(id:$id,limit:$limit,offset:$offset){${TRACK_FIELDS}}}`;
 export const RELEASE_TRACKS = `query($ids:[ID!]!){getReleases(ids:$ids){tracks{${TRACK_FIELDS}}}}`;
 export const ARTIST_TRACKS = `query($ids:[ID!]!,$offset:Int,$limit:Int){getArtists(ids:$ids){popularTracks(offset:$offset,limit:$limit){${TRACK_FIELDS}}}}`;
 export const LISTENING_HISTORY = `query{listeningHistory(limit:200,offset:0){lastListeningDttm mediaContent{... on Track{id}}}}`;
 export const MEDIA_STREAMS = `query($ids:[ID!]!){mediaContents(ids:$ids){... on Track{stream{high mid flac}}}}`;
+
+// Mutations are never retried: adding an item twice is not harmless.
+export const COLLECTION_ADD = `mutation($id:ID!,$type:CollectionItemType!){collection{addItem(id:$id,type:$type)}}`;
+export const COLLECTION_REMOVE = `mutation($id:ID!,$type:CollectionItemType!){collection{removeItem(id:$id,type:$type)}}`;
 
 /** One searchable section: GraphQL field, cursor variable and item fields. */
 export const SEARCH_KINDS = [

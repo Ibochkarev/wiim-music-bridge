@@ -1,6 +1,9 @@
 import { log, warn } from '../utils/log.mjs';
 import { ErrorCode, MusicKind, ProviderId } from './enums.mjs';
 
+// Zvuk provider page size: the API does not report totals, so one page per request.
+const ZVUK_PAGE_SIZE = 25;
+
 /**
  * Fetches one window of search results across provider pages. Provider
  * pages have a fixed size per result type (tracks 20, others 10), so a
@@ -41,9 +44,9 @@ export async function searchPage(fetchPage, offset, limit, providerPageSize) {
  * All routes require auth (enforced by the HTTP server) except SSE is also
  * handled there.
  *
- * @param {{ yandexClient: any, yandexCatalog?: any, lossless?: any, stationStore?: any, radioRecord?: any, promoDJ?: any, podcasts?: any, podcastFeedStore?: any, progressStore?: any, podcastProgressStore?: any, controller: any, queue: any, player: any, state: any, events: any, config: any }} deps
+ * @param {{ yandexClient: any, yandexCatalog?: any, zvukClient?: any, lossless?: any, stationStore?: any, radioRecord?: any, promoDJ?: any, podcasts?: any, podcastFeedStore?: any, progressStore?: any, podcastProgressStore?: any, controller: any, queue: any, player: any, state: any, events: any, config: any }} deps
  */
-export function createApi({ yandexClient, yandexCatalog, lossless, stationStore, radioRecord, promoDJ, podcasts, podcastFeedStore, progressStore, podcastProgressStore, controller, queue, player, state, events, config }) {
+export function createApi({ yandexClient, yandexCatalog, zvukClient, lossless, stationStore, radioRecord, promoDJ, podcasts, podcastFeedStore, progressStore, podcastProgressStore, controller, queue, player, state, events, config }) {
   /**
    * @param {import('node:http').ServerResponse} res
    * @param {number} status
@@ -151,6 +154,89 @@ export function createApi({ yandexClient, yandexCatalog, lossless, stationStore,
       cover: p.cover || null,
       trackCount: p.track_count ?? null,
     };
+  }
+
+  /**
+   * Maps a Zvuk track to the API item shape.
+   * @param {any} t
+   * @param {Set<string>} [likedIds] known liked track ids
+   */
+  function zvukTrackItem(t, likedIds) {
+    const id = String(t.track_id || t.id);
+    return {
+      id: `zvuk:track:${id}`,
+      provider: ProviderId.ZVUK,
+      kind: MusicKind.TRACK,
+      trackId: id,
+      albumId: t.album_id ? String(t.album_id) : null,
+      title: t.title || '',
+      artist: t.artist || '',
+      album: t.album || null,
+      cover: t.cover || null,
+      durationSec: t.duration_sec ?? null,
+      liked: likedIds && likedIds.has(id) ? true : undefined,
+    };
+  }
+
+  /** @param {any} a */
+  function zvukAlbumItem(a) {
+    return {
+      id: `zvuk:album:${a.id}`,
+      provider: ProviderId.ZVUK,
+      kind: MusicKind.ALBUM,
+      albumId: String(a.id),
+      title: a.title || '',
+      artist: a.artist || '',
+      cover: a.cover || null,
+      trackCount: a.track_count ?? null,
+    };
+  }
+
+  /** @param {any} a */
+  function zvukArtistItem(a) {
+    return {
+      id: `zvuk:artist:${a.id}`,
+      provider: ProviderId.ZVUK,
+      kind: MusicKind.ARTIST,
+      artistId: String(a.id),
+      title: a.name || '',
+      cover: a.cover || null,
+    };
+  }
+
+  /** @param {any} p */
+  function zvukPlaylistItem(p) {
+    return {
+      id: `zvuk:playlist:${p.id}`,
+      provider: ProviderId.ZVUK,
+      kind: MusicKind.PLAYLIST,
+      playlistId: String(p.id),
+      title: p.title || '',
+      cover: p.cover || null,
+      trackCount: p.track_count ?? null,
+    };
+  }
+
+  /**
+   * Maps a Zvuk track page to the API list shape.
+   * @param {{ tracks?: any[], total?: number }} data
+   * @param {Set<string>} [likedIds]
+   */
+  function zvukTrackPage(data, likedIds) {
+    const items = (data.tracks || []).map((t) => zvukTrackItem(t, likedIds));
+    return { items, total: Number(data.total ?? items.length) };
+  }
+
+  /**
+   * Liked track ids for marking search/detail items; empty when unavailable.
+   * @returns {Promise<Set<string>>}
+   */
+  async function zvukLikedSet() {
+    try {
+      return new Set(await zvukClient.likedIds());
+    } catch {
+      return new Set();
+    }
   }
 
   /**
@@ -448,6 +534,87 @@ export function createApi({ yandexClient, yandexCatalog, lossless, stationStore,
           const code = /blocked address/i.test(e.message) ? ErrorCode.SSRF_BLOCKED : ErrorCode.SOURCE_UNAVAILABLE;
           return fail(res, 400, code, e.message), true;
         }
+      }
+
+      // ---- Zvuk ----
+      if (zvukClient && req.method === 'GET' && pathname === '/api/zvuk/status') {
+        return (
+          ok(res, {
+            provider: {
+              id: ProviderId.ZVUK,
+              enabled: zvukClient.enabled,
+              // The Zvuk API does not expose the account name: optional label.
+              account: config.zvukAccountName || 'Zvuk',
+              quality: zvukClient.quality,
+              stats: zvukClient.stats(),
+            },
+          }),
+          true
+        );
+      }
+      if (zvukClient && req.method === 'GET' && pathname === '/api/zvuk/collection') {
+        const [liked, playlists, history] = await Promise.all([zvukClient.liked(0, 25), zvukClient.playlists(0, 50), zvukClient.history(0, 25)]);
+        const likedIds = await zvukLikedSet();
+        /**
+         * Maps one provider list to an API section.
+         * @param {any} data
+         * @param {string} listKey
+         * @param {(item: any) => any} map
+         */
+        const section = (data, listKey, map) => ({ items: (data[listKey] || []).map(map), total: Number(data.total || 0) });
+        return (
+          ok(res, {
+            liked: section(liked, 'tracks', (t) => ({ ...zvukTrackItem(t, likedIds), liked: true })),
+            playlists: section(playlists, 'playlists', zvukPlaylistItem),
+            history: section(history, 'tracks', (t) => zvukTrackItem(t, likedIds)),
+          }),
+          true
+        );
+      }
+      if (zvukClient && req.method === 'GET' && pathname === '/api/zvuk/playlists') {
+        const { offset, limit } = pageArgs(url);
+        const data = await zvukClient.playlists(offset, limit);
+        return ok(res, { items: (data.playlists || []).map(zvukPlaylistItem), total: Number(data.total || 0), offset, limit }), true;
+      }
+      if (zvukClient && req.method === 'GET' && pathname === '/api/zvuk/search') {
+        const q = (url.searchParams.get('q') || '').trim().slice(0, 200);
+        if (!q) return fail(res, 400, ErrorCode.MISSING_QUERY, 'q is required'), true;
+        const type = url.searchParams.get('type') || 'track';
+        const { offset, limit } = pageArgs(url);
+        // One provider page per request: the API does not report a total, so a
+        // short page is the only reliable end-of-results signal.
+        const view = {
+          track: { kind: 'track', key: 'tracks', map: zvukTrackItem },
+          album: { kind: 'album', key: 'albums', map: zvukAlbumItem },
+          artist: { kind: 'artist', key: 'artists', map: zvukArtistItem },
+          playlist: { kind: 'playlist', key: 'playlists', map: zvukPlaylistItem },
+        }[type] || { kind: 'track', key: 'tracks', map: zvukTrackItem };
+        const pageIndex = Math.floor(offset / ZVUK_PAGE_SIZE);
+        const within = offset - pageIndex * ZVUK_PAGE_SIZE;
+        const data = await zvukClient.search(q, { kind: view.kind, page: pageIndex, limit: ZVUK_PAGE_SIZE });
+        const likedIds = view.kind === 'track' ? await zvukLikedSet() : undefined;
+        const all = (data[view.key] || []).map((item) => view.map(item, likedIds));
+        const items = all.slice(within, within + limit);
+        const total = all.length < ZVUK_PAGE_SIZE ? offset + items.length : offset + items.length + 1;
+        return ok(res, { items, total, offset, limit }), true;
+      }
+      const zvukDetailMatch = /^\/api\/zvuk\/(album|artist|playlist)\/([A-Za-z0-9_-]+)$/.exec(pathname);
+      if (zvukClient && zvukDetailMatch && req.method === 'GET') {
+        const { offset, limit } = pageArgs(url);
+        const fetchers = {
+          album: (id, o, l) => zvukClient.album(id, o, l),
+          artist: (id, o, l) => zvukClient.artist(id, o, l),
+          playlist: (id, o, l) => zvukClient.playlist(id, o, l),
+        };
+        const data = await fetchers[zvukDetailMatch[1]](zvukDetailMatch[2], offset, limit);
+        return ok(res, { title: '', cover: null, ...zvukTrackPage(data, await zvukLikedSet()), offset, limit }), true;
+      }
+      if (zvukClient && req.method === 'POST' && (pathname === '/api/zvuk/like' || pathname === '/api/zvuk/unlike')) {
+        const id = (url.searchParams.get('id') || '').trim();
+        if (!/^[A-Za-z0-9_-]{1,64}$/.test(id)) return fail(res, 400, ErrorCode.INVALID_ITEM, 'valid track id is required'), true;
+        const liked = pathname.endsWith('/like');
+        const data = liked ? await zvukClient.like(id) : await zvukClient.unlike(id);
+        return ok(res, { id, liked, data }), true;
       }
 
       // ---- Playback ----

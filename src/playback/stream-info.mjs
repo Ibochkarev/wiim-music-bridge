@@ -28,6 +28,23 @@ export function describeStream(uri, deps = {}) {
     };
   }
 
+  // Zvuk: the proxy records codec/bitrate for every stream it serves.
+  const zvuk = /\/zvuk\/stream\/([^/?#]+)/.exec(uri);
+  if (zvuk) {
+    const id = decodeURIComponent(zvuk[1]);
+    const entry = recent.find((s) => !s.error && String(s.trackId) === id);
+    return {
+      provider: 'zvuk',
+      codec: entry?.codec ?? null,
+      mime: entry?.contentType ?? null,
+      sampleRate: null,
+      bitDepth: null,
+      bitrateKbps: entry?.bitrate ?? null,
+      lossless: entry?.codec ? String(entry.codec).startsWith('flac') : null,
+      label: 'Zvuk',
+    };
+  }
+
   // Lossless Radio: curated/user station probe (codec, resolution).
   const lossless = /\/stream\/lossless\/([^/?#]+)/.exec(uri);
   if (lossless) {

@@ -6,9 +6,9 @@ import { getRecentStreams } from '../streaming/diagnostics.mjs';
  * Admin routes are protected by HTTP Basic auth when a password is configured
  * (handled by the HTTP server before dispatch).
  *
- * @param {{ client: any, yandexCatalog: any, config: any, getRuntime?: () => any }} deps
+ * @param {{ client: any, yandexCatalog: any, zvukClient?: any, config: any, getRuntime?: () => any }} deps
  */
-export function createAdmin({ client, yandexCatalog, config, getRuntime }) {
+export function createAdmin({ client, yandexCatalog, zvukClient, config, getRuntime }) {
   const startedAt = Date.now();
 
   /**
@@ -36,6 +36,7 @@ export function createAdmin({ client, yandexCatalog, config, getRuntime }) {
       language: config.language,
       adminAuth: Boolean(config.adminPassword),
       yandex: client.stats(),
+      zvuk: zvukClient ? { ...zvukClient.stats(), account: config.zvukAccountName || 'Zvuk' } : null,
       ssdp: runtime.ssdp || null,
       streamRefresh: runtime.streamRefresh || null,
       recentStreams: getRecentStreams().slice(0, 5),

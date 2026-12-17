@@ -1,7 +1,8 @@
 import { computed, ref } from 'vue';
 import { api } from '../services/api';
-import { EventName } from '../types/enums';
+import { EventName, ProviderId } from '../types/enums';
 import type { Device, PlaybackState, QueueSnapshot } from '../types/api';
+import { parseStreamUri } from '../utils/stream-uri';
 import { useToast } from './useToast';
 
 // Shared player state: one SSE connection and one source of truth for all views.
@@ -77,23 +78,23 @@ export function usePlayer() {
 
   /** Queue entry matching the track the renderer is actually playing (for artwork). */
   const currentQueueItem = computed(() => {
-    const uri = playback.value?.track?.uri ?? '';
-    const match = /\/yandex\/stream\/([^/?#]+)/.exec(uri);
-    if (!match) return null;
-    const trackId = decodeURIComponent(match[1]);
-    return queue.value?.items.find((i) => String(i.trackId) === trackId) ?? null;
+    const source = parseStreamUri(playback.value?.track?.uri);
+    if (!source) return null;
+    return (
+      queue.value?.items.find(
+        (i) => String(i.trackId) === source.trackId && (i.provider || ProviderId.Yandex) === source.provider
+      ) ?? null
+    );
   });
 
   /**
-   * Yandex track id of what is playing, even when the track is not in our
+   * Provider track id of what is playing, even when the track is not in our
    * queue (e.g. started from WiiM Home): parsed from the stream URI, so
    * actions like "like" stay available for queue-less playback.
    */
   const currentTrackId = computed(() => {
     if (currentQueueItem.value?.trackId) return String(currentQueueItem.value.trackId);
-    const uri = playback.value?.track?.uri ?? '';
-    const match = /\/yandex\/stream\/([^/?#]+)/.exec(uri);
-    return match ? decodeURIComponent(match[1]) : null;
+    return parseStreamUri(playback.value?.track?.uri)?.trackId ?? null;
   });
 
   /**

@@ -32,6 +32,22 @@ test('Yandex stream without healthy diagnostics has no invented quality', () => 
   assert.equal(streamInfoLabel(info), 'Audio');
 });
 
+test('Zvuk stream uses recorded codec and stays explicit without diagnostics', () => {
+  const info = describeStream('http://192.0.2.10:8899/zvuk/stream/12181204', {
+    recentStreams: () => [{ trackId: '12181204', codec: 'flac-mp4', contentType: 'audio/mp4' }],
+  });
+  assert.equal(info.provider, 'zvuk');
+  assert.equal(info.codec, 'flac-mp4');
+  assert.equal(info.mime, 'audio/mp4');
+  assert.equal(info.lossless, true);
+  assert.equal(info.label, 'Zvuk');
+
+  const empty = describeStream('http://192.0.2.10:8899/zvuk/stream/1', {});
+  assert.equal(empty.codec, null);
+  assert.equal(empty.lossless, null);
+  assert.equal(streamInfoLabel(empty), 'Audio');
+});
+
 test('Lossless stream reads codec and resolution from the station probe', () => {
   const info = describeStream('http://192.0.2.10:8899/stream/lossless/radio%20calico', {
     lossless: {

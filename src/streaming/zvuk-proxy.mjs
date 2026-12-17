@@ -3,11 +3,6 @@ import { createStreamMetrics, serveProviderStream } from './provider-proxy.mjs';
 const ZVUK_SUFFIXES = ['zvuk.com'];
 const metrics = createStreamMetrics();
 
-/** @returns {{ refreshAttempts: number, refreshSuccess: number, lastRefreshAt: string|null }} */
-export function getZvukStreamMetrics() {
-  return { ...metrics };
-}
-
 /**
  * Proxies a resolved Zvuk stream without transcoding. Zvuk serves FLAC inside
  * an MP4 container (audio/mp4) and MP3 as audio/mpeg; both are passed through.

@@ -9,6 +9,9 @@ import type {
   PlaybackStateResponse,
   QueueSnapshot,
   ServerStatus,
+  ZvukCollectionResponse,
+  ZvukListResponse,
+  ZvukStatusResponse,
 } from '../types/api';
 
 export class ApiError extends Error {
@@ -156,6 +159,20 @@ export const api = {
 
   likeTrack: (id: string) => request('/admin/yandex/like?id=' + encodeURIComponent(id), { method: 'POST' }),
   unlikeTrack: (id: string) => request('/admin/yandex/unlike?id=' + encodeURIComponent(id), { method: 'POST' }),
+
+  // Zvuk
+  zvukStatus: () => request<ZvukStatusResponse>('/api/zvuk/status'),
+  zvukCollection: () => request<ZvukCollectionResponse>('/api/zvuk/collection'),
+  zvukSearch: (q: string, type: string, offset = 0, limit = 25) =>
+    request<MusicList>(`/api/zvuk/search?q=${encodeURIComponent(q)}&type=${type}&offset=${offset}&limit=${limit}`),
+  zvukAlbum: (id: string, offset = 0, limit = 50) =>
+    request<ZvukListResponse>(`/api/zvuk/album/${id}?offset=${offset}&limit=${limit}`),
+  zvukArtist: (id: string, offset = 0, limit = 50) =>
+    request<ZvukListResponse>(`/api/zvuk/artist/${id}?offset=${offset}&limit=${limit}`),
+  zvukPlaylist: (id: string, offset = 0, limit = 50) =>
+    request<ZvukListResponse>(`/api/zvuk/playlist/${id}?offset=${offset}&limit=${limit}`),
+  zvukLike: (id: string) => request('/api/zvuk/like?id=' + encodeURIComponent(id), { method: 'POST' }),
+  zvukUnlike: (id: string) => request('/api/zvuk/unlike?id=' + encodeURIComponent(id), { method: 'POST' }),
 
   // PromoDJ
   promodjTop100: (offset = 0, limit = 25, period = '1y') => request<any>(`/api/promodj/top100?offset=${offset}&limit=${limit}&period=${period}`),

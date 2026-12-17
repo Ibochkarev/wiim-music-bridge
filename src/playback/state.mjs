@@ -1,4 +1,5 @@
 import { unescapeXml } from '../wiim/upnp.mjs';
+import { parseStreamUri } from './stream-uri.mjs';
 
 /**
  * Parses UPnP time "H:MM:SS" or "HH:MM:SS.mmm" into seconds.
@@ -101,8 +102,8 @@ export function createPlaybackState({ controller, queue, events, log, pollMs = 2
       const ti = await controller.av('GetTransportInfo');
       const pi = await controller.av('GetPositionInfo');
       const uri = pi.TrackURI || '';
-      const streamMatch = /\/yandex\/stream\/([^/?#]+)/.exec(uri);
-      const trackId = streamMatch ? decodeURIComponent(streamMatch[1]) : null;
+      const stream = parseStreamUri(uri);
+      const trackId = stream ? stream.trackId : null;
       const podcastMatch = /\/stream\/podcasts\/([^/?#]+)/.exec(uri);
       let podcastId = null;
       if (podcastMatch) {

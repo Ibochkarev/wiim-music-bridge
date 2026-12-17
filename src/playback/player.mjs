@@ -9,11 +9,13 @@ import { formatSec } from './state.mjs';
  */
 export function createPlayer({ controller, queue, state, config }) {
   /**
-   * @param {string} trackId
+   * Stream URL for a queue/catalog item.
+   * @param {{ provider?: string, trackId: string }} item
    * @returns {string}
    */
-  function streamUrl(trackId) {
-    return `${config.baseUrl}/yandex/stream/${encodeURIComponent(trackId)}`;
+  function streamUrl(item) {
+    const route = item?.provider === 'zvuk' ? 'zvuk' : 'yandex';
+    return `${config.baseUrl}/${route}/stream/${encodeURIComponent(item?.trackId)}`;
   }
 
   /**
@@ -22,7 +24,7 @@ export function createPlayer({ controller, queue, state, config }) {
    * @returns {string}
    */
   function didlFor(item) {
-    const url = streamUrl(item.trackId);
+    const url = streamUrl(item);
     return (
       `<?xml version="1.0" encoding="UTF-8"?>` +
       `<DIDL-Lite xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:upnp="urn:schemas-upnp-org:metadata-1-0/upnp/" xmlns="urn:schemas-upnp-org:metadata-1-0/DIDL-Lite/">` +
@@ -150,7 +152,7 @@ export function createPlayer({ controller, queue, state, config }) {
   async function playItem(item) {
     if (!item) throw new Error('Nothing to play');
     await controller.av('SetAVTransportURI', {
-      CurrentURI: streamUrl(item.trackId),
+      CurrentURI: streamUrl(item),
       CurrentURIMetaData: didlFor(item),
     });
     await controller.av('Play', { Speed: 1 });

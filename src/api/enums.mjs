@@ -31,6 +31,7 @@ export const MusicKind = Object.freeze({
 /** Music providers. */
 export const ProviderId = Object.freeze({
   YANDEX: 'yandex',
+  ZVUK: 'zvuk',
 });
 
 /** Audio quality labels. `Lossless Verified` is intentionally absent until

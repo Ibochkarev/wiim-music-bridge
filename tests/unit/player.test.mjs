@@ -43,6 +43,13 @@ test('playNow adds the item and sends SetAVTransportURI + Play', async () => {
   assert.match(controller.calls[0][2].CurrentURIMetaData, /<dc:title>Song<\/dc:title>/);
 });
 
+test('Zvuk queue items stream through /zvuk/stream', async () => {
+  const { controller, player } = setup();
+  await player.playNow({ trackId: '12181204', title: 'Song', provider: 'zvuk' });
+  const uri = controller.calls[0][2].CurrentURI;
+  assert.equal(uri, 'http://192.0.2.10:8899/zvuk/stream/12181204');
+});
+
 test('playList replaces the queue and next walks the list', async () => {
   const { queue, player } = setup();
   queue.add({ trackId: 'old', title: 'Old' });

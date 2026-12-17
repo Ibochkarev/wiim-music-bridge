@@ -7,6 +7,7 @@
 | `YANDEX_MUSIC_TOKEN` | — | — | OAuth-токен Яндекс Музыки (обязателен для провайдера) |
 | `ZVUK_TOKEN` | — | — | Токен Звука: значение cookie `auth` с zvuk.com (включает провайдера) |
 | `ZVUK_QUALITY` | — | `lossless` | `lossless` (FLAC при наличии, иначе MP3) / `high` (320) / `normal` (128) |
+| `ZVUK_ACCOUNT_NAME` | — | пусто | Отображаемое имя аккаунта Звука (API его не отдаёт), в UI показывается `Zvuk` |
 | `WMB_HOST` | `--host` | `0.0.0.0` | Bind-адрес HTTP/SSDP |
 | `WMB_ADVERTISE_IP` | `--advertise-ip` | авто | LAN-IP в LOCATION/DIDL; задать при VPN |
 | `WMB_PORT` | `--port` | `8899` | HTTP-порт |

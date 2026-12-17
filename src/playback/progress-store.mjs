@@ -1,23 +1,19 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import { parseStreamUri } from './stream-uri.mjs';
 
 /**
- * Extracts the Yandex track id from a stream URI of the form
- * `/yandex/stream/<trackId>` (the same shape the playback state parses).
- * Returns null for radio/podcast/other URIs — the progress tracker uses
- * this to avoid attributing a radio position to a stale queue item.
+ * Extracts the provider track id from a stream URI of the form
+ * `/yandex/stream/<trackId>` or `/zvuk/stream/<trackId>` (the same shape the
+ * playback state parses). Returns null for radio/podcast/other URIs — the
+ * progress tracker uses this to avoid attributing a radio position to a stale
+ * queue item.
  *
  * @param {string} [uri]
  * @returns {string|null}
  */
-export function playingYandexTrackId(uri) {
-  const m = /\/yandex\/stream\/([^/?#]+)/.exec(String(uri || ''));
-  if (!m) return null;
-  try {
-    return decodeURIComponent(m[1]);
-  } catch {
-    return m[1];
-  }
+export function playingTrackId(uri) {
+  return parseStreamUri(uri)?.trackId ?? null;
 }
 
 /**
