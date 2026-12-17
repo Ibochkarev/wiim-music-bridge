@@ -545,7 +545,7 @@ export function createApi({ yandexClient, yandexCatalog, zvukClient, lossless, s
               id: ProviderId.ZVUK,
               enabled: zvukClient.enabled,
               // The Zvuk API does not expose the account name: optional label.
-              account: config.zvukAccountName || 'Zvuk',
+              account: config.zvukAccountName || '',
               quality: zvukClient.quality,
               stats: zvukClient.stats(),
             },

@@ -95,7 +95,7 @@ test('GET /api/zvuk/status reports the provider', async () => {
   assert.equal(handled, true);
   assert.equal(data.provider.id, 'zvuk');
   assert.equal(data.provider.enabled, true);
-  assert.equal(data.provider.account, 'Zvuk');
+  assert.equal(data.provider.account, '');
   assert.equal(data.provider.quality, 'lossless');
 });
 

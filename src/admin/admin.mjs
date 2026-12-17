@@ -36,7 +36,7 @@ export function createAdmin({ client, yandexCatalog, zvukClient, config, getRunt
       language: config.language,
       adminAuth: Boolean(config.adminPassword),
       yandex: client.stats(),
-      zvuk: zvukClient ? { ...zvukClient.stats(), account: config.zvukAccountName || 'Zvuk' } : null,
+      zvuk: zvukClient ? { ...zvukClient.stats(), account: config.zvukAccountName || '' } : null,
       ssdp: runtime.ssdp || null,
       yandexStreamRefresh: runtime.yandexStreamRefresh || null,
       zvukStreamRefresh: runtime.zvukStreamRefresh || null,

@@ -173,8 +173,8 @@ onMounted(() => {
   <div class="stack narrow">
     <header class="provider-head">
       <h2 class="section-title">{{ t('zvuk.title') }}</h2>
-      <span v-if="status?.enabled" class="chip">{{ status.account || 'Zvuk' }} · {{ t('zvuk.quality') }}: {{ status.quality }}</span>
-      <span v-else class="chip muted">{{ t('zvuk.disabled') }}</span>
+      <span v-if="status?.enabled" class="chip">{{ status.account || t('zvuk.title') }} · {{ t('zvuk.quality') }}: {{ status.quality }}</span>
+      <span v-else-if="status" class="chip muted">{{ t('zvuk.disabled') }}</span>
     </header>
 
     <div class="tabs" role="tablist">

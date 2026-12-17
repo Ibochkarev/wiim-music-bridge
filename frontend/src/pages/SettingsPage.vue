@@ -73,9 +73,9 @@ onMounted(async () => {
       <h2 class="section-title">{{ t('settings.providers') }}</h2>
       <dl class="info">
         <dt>{{ t('settings.zvuk') }}</dt>
-        <dd>{{ status?.zvuk?.enabled ? t('settings.authEnabled') : t('zvuk.disabled') }}</dd>
+        <dd>{{ status?.zvuk?.enabled ? t('settings.authEnabled') : status ? t('zvuk.disabled') : '—' }}</dd>
         <dt>{{ t('settings.account') }}</dt>
-        <dd>{{ status?.zvuk?.account ?? 'Zvuk' }}</dd>
+        <dd>{{ status?.zvuk?.account || t('zvuk.title') }}</dd>
         <dt>{{ t('settings.quality') }}</dt>
         <dd class="mono">{{ status?.zvuk?.quality ?? '—' }}</dd>
       </dl>
