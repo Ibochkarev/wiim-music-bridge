@@ -62,6 +62,20 @@ test('queue is persisted across instances', () => {
   assert.equal(q2.current().trackId, '2');
 });
 
+test('queue ids stay unique when the same catalog item is added twice', () => {
+  const q = createQueue({ cacheDir: tmpDir() });
+  const item = { id: 'zvuk:track:1', trackId: '1', title: 'T', provider: 'zvuk' };
+  const a = q.add(item);
+  const b = q.add(item);
+  assert.notEqual(a.id, b.id);
+  assert.equal(a.trackId, '1');
+  q.remove(a.id);
+  assert.deepEqual(q.snapshot().items.map((i) => i.id), [b.id]);
+  q.replaceAll([item, item], 0);
+  const ids = q.snapshot().items.map((i) => i.id);
+  assert.equal(new Set(ids).size, 2);
+});
+
 test('syncFromUri aligns the cursor with the playing track', () => {
   const q = createQueue({ cacheDir: tmpDir() });
   q.add(track(10));

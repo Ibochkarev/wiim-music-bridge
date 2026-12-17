@@ -262,6 +262,29 @@ test('playlists map image covers', async () => {
   assert.equal(data.playlists[0].owner, '7');
 });
 
+test('relative image paths resolve against the Zvuk origin', async () => {
+  const fetchImpl = makeFetch([
+    [
+      /search\(/,
+      () =>
+        jsonResponse({
+          data: {
+            search: {
+              tracks: {
+                page: {},
+                items: [
+                  { id: 1, title: 'T', duration: 1, artists: [], release: { id: 2, title: 'A', image: { src: '/static/avatar/release/1.png' } } },
+                ],
+              },
+            },
+          },
+        }),
+    ],
+  ]);
+  const result = await client(fetchImpl).search('q');
+  assert.equal(result.tracks[0].cover, 'https://zvuk.com/static/avatar/release/1.png');
+});
+
 test('disabled client rejects without a request', async () => {
   let called = 0;
   const c = createZvukClient({ zvukToken: '', zvukEnabled: false, fetchImpl: async () => (called++, jsonResponse({})) });

@@ -120,7 +120,8 @@ function delay(ms, signal) {
 }
 
 /**
- * Zvuk image URLs carry a {size} placeholder (e.g. `...&size={size}&type=release`).
+ * Zvuk image URLs carry a {size} placeholder and can be relative
+ * (`/static/avatar/...`), so resolve them against the Zvuk origin.
  * @param {string|undefined} src
  * @param {string} [size]
  * @returns {string|null}
@@ -128,7 +129,11 @@ function delay(ms, signal) {
 function imageUrl(src, size = '600x600') {
   const raw = String(src || '');
   if (!raw) return null;
-  return raw.includes('{size}') ? raw.replace('{size}', size) : raw;
+  const sized = raw.includes('{size}') ? raw.replace('{size}', size) : raw;
+  if (/^https?:\/\//i.test(sized)) return sized;
+  if (sized.startsWith('//')) return `https:${sized}`;
+  if (sized.startsWith('/')) return `https://zvuk.com${sized}`;
+  return null;
 }
 
 /**

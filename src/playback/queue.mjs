@@ -42,7 +42,9 @@ export function createQueue({ cacheDir, events, log }) {
    * @param {{ provider?: string, trackId: string, title: string, artist?: string, album?: string, cover?: string|null, durationSec?: number|null, waveStation?: string, zvukWave?: any }} item
    */
   function add(item) {
-    const entry = { id: randomUUID().slice(0, 8), provider: item.provider || 'yandex', ...item };
+    // Catalog fields first: the queue's own id must stay unique even when the
+    // same track is added twice (ids are Vue keys and removal handles).
+    const entry = { ...item, id: randomUUID().slice(0, 8), provider: item.provider || 'yandex' };
     items.push(entry);
     emit();
     return entry;
@@ -57,7 +59,7 @@ export function createQueue({ cacheDir, events, log }) {
    */
   function replaceAll(list, startIndex = 0) {
     const valid = (Array.isArray(list) ? list : []).filter((i) => i && i.trackId && i.title);
-    items = valid.map((item) => ({ id: randomUUID().slice(0, 8), provider: item.provider || 'yandex', ...item }));
+    items = valid.map((item) => ({ ...item, id: randomUUID().slice(0, 8), provider: item.provider || 'yandex' }));
     currentIndex = items.length ? Math.max(0, Math.min(items.length - 1, Number(startIndex) || 0)) : -1;
     emit();
     return snapshot();
