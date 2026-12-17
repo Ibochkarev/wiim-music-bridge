@@ -5,7 +5,7 @@ import { friendlyError } from '../utils/errors';
 import { usePlayer } from './usePlayer';
 import { useToast } from './useToast';
 
-/** Shared track-list actions: play with list context, queue, Zvuk like toggle. */
+/** Shared track-list actions: play with list context, queue, Zvuk like/radio. */
 export function useTrackActions() {
   const player = usePlayer();
   const toast = useToast();
@@ -43,5 +43,18 @@ export function useTrackActions() {
     }
   }
 
-  return { playFrom, addToQueue, toggleZvukLike };
+  /** Plays entity radio for one Zvuk track. */
+  async function playTrackRadio(item: MusicItem): Promise<void> {
+    if (!item.trackId) return;
+    try {
+      const res = await api.zvukRadio('TRACK', item.trackId);
+      if (!res.items.length) return;
+      const context = { kind: 'radio', type: 'TRACK', id: item.trackId, session: res.session };
+      await player.playList(res.items.map((i) => ({ ...i, zvukWave: context })), 0);
+    } catch (e: any) {
+      toast.error(friendlyError(e, t));
+    }
+  }
+
+  return { playFrom, addToQueue, toggleZvukLike, playTrackRadio };
 }

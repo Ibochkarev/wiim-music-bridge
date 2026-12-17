@@ -116,6 +116,7 @@ const en = {
   'zvuk.collection': 'Collection',
   'zvuk.search': 'Search',
   'zvuk.wave': 'Wave',
+  'zvuk.radio': 'Radio',
   'zvuk.quality': 'Quality',
   'zvuk.disabled': 'Zvuk is not configured (set ZVUK_TOKEN in .env)',
 

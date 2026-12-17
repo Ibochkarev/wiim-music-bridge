@@ -38,6 +38,14 @@ function fakeClient(overrides = {}) {
     },
     artist: async (id) => ({ tracks: [track(6)], total: 1 }),
     playlist: async (id) => ({ tracks: [track(7)], total: 1 }),
+    wave: async (options = {}) => {
+      calls.push(['wave', options]);
+      return { tracks: [track(8)], session: 'zvuk-wave:1', batch: '1' };
+    },
+    radio: async (type, id, options = {}) => {
+      calls.push(['radio', type, id, options]);
+      return { tracks: [track(9)], session: `zvuk-radio:${type}:${id}:5`, batch: '0' };
+    },
     ...overrides,
   };
 }
@@ -56,7 +64,7 @@ test('browse root lists the collection and the search container', async () => {
   const catalog = createZvukCatalog({ client: fakeClient(), baseUrl, language: 'en' });
   catalog.setQuery('nirvana');
   const page = await catalog.browse('zvuk:root', 0, 50);
-  assert.equal(page.total, 2);
+  assert.equal(page.total, 3);
   assert.match(page.items.join(''), /zvuk:collection/);
   assert.match(page.items.join(''), /Search: nirvana/);
 });
@@ -83,9 +91,10 @@ test('browse playlists and history use the provider', async () => {
 test('browse album/artist/playlist dispatch by object id', async () => {
   const client = fakeClient();
   const catalog = createZvukCatalog({ client, baseUrl });
-  assert.equal(trackId((await catalog.browse('zvuk:album:42', 0, 10)).items[0]), '5');
-  assert.equal(trackId((await catalog.browse('zvuk:artist:43', 0, 10)).items[0]), '6');
-  assert.equal(trackId((await catalog.browse('zvuk:playlist:44', 0, 10)).items[0]), '7');
+  // The first item is the Radio container, tracks follow.
+  assert.equal(trackId((await catalog.browse('zvuk:album:42', 0, 10)).items[1]), '5');
+  assert.equal(trackId((await catalog.browse('zvuk:artist:43', 0, 10)).items[1]), '6');
+  assert.equal(trackId((await catalog.browse('zvuk:playlist:44', 0, 10)).items[1]), '7');
   assert.deepEqual(client.calls.find((c) => c[0] === 'album'), ['album', '42', 0, 10]);
 });
 
@@ -109,6 +118,34 @@ test('searchByType searches one category and remembers the query', async () => {
   assert.match(albums.items[0], /id="zvuk:album:a1"/);
   assert.equal(catalog.lastQuery, 'nirvana');
   assert.deepEqual(client.calls.at(-1), ['search', 'nirvana', { kind: 'album', limit: 25 }]);
+});
+
+test('discovery exposes wave and genres', async () => {
+  const catalog = createZvukCatalog({ client: fakeClient(), baseUrl });
+  const page = await catalog.browse('zvuk:discovery', 0, 50);
+  assert.match(page.items.join(''), /id="zvuk:wave"/);
+  assert.match(page.items.join(''), /id="zvuk:genres"/);
+});
+
+test('genres list and genre browse seed the wave', async () => {
+  const client = fakeClient();
+  const catalog = createZvukCatalog({ client, baseUrl });
+  const genres = await catalog.browse('zvuk:genres', 0, 50);
+  assert.match(genres.items.join(''), /zvuk:genre:rock/);
+  const page = await catalog.browse('zvuk:genre:rock', 0, 5);
+  assert.equal(page.items.length, 1);
+  assert.deepEqual(client.calls.at(-1), ['wave', { genres: ['rock'], limit: 5 }]);
+});
+
+test('album page prepends a Radio container and reuses its cursor', async () => {
+  const client = fakeClient();
+  const catalog = createZvukCatalog({ client, baseUrl });
+  const page = await catalog.browse('zvuk:album:42', 0, 10);
+  assert.match(page.items[0], /id="zvuk:radio:RELEASE:42"/);
+  await catalog.browse('zvuk:radio:RELEASE:42', 0, 5);
+  await catalog.browse('zvuk:radio:RELEASE:42', 0, 5);
+  const radioCalls = client.calls.filter((c) => c[0] === 'radio');
+  assert.equal(radioCalls[1][3].session, 'zvuk-radio:RELEASE:42:5');
 });
 
 test('disabled client produces a disabled catalog', () => {

@@ -223,6 +223,12 @@ export interface ZvukListResponse extends MusicList {
   cover?: string | null;
 }
 
+export interface ZvukWaveResponse {
+  ok: boolean;
+  items: MusicItem[];
+  session: string;
+}
+
 export interface CollectionResponse {
   ok: boolean;
   liked: MusicSection;

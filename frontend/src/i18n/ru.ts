@@ -117,6 +117,7 @@ const ru: Record<MessageKey, string> = {
   'zvuk.collection': 'Коллекция',
   'zvuk.search': 'Поиск',
   'zvuk.wave': 'Волна',
+  'zvuk.radio': 'Радио',
   'zvuk.quality': 'Качество',
   'zvuk.disabled': 'Звук не настроен (укажите ZVUK_TOKEN в .env)',
 

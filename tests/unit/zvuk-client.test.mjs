@@ -183,6 +183,63 @@ test('API errors are mapped to readable messages', async () => {
   await assert.rejects(() => cBig.search('q'), /too large/);
 });
 
+test('wave builds options from structured settings and sends pending feedback once', async () => {
+  const fetchImpl = makeFetch([
+    [
+      /personalWaveContent/,
+      () =>
+        jsonResponse({
+          data: {
+            personalWaveContent: [
+              { id: 1, title: 'W1', duration: 100, artists: [], release: { id: 3, title: 'A' } },
+              { id: 2, title: 'W2', duration: 100, artists: [], release: { id: 3, title: 'A' } },
+            ],
+          },
+        }),
+    ],
+  ]);
+  const c = client(fetchImpl);
+  const first = await c.wave({ genres: ['rock'], energy: 0.8, limit: 10 });
+  assert.equal(first.tracks.length, 2);
+  assert.equal(c.isWaveTrack('1'), true);
+  const vars = fetchImpl.calls[0].variables;
+  assert.equal(vars.first, 10, 'requested batch size is not clamped to 5');
+  assert.deepEqual(vars.options.genre, [{ name: 'rock', type: 'LVL1' }]);
+  assert.equal(vars.options.mood, 'energy:0.8,fun:0.5');
+  assert.equal(vars.options.language, undefined);
+  assert.equal(vars.contentInput, undefined);
+
+  c.waveFeedback('skip', '1', 30);
+  await c.wave({ limit: 5 });
+  assert.deepEqual(fetchImpl.calls[1].variables.contentInput, {
+    trackId: '1',
+    trackDuration: 100,
+    playDuration: 30,
+    isSkipped: true,
+  });
+  await c.wave({ limit: 5 });
+  assert.equal(fetchImpl.calls[2].variables.contentInput, undefined, 'feedback is consumed once');
+});
+
+test('radio keeps the cursor in the session string', async () => {
+  const fetchImpl = makeFetch([
+    [
+      /recommenderRadio/,
+      (vars) =>
+        jsonResponse({
+          data: { recommenderRadio: { cursor: String(vars.cursor + 5), tracks: [rawTrack(9)] } },
+        }),
+    ],
+  ]);
+  const c = client(fetchImpl);
+  const first = await c.radio('ARTIST', '77', { limit: 5 });
+  assert.equal(first.session, 'zvuk-radio:ARTIST:77:5');
+  const second = await c.radio('ARTIST', '77', { session: first.session, limit: 5 });
+  assert.equal(fetchImpl.calls[1].variables.cursor, 5);
+  assert.equal(second.session, 'zvuk-radio:ARTIST:77:10');
+  await assert.rejects(() => c.radio('BOGUS', '77'), /Unknown Zvuk radio entity/);
+});
+
 test('disabled client rejects without a request', async () => {
   let called = 0;
   const c = createZvukClient({ zvukToken: '', zvukEnabled: false, fetchImpl: async () => (called++, jsonResponse({})) });

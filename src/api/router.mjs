@@ -1,4 +1,5 @@
 import { log, warn } from '../utils/log.mjs';
+import { genreList } from '../providers/zvuk/genres.mjs';
 import { ErrorCode, MusicKind, ProviderId } from './enums.mjs';
 
 // Zvuk provider page size: the API does not report totals, so one page per request.
@@ -575,6 +576,36 @@ export function createApi({ yandexClient, yandexCatalog, zvukClient, lossless, s
         const { offset, limit } = pageArgs(url);
         const data = await zvukClient.playlists(offset, limit);
         return ok(res, { items: (data.playlists || []).map(zvukPlaylistItem), total: Number(data.total || 0), offset, limit }), true;
+      }
+      if (zvukClient && req.method === 'GET' && pathname === '/api/zvuk/genres') {
+        return ok(res, { genres: genreList() }), true;
+      }
+      if (zvukClient && req.method === 'GET' && pathname === '/api/zvuk/wave') {
+        const limit = Math.max(1, Number(url.searchParams.get('limit') || 10));
+        const genre = (url.searchParams.get('genre') || '').slice(0, 100);
+        /** @param {string} key @returns {number|undefined} */
+        const numeric = (key) => {
+          if (!url.searchParams.has(key)) return undefined;
+          const value = Number(url.searchParams.get(key));
+          return Number.isFinite(value) && value >= 0 && value <= 1 ? value : undefined;
+        };
+        const energy = numeric('energy');
+        const fun = numeric('fun');
+        const data = await zvukClient.wave({
+          genres: genre ? [genre] : [],
+          ...(energy !== undefined ? { energy } : {}),
+          ...(fun !== undefined ? { fun } : {}),
+          limit,
+        });
+        return ok(res, { items: data.tracks.map((t) => zvukTrackItem(t)), session: data.session }), true;
+      }
+      if (zvukClient && req.method === 'GET' && pathname === '/api/zvuk/radio') {
+        const type = String(url.searchParams.get('type') || '').toUpperCase();
+        const id = (url.searchParams.get('id') || '').trim();
+        const session = (url.searchParams.get('session') || '').slice(0, 200);
+        if (!/^[A-Za-z0-9_-]{1,64}$/.test(id)) return fail(res, 400, ErrorCode.INVALID_ITEM, 'valid id is required'), true;
+        const data = await zvukClient.radio(type, id, { session, limit: 10 });
+        return ok(res, { items: data.tracks.map((t) => zvukTrackItem(t)), session: data.session }), true;
       }
       if (zvukClient && req.method === 'GET' && pathname === '/api/zvuk/search') {
         const q = (url.searchParams.get('q') || '').trim().slice(0, 200);

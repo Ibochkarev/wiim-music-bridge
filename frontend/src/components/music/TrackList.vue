@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue';
-import { Heart, ListPlus, MoreHorizontal, Play } from 'lucide-vue-next';
+import { Heart, ListPlus, MoreHorizontal, Play, Radio } from 'lucide-vue-next';
 import type { MusicItem } from '../../types/api';
 import { ProviderId } from '../../types/enums';
 import { formatTime } from '../../utils/format';
@@ -9,8 +9,8 @@ import { useI18n } from '../../i18n';
 import { usePlayer } from '../../composables/usePlayer';
 import CoverArt from '../ui/CoverArt.vue';
 
-defineProps<{ items: MusicItem[] }>();
-const emit = defineEmits<{ play: [MusicItem]; queue: [MusicItem]; like: [MusicItem] }>();
+defineProps<{ items: MusicItem[]; radio?: boolean }>();
+const emit = defineEmits<{ play: [MusicItem]; queue: [MusicItem]; like: [MusicItem]; radio: [MusicItem] }>();
 
 /** Rows are clickable; make them keyboard-activatable too (Enter/Space on the row itself). */
 function onRowKeydown(event: KeyboardEvent, item: MusicItem): void {
@@ -130,6 +130,9 @@ onBeforeUnmount(() => {
           </button>
           <button type="button" role="menuitem" @click="openMenu = null; $emit('queue', item)">
             <ListPlus :size="14" aria-hidden="true" /> {{ t('common.addToQueue') }}
+          </button>
+          <button v-if="radio" type="button" role="menuitem" @click="openMenu = null; $emit('radio', item)">
+            <Radio :size="14" aria-hidden="true" /> {{ t('zvuk.radio') }}
           </button>
           <button type="button" role="menuitem" @click="openMenu = null; $emit('like', item)">
             <Heart :size="14" aria-hidden="true" /> {{ item.liked ? t('common.unlike') : t('common.like') }}

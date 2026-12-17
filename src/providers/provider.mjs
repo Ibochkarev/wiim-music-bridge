@@ -37,6 +37,16 @@
  * @property {(trackId: string) => void} invalidate
  * @property {() => Record<string, any>} stats
  * @property {() => void} shutdown
+ * @property {(offset?: number, limit?: number) => Promise<any>} [playlists]
+ * @property {(id: string, offset?: number, limit?: number) => Promise<any>} [playlist]
+ * @property {(id: string, offset?: number, limit?: number) => Promise<any>} [album]
+ * @property {(id: string, offset?: number, limit?: number) => Promise<any>} [artist]
+ * @property {(offset?: number, limit?: number) => Promise<any>} [history]
+ * @property {() => Promise<string[]>} [likedIds] liked track ids for marking list items
+ * @property {(options?: any) => Promise<any>} [wave] one personal wave batch
+ * @property {(type: string, id: string, options?: any) => Promise<any>} [radio] entity radio batch
+ * @property {(event: 'started'|'finished'|'skip', trackId: string, playedSec: number) => any} [waveFeedback] playback feedback sent with the next wave request
+ * @property {(trackId: string) => boolean} [isWaveTrack] whether a track came from a wave batch
  */
 
 /**

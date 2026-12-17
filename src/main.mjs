@@ -107,6 +107,7 @@ const queue = createQueue({ cacheDir: config.cacheDir, events, log });
 /** @type {(info?: { kind: string, id: string|null }) => Promise<void>} */
 let handleTrackEnd = async () => {};
 const waveFeedbackSent = new Set();
+const waveFeedbackClients = { yandex: yandexClient, zvuk: zvukClient };
 const state = createPlaybackState({
   controller, queue, events, log, pollMs: config.pollIntervalMs,
   onTrackEnd: (info) => handleTrackEnd(info),
@@ -114,12 +115,14 @@ const state = createPlaybackState({
   // Rotor feedback only for tracks issued by a wave session; deduped here so
   // steady-state polls never spawn the adapter (the adapter dedupes again).
   onTrackEvent: (e) => {
-    if (!yandexClient.isWaveTrack(e.trackId)) return;
-    const key = `${e.trackId}:${e.type}`;
+    const provider = e.provider === 'zvuk' ? 'zvuk' : 'yandex';
+    const client = waveFeedbackClients[provider];
+    if (!client.isWaveTrack(e.trackId)) return;
+    const key = `${provider}:${e.trackId}:${e.type}`;
     if (waveFeedbackSent.has(key)) return;
     waveFeedbackSent.add(key);
     if (waveFeedbackSent.size > 500) waveFeedbackSent.delete(waveFeedbackSent.keys().next().value);
-    void yandexClient.waveFeedback(e.type, e.trackId, e.playedSec);
+    void client.waveFeedback(e.type, e.trackId, e.playedSec);
   },
 });
 const player = createPlayer({ controller, queue, state, config });
@@ -236,6 +239,38 @@ handleTrackEnd = async (info) => {
   }
   if (waveRefilling) return;
   const item = queue.current();
+  if (item?.provider === 'zvuk' && item.zvukWave) {
+    waveRefilling = true;
+    try {
+      const ctx = item.zvukWave;
+      const data = ctx.kind === 'radio'
+        ? await zvukClient.radio(ctx.type, ctx.id, { session: ctx.session, limit: 10 })
+        : await zvukClient.wave({ genres: ctx.genre ? [ctx.genre] : [], limit: 10 });
+      const known = new Set(queue.snapshot().items.map((i) => `${i.provider || 'yandex'}:${i.trackId}`));
+      for (const tr of data.tracks || []) {
+        const key = `zvuk:${tr.track_id}`;
+        if (known.has(key)) continue;
+        known.add(key);
+        queue.add({
+          provider: 'zvuk',
+          trackId: tr.track_id,
+          title: tr.title,
+          artist: tr.artist,
+          album: tr.album,
+          cover: tr.cover,
+          durationSec: tr.duration_sec,
+          zvukWave: { ...ctx, session: data.session },
+        });
+      }
+      const nextIndex = queue.nextIndex();
+      if (nextIndex !== -1) await player.playIndex(nextIndex);
+    } catch (e) {
+      warn('Zvuk wave refill failed:', e.message);
+    } finally {
+      waveRefilling = false;
+    }
+    return;
+  }
   if (!item || !item.waveStation) return;
   waveRefilling = true;
   try {

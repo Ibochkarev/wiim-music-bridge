@@ -4,6 +4,7 @@ import { Search } from 'lucide-vue-next';
 import { api } from '../services/api';
 import type { MusicItem, ZvukProviderStatus } from '../types/api';
 import { useTrackActions } from '../composables/useTrackActions';
+import { usePlayer } from '../composables/usePlayer';
 import { useToast } from '../composables/useToast';
 import { tPlural, useI18n } from '../i18n';
 import { friendlyError } from '../utils/errors';
@@ -13,11 +14,12 @@ import EmptyState from '../components/ui/EmptyState.vue';
 import SkeletonList from '../components/ui/SkeletonList.vue';
 import ErrorState from '../components/ui/ErrorState.vue';
 
-type Tab = 'collection' | 'search';
+type Tab = 'collection' | 'search' | 'wave';
 
 const { t } = useI18n();
 const toast = useToast();
-const { playFrom, addToQueue, toggleZvukLike } = useTrackActions();
+const player = usePlayer();
+const { playFrom, addToQueue, toggleZvukLike, playTrackRadio } = useTrackActions();
 
 const tab = ref<Tab>('collection');
 const status = ref<ZvukProviderStatus | null>(null);
@@ -34,6 +36,13 @@ const type = ref<'track' | 'album' | 'artist' | 'playlist'>('track');
 const results = ref<MusicItem[]>([]);
 const total = ref(0);
 const searched = ref(false);
+
+// Wave
+const wave = ref<MusicItem[]>([]);
+const waveGenres = ref<Array<{ label: string; name: string }>>([]);
+const waveGenre = ref('');
+const waveSession = ref('');
+const waveLoading = ref(false);
 
 /**
  * Runs a task with shared loading/error state.
@@ -110,8 +119,48 @@ function selectType(kind: typeof type.value): void {
   void doSearch();
 }
 
+/** Loads the genre chips once. */
+async function loadWaveGenres(): Promise<void> {
+  if (waveGenres.value.length) return;
+  try {
+    waveGenres.value = (await api.zvukGenres()).genres;
+  } catch {
+    waveGenres.value = [];
+  }
+}
+
+/**
+ * Loads a fresh wave batch for a genre ('' = personalized).
+ * @param {string} [genre]
+ */
+async function loadWave(genre = waveGenre.value): Promise<void> {
+  waveGenre.value = genre;
+  waveLoading.value = true;
+  try {
+    const res = await api.zvukWave(genre, 15);
+    wave.value = res.items;
+    waveSession.value = res.session;
+  } catch (e: any) {
+    toast.error(friendlyError(e, t));
+  } finally {
+    waveLoading.value = false;
+  }
+}
+
+/** Plays a wave track with its wave context so the queue keeps refilling. */
+function onWavePlay(item: MusicItem): void {
+  const context = { kind: 'wave', genre: waveGenre.value, session: waveSession.value };
+  const list = wave.value.map((i) => ({ ...i, zvukWave: context }));
+  const idx = list.findIndex((x) => x.trackId === item.trackId);
+  if (idx >= 0) void player.playList(list, idx);
+}
+
 watch(tab, (value) => {
   if (value === 'collection') void loadCollection();
+  if (value === 'wave') {
+    void loadWaveGenres();
+    void loadWave();
+  }
 });
 
 onMounted(() => {
@@ -131,6 +180,7 @@ onMounted(() => {
     <div class="tabs" role="tablist">
       <button type="button" class="btn sm" :class="{ primary: tab === 'collection' }" role="tab" :aria-selected="tab === 'collection'" @click="tab = 'collection'">{{ t('zvuk.collection') }}</button>
       <button type="button" class="btn sm" :class="{ primary: tab === 'search' }" role="tab" :aria-selected="tab === 'search'" @click="tab = 'search'">{{ t('zvuk.search') }}</button>
+      <button type="button" class="btn sm" :class="{ primary: tab === 'wave' }" role="tab" :aria-selected="tab === 'wave'" @click="tab = 'wave'">{{ t('zvuk.wave') }}</button>
     </div>
 
     <ErrorState v-if="error" :message="friendlyError(error, t)" :retry-label="t('common.retry')" @retry="loadCollection" />
@@ -140,7 +190,7 @@ onMounted(() => {
       <template v-else-if="!error">
         <section>
           <h2 class="section-title">{{ t('music.likedTracks') }} <span class="muted count">{{ liked.length }} / {{ likedTotal }}</span></h2>
-          <TrackList v-if="liked.length" :items="liked" @play="playFrom(liked)" @queue="addToQueue" @like="toggleZvukLike" />
+          <TrackList v-if="liked.length" :items="liked" @play="playFrom(liked)" @queue="addToQueue" @like="toggleZvukLike" @radio="playTrackRadio" radio />
           <EmptyState v-else :message="t('music.emptySection')" />
         </section>
         <section>
@@ -150,7 +200,7 @@ onMounted(() => {
         </section>
         <section>
           <h2 class="section-title">{{ t('music.history') }}</h2>
-          <TrackList v-if="history.length" :items="history" @play="playFrom(history)" @queue="addToQueue" @like="toggleZvukLike" />
+          <TrackList v-if="history.length" :items="history" @play="playFrom(history)" @queue="addToQueue" @like="toggleZvukLike" @radio="playTrackRadio" radio />
           <EmptyState v-else :message="t('music.emptySection')" />
         </section>
       </template>
@@ -172,10 +222,23 @@ onMounted(() => {
       <SkeletonList v-if="loading" :rows="8" />
       <template v-else-if="searched">
         <p class="muted small">{{ tPlural('common.results', total) }}</p>
-        <TrackList v-if="type === 'track' && results.length" :items="results" @play="playFrom(results)" @queue="addToQueue" @like="toggleZvukLike" />
+        <TrackList v-if="type === 'track' && results.length" :items="results" @play="playFrom(results)" @queue="addToQueue" @like="toggleZvukLike" @radio="playTrackRadio" radio />
         <ItemGrid v-else-if="results.length" :items="results" />
         <EmptyState v-else :message="t('search.noResults')" />
         <button v-if="results.length && results.length < total" type="button" class="btn sm load-more" @click="loadMore">{{ t('common.loadMore') }}</button>
+      </template>
+    </template>
+
+    <template v-if="tab === 'wave'">
+      <div class="row tabs-row" role="tablist">
+        <button type="button" class="btn sm" :class="{ primary: !waveGenre }" @click="loadWave('')">{{ t('zvuk.wave') }}</button>
+        <button v-for="g in waveGenres" :key="g.name" type="button" class="btn sm" :class="{ primary: waveGenre === g.name }" @click="loadWave(g.name)">{{ g.label }}</button>
+      </div>
+      <SkeletonList v-if="waveLoading" :rows="8" />
+      <template v-else>
+        <TrackList v-if="wave.length" :items="wave" @play="onWavePlay" @queue="addToQueue" @like="toggleZvukLike" @radio="playTrackRadio" radio />
+        <EmptyState v-else :message="t('music.emptySection')" />
+        <button type="button" class="btn sm load-more" @click="loadWave()">{{ t('common.refresh') }}</button>
       </template>
     </template>
   </div>

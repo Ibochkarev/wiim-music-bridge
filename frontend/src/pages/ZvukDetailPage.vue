@@ -1,10 +1,11 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue';
 import { useRoute } from 'vue-router';
-import { ArrowLeft, Play, RotateCw, Search } from 'lucide-vue-next';
+import { ArrowLeft, Play, Radio, RotateCw, Search } from 'lucide-vue-next';
 import { api } from '../services/api';
 import type { MusicItem } from '../types/api';
 import { useTrackActions } from '../composables/useTrackActions';
+import { usePlayer } from '../composables/usePlayer';
 import { useToast } from '../composables/useToast';
 import { useI18n } from '../i18n';
 import { friendlyError } from '../utils/errors';
@@ -18,7 +19,8 @@ const props = defineProps<{ kind: 'album' | 'artist' | 'playlist'; id: string }>
 const route = useRoute();
 const { t } = useI18n();
 const toast = useToast();
-const { playFrom, addToQueue, toggleZvukLike } = useTrackActions();
+const player = usePlayer();
+const { playFrom, addToQueue, toggleZvukLike, playTrackRadio } = useTrackActions();
 
 const title = ref('');
 const items = ref<MusicItem[]>([]);
@@ -26,6 +28,11 @@ const total = ref(0);
 const loading = ref(false);
 const error = ref<string | null>(null);
 const query = ref('');
+/** Catalog kind -> Zvuk radio entity type. */
+const RADIO_TYPES_BY_KIND = { album: 'RELEASE', artist: 'ARTIST', playlist: 'PLAYLIST' } as const;
+const radioLoading = ref(false);
+/** Radio entity type for the current page. */
+const radioType = computed(() => RADIO_TYPES_BY_KIND[props.kind]);
 
 const headerTitle = computed(() => title.value || String(route.query.title || ''));
 
@@ -66,6 +73,21 @@ function playAll(): void {
   const valid = items.value.filter((i) => i.trackId && i.title);
   if (valid.length) void playFrom(items.value)(valid[0]);
 }
+
+/** Plays the first batch of entity radio for this album/artist/playlist. */
+async function playRadio(): Promise<void> {
+  radioLoading.value = true;
+  try {
+    const res = await api.zvukRadio(radioType.value, props.id);
+    if (!res.items.length) return;
+    const context = { kind: 'radio', type: radioType.value, id: props.id, session: res.session };
+    await player.playList(res.items.map((i) => ({ ...i, zvukWave: context })), 0);
+  } catch (e: any) {
+    toast.error(friendlyError(e, t));
+  } finally {
+    radioLoading.value = false;
+  }
+}
 </script>
 
 <template>
@@ -83,6 +105,9 @@ function playAll(): void {
       <div class="head-actions">
         <span v-if="total" class="muted small count">{{ items.length }} / {{ total }}</span>
         <span class="spacer" />
+        <button type="button" class="btn" :disabled="radioLoading" @click="playRadio">
+          <Radio :size="16" aria-hidden="true" /> {{ t('zvuk.radio') }}
+        </button>
         <button type="button" class="btn primary" :disabled="!items.length || loading" @click="playAll">
           <Play :size="16" aria-hidden="true" /> {{ t('common.play') }}
         </button>
@@ -97,7 +122,7 @@ function playAll(): void {
     <SkeletonList v-if="loading" :rows="8" />
 
     <template v-if="!loading && !error">
-      <TrackList v-if="visibleItems.length" :items="visibleItems" @play="playFrom(items)" @queue="addToQueue" @like="toggleZvukLike" />
+      <TrackList v-if="visibleItems.length" :items="visibleItems" @play="playFrom(items)" @queue="addToQueue" @like="toggleZvukLike" @radio="playTrackRadio" radio />
       <EmptyState v-else :message="query ? t('music.noMatches') : t('music.emptySection')" />
       <button v-if="hasMore" type="button" class="btn sm load-more" :disabled="loading" @click="load(true)">{{ t('common.loadMore') }}</button>
     </template>

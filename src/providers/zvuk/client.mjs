@@ -13,11 +13,16 @@ import {
   GET_TRACKS,
   LISTENING_HISTORY,
   MEDIA_STREAMS,
+  PERSONAL_WAVE,
   PLAYLIST_TRACKS,
+  RECOMMENDER_RADIO,
   RELEASE_TRACKS,
   SEARCH_KINDS,
   buildSearchQuery,
 } from './queries.mjs';
+import { genreFilter } from './genres.mjs';
+import { RADIO_TYPES } from './entities.mjs';
+import { setBounded } from '../../utils/bounded.mjs';
 
 const DEFAULT_BASE = 'https://zvuk.com';
 const DEFAULT_RESPONSE_LIMIT = 2 << 20;
@@ -160,6 +165,10 @@ export function createZvukClient(config = {}) {
   const inflightTracks = new Map();
   /** @type {Map<string, { at: number, cursors: Map<number, Record<string, string>> }>} */
   const searchStates = new Map();
+  // Wave state: session serial, one pending feedback record, issued track durations.
+  const waveState = { serial: 0, pending: /** @type {any} */ (null), tracks: new Map() };
+  const MAX_WAVE_BATCH = 25;
+  const MAX_WAVE_TRACKS = 1000;
 
   /**
    * Headers for every Zvuk request. The token stays server-side.
@@ -467,6 +476,112 @@ export function createZvukClient(config = {}) {
   }
 
   /**
+   * Clamps a wave/radio batch size to what the API accepts.
+   * @param {number} limit
+   * @returns {number}
+   */
+  function waveBatchSize(limit) {
+    return Math.min(MAX_WAVE_BATCH, Math.max(1, Number(limit) || 5));
+  }
+
+  /**
+   * Builds personalWaveContent options from structured settings.
+   * @param {{ genres?: string[], energy?: number, fun?: number }} [settings]
+   */
+  function waveOptions({ genres = [], energy, fun } = {}) {
+    /** @param {number|undefined} value @param {number} fallback */
+    const mood = (value, fallback) => {
+      const n = Number(value);
+      return Number.isFinite(n) && n >= 0 && n <= 1 ? String(n) : String(fallback);
+    };
+    const options = { mood: `energy:${mood(energy, 0.5)},fun:${mood(fun, 0.5)}`, popular: null, vocal: 1.0 };
+    const filters = genres.map(genreFilter).filter(Boolean).slice(0, 32);
+    if (filters.length) options.genre = filters;
+    return options;
+  }
+
+  /**
+   * One personal wave batch. Pending playback feedback is sent with the next
+   * request, exactly once.
+   * @param {{ genres?: string[], energy?: number, fun?: number, limit?: number }} [options]
+   * @returns {Promise<{ session: string, tracks: any[] }>}
+   */
+  async function wave({ genres = [], energy, fun, limit = 5 } = {}) {
+    const first = waveBatchSize(limit);
+    const vars = { first, waveSrc: 'AMAZME', options: waveOptions({ genres, energy, fun }) };
+    const pending = waveState.pending;
+    if (pending) vars.contentInput = pending;
+    const data = await gql(PERSONAL_WAVE, vars);
+    if (waveState.pending === pending) waveState.pending = null;
+    waveState.serial++;
+    const tracks = [];
+    const seen = new Set();
+    for (const raw of (data.personalWaveContent || []).slice(0, first)) {
+      const model = toTrack(raw);
+      if (!model.track_id || seen.has(model.track_id)) continue;
+      seen.add(model.track_id);
+      setBounded(waveState.tracks, model.track_id, model.duration_sec || 0, MAX_WAVE_TRACKS);
+      tracks.push(model);
+    }
+    return { session: `zvuk-wave:${waveState.serial}`, tracks };
+  }
+
+  /**
+   * Records feedback for the next wave request. Only real playback events
+   * call this; prefetch never fabricates listening. Zvuk accepts feedback
+   * only together with a personalWaveContent request.
+   * @param {'started'|'finished'|'skip'} type
+   * @param {string} trackId
+   * @param {number} playedSec
+   */
+  function waveFeedback(type, trackId, playedSec) {
+    if (type !== 'skip' && type !== 'finished') return;
+    const id = String(trackId || '');
+    const duration = Number(waveState.tracks.get(id) || 0);
+    const played = Math.round(Number(playedSec) || 0);
+    if (!duration || played <= 0) return;
+    waveState.pending = {
+      trackId: id,
+      trackDuration: Math.round(duration),
+      playDuration: Math.min(Math.round(duration), played),
+      isSkipped: type === 'skip',
+    };
+  }
+
+  /**
+   * True when the track was issued by a personal wave batch.
+   * @param {string} trackId
+   */
+  function isWaveTrack(trackId) {
+    return waveState.tracks.has(String(trackId));
+  }
+
+  /**
+   * Entity radio (track/artist/release/playlist) with a cursor carried in the
+   * session string.
+   * @param {string} type TRACK | ARTIST | RELEASE | PLAYLIST
+   * @param {string} id
+   * @param {{ session?: string, limit?: number }} [options]
+   * @returns {Promise<{ session: string, tracks: any[] }>}
+   */
+  async function radio(type, id, { session = '', limit = 5 } = {}) {
+    const entity = String(type || '').toUpperCase();
+    if (!RADIO_TYPES.includes(entity)) throw new Error('Unknown Zvuk radio entity');
+    const raw = validObjectId(id);
+    const prefix = `zvuk-radio:${entity}:${raw}:`;
+    let cursor = 0;
+    if (String(session).startsWith(prefix)) {
+      const parsed = Number(String(session).slice(prefix.length));
+      if (Number.isInteger(parsed) && parsed >= 0) cursor = parsed;
+    }
+    const data = await gql(RECOMMENDER_RADIO, { id: raw, type: entity, first: waveBatchSize(limit), cursor });
+    const tracks = (data.recommenderRadio?.tracks || []).map(toTrack).filter((t) => t.track_id);
+    const reported = Number(data.recommenderRadio?.cursor);
+    const next = Number.isInteger(reported) && reported > cursor ? reported : cursor + tracks.length;
+    return { session: prefix + next, tracks };
+  }
+
+  /**
    * Picks the best available stream. Quality is a preference, not a filter:
    * a lossless request falls back to MP3 and an MP3 request falls back to the
    * other available variants instead of failing.
@@ -508,8 +623,7 @@ export function createZvukClient(config = {}) {
           const picked = pickStream(data.mediaContents?.[0]?.stream || {});
           if (!picked) throw new Error('Zvuk has no playable stream for this track');
           const resolved = { direct_url: picked.url, codec: picked.codec, bitrate_in_kbps: picked.bitrate, lossless: picked.lossless };
-          trackCache.set(id, { at: Date.now(), data: resolved });
-          while (trackCache.size > MAX_COLLECTION_TRACKS) trackCache.delete(trackCache.keys().next().value);
+          setBounded(trackCache, id, { at: Date.now(), data: resolved }, MAX_COLLECTION_TRACKS);
           return resolved;
         } finally {
           inflightTracks.delete(id);
@@ -592,5 +706,5 @@ export function createZvukClient(config = {}) {
     activeControllers.clear();
   }
 
-  return { id: 'zvuk', enabled, quality, search, liked, likedIds, playlists, playlist, album, artist, history, like, unlike, resolve, invalidate, stats, shutdown };
+  return { id: 'zvuk', enabled, quality, search, liked, likedIds, playlists, playlist, album, artist, history, wave, radio, waveFeedback, isWaveTrack, like, unlike, resolve, invalidate, stats, shutdown };
 }

@@ -60,6 +60,14 @@ function fakeZvuk() {
       calls.push(['unlike', id]);
       return { ok: true };
     },
+    wave: async (options = {}) => {
+      calls.push(['wave', options]);
+      return { tracks: [track(1)], session: 'zvuk-wave:1', batch: '1' };
+    },
+    radio: async (type, id, options = {}) => {
+      calls.push(['radio', type, id, options]);
+      return { tracks: [track(2)], session: `zvuk-radio:${type}:${id}:5`, batch: '0' };
+    },
   };
 }
 
@@ -155,6 +163,28 @@ test('POST /api/zvuk/like and unlike call the provider', async () => {
       ['unlike', '7'],
     ]
   );
+});
+
+test('GET /api/zvuk/genres lists curated genres', async () => {
+  const { data } = await call(makeApi(fakeZvuk()), 'GET', '/api/zvuk/genres');
+  assert.ok(data.genres.some((g) => g.name === 'rock' && g.level === 'LVL1'));
+});
+
+test('GET /api/zvuk/wave passes genre seeds', async () => {
+  const client = fakeZvuk();
+  const { data } = await call(makeApi(client), 'GET', '/api/zvuk/wave?genre=rock&limit=5');
+  assert.equal(data.items[0].provider, 'zvuk');
+  assert.deepEqual(client.calls.at(-1), ['wave', { genres: ['rock'], limit: 5 }]);
+});
+
+test('GET /api/zvuk/radio validates the id and keeps the session', async () => {
+  const client = fakeZvuk();
+  const api = makeApi(client);
+  const bad = await call(api, 'GET', '/api/zvuk/radio?type=ARTIST&id=../x');
+  assert.equal(bad.res.statusCode, 400);
+  const good = await call(api, 'GET', '/api/zvuk/radio?type=ARTIST&id=77&session=zvuk-radio%3AARTIST%3A77%3A5');
+  assert.equal(good.data.session, 'zvuk-radio:ARTIST:77:5');
+  assert.deepEqual(client.calls.at(-1), ['radio', 'ARTIST', '77', { session: 'zvuk-radio:ARTIST:77:5', limit: 10 }]);
 });
 
 test('unknown Zvuk routes fall through to 404', async () => {

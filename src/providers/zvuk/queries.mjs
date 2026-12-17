@@ -14,6 +14,13 @@ export const ARTIST_TRACKS = `query($ids:[ID!]!,$offset:Int,$limit:Int){getArtis
 export const LISTENING_HISTORY = `query{listeningHistory(limit:200,offset:0){lastListeningDttm mediaContent{... on Track{id}}}}`;
 export const MEDIA_STREAMS = `query($ids:[ID!]!){mediaContents(ids:$ids){... on Track{stream{high mid flac}}}}`;
 
+// Personal wave: contentInput carries the previous track's feedback, options
+// carry mood/genre/language, waveSrc selects the recommender source.
+export const PERSONAL_WAVE = `query($contentInput:PersonalWaveContentInput,$first:PositiveInt!,$options:PersonalWaveOptions,$waveSrc:MagicSource){personalWaveContent(contentInput:$contentInput,first:$first,options:$options,waveSrc:$waveSrc){... on Track{${TRACK_FIELDS}}}}`;
+
+// Entity radio (track/artist/release/playlist) with a numeric cursor.
+export const RECOMMENDER_RADIO = `query($id:ID!,$type:RecommenderRadioEntityType!,$first:NonNegativeInt!,$cursor:NonNegativeInt){recommenderRadio(onEntity:{id:$id,type:$type},first:$first,cursor:$cursor){cursor tracks{${TRACK_FIELDS}}}}`;
+
 // Mutations are never retried: adding an item twice is not harmless.
 export const COLLECTION_ADD = `mutation($id:ID!,$type:CollectionItemType!){collection{addItem(id:$id,type:$type)}}`;
 export const COLLECTION_REMOVE = `mutation($id:ID!,$type:CollectionItemType!){collection{removeItem(id:$id,type:$type)}}`;

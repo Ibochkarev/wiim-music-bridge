@@ -12,6 +12,7 @@ import type {
   ZvukCollectionResponse,
   ZvukListResponse,
   ZvukStatusResponse,
+  ZvukWaveResponse,
 } from '../types/api';
 
 export class ApiError extends Error {
@@ -173,6 +174,14 @@ export const api = {
     request<ZvukListResponse>(`/api/zvuk/playlist/${id}?offset=${offset}&limit=${limit}`),
   zvukLike: (id: string) => request('/api/zvuk/like?id=' + encodeURIComponent(id), { method: 'POST' }),
   zvukUnlike: (id: string) => request('/api/zvuk/unlike?id=' + encodeURIComponent(id), { method: 'POST' }),
+  zvukGenres: () =>
+    request<{ ok: boolean; genres: Array<{ label: string; name: string; level: string }> }>('/api/zvuk/genres'),
+  zvukWave: (genre = '', limit = 10) =>
+    request<ZvukWaveResponse>(`/api/zvuk/wave?limit=${limit}${genre ? '&genre=' + encodeURIComponent(genre) : ''}`),
+  zvukRadio: (type: string, id: string, session = '') =>
+    request<ZvukWaveResponse>(
+      `/api/zvuk/radio?type=${encodeURIComponent(type)}&id=${encodeURIComponent(id)}${session ? '&session=' + encodeURIComponent(session) : ''}`
+    ),
 
   // PromoDJ
   promodjTop100: (offset = 0, limit = 25, period = '1y') => request<any>(`/api/promodj/top100?offset=${offset}&limit=${limit}&period=${period}`),

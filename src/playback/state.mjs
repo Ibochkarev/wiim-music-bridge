@@ -39,7 +39,7 @@ function metaField(meta, tag) {
  * The device is the source of truth for what is playing; the queue is only
  * kept in sync by track id.
  *
- * @param {{ controller: any, queue: any, events: any, log: Function, pollMs?: number, onTrackEnd?: (info?: { kind: string, id: string|null }) => Promise<void>, describeStream?: (uri: string) => any, onTrackEvent?: (event: { type: 'started'|'finished'|'skip', trackId: string, playedSec: number, durationSec: number }) => void }} deps
+ * @param {{ controller: any, queue: any, events: any, log: Function, pollMs?: number, onTrackEnd?: (info?: { kind: string, id: string|null }) => Promise<void>, describeStream?: (uri: string) => any, onTrackEvent?: (event: { type: 'started'|'finished'|'skip', trackId: string, provider: string|null, playedSec: number, durationSec: number }) => void }} deps
  */
 export function createPlaybackState({ controller, queue, events, log, pollMs = 2000, onTrackEnd = async () => {}, describeStream = () => null, onTrackEvent = () => {} }) {
   /** @type {any} */
@@ -63,17 +63,25 @@ export function createPlaybackState({ controller, queue, events, log, pollMs = 2
   let previousTransport = 'UNKNOWN';
   // Previous poll's track identity, for started/finished/skip transitions.
   let prevTrackId = null;
+  let prevProvider = null;
   let prevPodcastId = null;
   let prevPositionSec = 0;
   let prevDurationSec = 0;
   let startedForId = null;
   let stoppedSkipForId = null;
 
-  /** Emits a playback transition; never throws into the poll loop. */
-  function emitTrackEvent(type, tid, playedSec, durSec) {
+  /**
+   * Emits a playback transition; never throws into the poll loop.
+   * @param {'started'|'finished'|'skip'} type
+   * @param {string} tid
+   * @param {number} playedSec
+   * @param {number} durSec
+   * @param {string|null} provider
+   */
+  function emitTrackEvent(type, tid, playedSec, durSec, provider = null) {
     if (!tid) return;
     try {
-      onTrackEvent({ type, trackId: tid, playedSec: Math.max(0, Math.round(playedSec || 0)), durationSec: Math.max(0, durSec || 0) });
+      onTrackEvent({ type, trackId: tid, provider, playedSec: Math.max(0, Math.round(playedSec || 0)), durationSec: Math.max(0, durSec || 0) });
     } catch (e) {
       log('onTrackEvent failed:', e.message);
     }
@@ -104,6 +112,7 @@ export function createPlaybackState({ controller, queue, events, log, pollMs = 2
       const uri = pi.TrackURI || '';
       const stream = parseStreamUri(uri);
       const trackId = stream ? stream.trackId : null;
+      const provider = stream ? stream.provider : null;
       const podcastMatch = /\/stream\/podcasts\/([^/?#]+)/.exec(uri);
       let podcastId = null;
       if (podcastMatch) {
@@ -148,20 +157,21 @@ export function createPlaybackState({ controller, queue, events, log, pollMs = 2
       if (trackId && transportState === 'PLAYING' && startedForId !== trackId) {
         startedForId = trackId;
         stoppedSkipForId = null;
-        emitTrackEvent('started', trackId, positionSec, durationSec);
+        emitTrackEvent('started', trackId, positionSec, durationSec, provider);
       }
       if (prevTrackId && trackId !== prevTrackId && wasPlaying && prevDurationSec > 0 && prevPositionSec < prevDurationSec - 2) {
-        emitTrackEvent('skip', prevTrackId, prevPositionSec, prevDurationSec);
+        emitTrackEvent('skip', prevTrackId, prevPositionSec, prevDurationSec, prevProvider);
       }
       if (ended && trackId) {
-        emitTrackEvent('finished', trackId, durationSec, durationSec);
+        emitTrackEvent('finished', trackId, durationSec, durationSec, provider);
       } else if (wasPlaying && transportState === 'STOPPED' && prevTrackId && stoppedSkipForId !== prevTrackId && prevDurationSec > 0 && prevPositionSec < prevDurationSec - 2) {
         // User stop (URI may already be cleared by the renderer): the track
         // was left well before its end, so it counts as skipped.
         stoppedSkipForId = prevTrackId;
-        emitTrackEvent('skip', prevTrackId, prevPositionSec, prevDurationSec);
+        emitTrackEvent('skip', prevTrackId, prevPositionSec, prevDurationSec, prevProvider);
       }
       prevTrackId = trackId;
+      prevProvider = provider;
       prevPodcastId = podcastId;
       prevPositionSec = positionSec;
       prevDurationSec = durationSec;
@@ -193,7 +203,7 @@ export function createPlaybackState({ controller, queue, events, log, pollMs = 2
 
       if (ended) {
         try {
-          await onTrackEnd({ kind: 'yandex', id: trackId });
+          await onTrackEnd({ kind: stream?.provider || 'yandex', id: trackId });
         } catch (e) {
           log('onTrackEnd failed:', e.message);
         }
