@@ -208,7 +208,7 @@ onMounted(() => {
 
     <template v-if="tab === 'search'">
       <form class="row search-form" @submit.prevent="doSearch">
-        <input v-model="query" class="input" :placeholder="t('search.placeholder')" autocomplete="off" />
+        <input v-model="query" class="input" :placeholder="t('zvuk.searchPlaceholder')" autocomplete="off" />
         <button type="submit" class="btn primary" :disabled="loading || !query.trim()">
           <Search :size="16" aria-hidden="true" />
           {{ t('common.search') }}

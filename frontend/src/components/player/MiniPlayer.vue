@@ -32,7 +32,7 @@ const deviceName = computed(() => playback.value?.device?.name ?? t('player.wiim
 <template>
   <footer class="mini" :class="{ 'on-now-playing': onNowPlaying }" aria-label="Mini player">
     <div v-if="!isLive" class="top-progress" aria-hidden="true"><span :style="{ width: progress + '%' }" /></div>
-    <button type="button" class="info" :aria-label="t('player.openNowPlaying')" :title="t('player.openNowPlaying')" @click="router.push('/now-playing')">
+    <button type="button" class="info" :title="t('player.openNowPlaying')" @click="router.push('/now-playing')">
       <CoverArt :src="currentQueueItem?.cover ?? playback?.track?.cover" :alt="playback?.track?.album || title" :icon="isLive ? RadioIcon : undefined" class="art" />
       <span class="text">
         <span class="title">{{ title }}</span>
@@ -63,7 +63,7 @@ const deviceName = computed(() => playback.value?.device?.name ?? t('player.wiim
     </div>
     <div v-else class="progress-wrap">
       <span class="time muted">{{ positionLabel }}</span>
-      <div class="progress" role="progressbar" :aria-valuenow="progress" aria-valuemin="0" aria-valuemax="100">
+      <div class="progress" role="progressbar" :aria-label="t('player.progress')" :aria-valuenow="progress" aria-valuemin="0" aria-valuemax="100">
         <span :style="{ width: progress + '%' }" />
       </div>
       <span class="time muted">{{ durationLabel }}</span>
