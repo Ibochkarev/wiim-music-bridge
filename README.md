@@ -8,8 +8,9 @@ as a standard **UPnP/DLNA MediaServer** (SSDP, ContentDirectory,
 ConnectionManager, DIDL-Lite) and proxies the audio to your **WiiM** renderer.
 Open *Browse → Home Music Share* in WiiM Home and everything is there.
 
-> **Status:** pre-1.0 · latest release **v0.8.0** · verified on a real WiiM Pro
-> with WiiM Home. The Web UI/Web Player is under active development.
+> **Status:** pre-1.0 · latest release **v0.8.0** · Zvuk provider on main (unreleased)
+> · verified on a real WiiM Pro with WiiM Home. The Web UI/Web Player is under
+> active development.
 
 ![Now Playing](assets/readme/now-playing.png)
 
@@ -29,6 +30,7 @@ Open *Browse → Home Music Share* in WiiM Home and everything is there.
 **Web UI + Web Player** (`/`)
 
 - Catalog, search, queue, devices, monitoring and settings in one Vue 3 SPA.
+- Zvuk page: collection, search and personal wave next to the Yandex Music pages.
 - Now Playing with artwork, quality info, timeline and a sleep timer.
 - Continue-listening shelf: album/audiobook and podcast episode progress.
 - Add your own podcast RSS feeds; search across podcast episodes.
@@ -57,6 +59,8 @@ Open *Browse → Home Music Share* in WiiM Home and everything is there.
 | **PromoDJ** | Top 100 mixes for the year or month, streamed through the bridge | official site |
 | **Podcasts (RSS)** | 13 shows out of the box (A State of Trance, Русский час, Marusya FM, Hexagon Radio, Record Club Show and more Radio Record dance shows at 320 kbps) plus any feed you add | publisher RSS |
 
+Zvuk setup, catalog tree and limitations: [`docs/zvuk.md`](docs/zvuk.md).
+
 ## Quick start
 
 ### Requirements
@@ -76,7 +80,7 @@ python3 -m venv .venv
 .venv/bin/pip install -r requirements.txt
 npm run build -w wiim-music-bridge-web
 
-cp .env.example .env    # add YANDEX_MUSIC_TOKEN
+cp .env.example .env    # add YANDEX_MUSIC_TOKEN and/or ZVUK_TOKEN
 npm start
 ```
 
@@ -132,9 +136,13 @@ All settings live in `.env` (CLI flags override some of them):
 
 ```env
 YANDEX_MUSIC_TOKEN=...
+ZVUK_TOKEN=...                  # optional: the `auth` cookie value from zvuk.com
+ZVUK_QUALITY=lossless           # lossless (FLAC first) | high (MP3 320) | normal (MP3 128)
 WMB_LANGUAGE=en                 # en | ru catalog titles
 WMB_ADMIN_PASSWORD=...           # protects /admin
 ```
+
+How to obtain each token: [`docs/configuration.md`](docs/configuration.md).
 
 Optional HTTPS for the Web UI/API: run `scripts/gen-self-signed-cert.sh`
 (or use a trusted local cert from `mkcert`) and set `WMB_TLS_CERT` / `WMB_TLS_KEY`.
@@ -162,7 +170,8 @@ Full reference: [`docs/configuration.md`](docs/configuration.md).
        |         Playback Queue      |
        +--------------+--------------+
                       |
-              Music Providers (Python)
+                  Music Providers
+             (Yandex: Python, Zvuk: Node)
                       |
                  HTTP Stream
                       |
@@ -174,7 +183,8 @@ The browser is a remote control: audio always flows from the provider through th
 bridge to the WiiM renderer, never through the browser.
 
 Node.js handles DLNA/UPnP, the catalog tree, HTTP streaming and the admin API.
-The Python adapter is the only component that talks to Yandex Music.
+The Python adapter is the only component that talks to Yandex Music; Zvuk (GraphQL),
+the radio providers and podcasts are native Node modules in `src/providers/`.
 
 ## Supported devices
 
@@ -187,7 +197,8 @@ The Python adapter is the only component that talks to Yandex Music.
 
 Quality is reported at three levels:
 
-- **Source reported** - what Yandex says (`flac-mp4`, `mp3` 320/192...).
+- **Source reported** - what the provider says (`flac-mp4`, `mp3` 320/192...).
+  Zvuk serves FLAC as FLAC-in-MP4 (`audio/mp4`) and MP3 otherwise.
 - **Stream observed** - what the proxy actually sends (ffprobe-verified FLAC
   44.1 kHz/16-bit or MP3, byte count matches `Content-Length`).
 - **Renderer reported** - WiiM does not expose the decoded format
@@ -253,6 +264,19 @@ Web UI at 1440×900, dark theme.
 
 </details>
 
+<details>
+<summary>Zvuk capabilities</summary>
+
+![Collection](assets/readme/zvuk/collection.png)
+
+![Search](assets/readme/zvuk/search.png)
+
+![Album](assets/readme/zvuk/album.png)
+
+![Wave](assets/readme/zvuk/wave.png)
+
+</details>
+
 ## Development
 
 ```bash
@@ -266,7 +290,7 @@ node scripts/ui-audit.mjs  # UI audit at 1440x990 + 1920x1080 via Chrome DevTool
 #                           and report.json land in .cache/ui-audit/)
 ```
 
-Current test counts: 183 backend, 9 Python adapter, 10 frontend.
+Current test counts: 185 backend, 9 Python adapter, 10 frontend.
 
 ## Roadmap
 
@@ -297,8 +321,8 @@ See [`CHANGELOG.md`](CHANGELOG.md) and [`docs/STATUS.md`](docs/STATUS.md) for th
   recent PRISMATIC episodes, for example.
 - DLNA `Search` from the WiiM Home UI has not been observed; folder-based search
   is used.
-- `protocolInfo` for Yandex tracks is conservative (`audio/mpeg`); radio items
-  announce their real MIME.
+- `protocolInfo` for tracks (Yandex and Zvuk) is conservative (`audio/mpeg`); radio
+  items announce their real MIME.
 - No transcoding, ever: if a format is unavailable, a different available format
   is used.
 
@@ -328,5 +352,5 @@ Apache License 2.0 - see [`LICENSE`](LICENSE).
 ## Disclaimer
 
 This is an independent project. It is not affiliated with, endorsed by, or
-supported by WiiM, Linkplay, or Yandex. Music playback requires your own valid
-subscription and account.
+supported by WiiM, Linkplay, Yandex, or Zvuk (Sber). Music playback requires your
+own valid subscription and account.

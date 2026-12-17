@@ -29,6 +29,7 @@ DIDL-Lite) и проксирует аудио на **WiiM**-рендерер. О
 **Web UI + Web Player** (`/`)
 
 - Каталог, поиск, очередь, устройства, мониторинг и настройки в одном Vue 3 SPA.
+- Страница Звука: коллекция, поиск и персональная волна рядом со страницами Яндекс Музыки.
 - Now Playing с обложкой, качеством, таймлайном и таймером сна.
 - Полка «Продолжить слушать»: прогресс аудиокниг/альбомов и эпизодов подкастов.
 - Свои RSS-ленты подкастов; поиск по эпизодам.
@@ -57,6 +58,8 @@ DIDL-Lite) и проксирует аудио на **WiiM**-рендерер. О
 | **PromoDJ** | Top 100 миксов за год или месяц, через мост | официальный сайт |
 | **Подкасты (RSS)** | 13 шоу из коробки (A State of Trance, «Русский час», Маруся FM, Hexagon Radio, Record Club Show и другие шоу Радио Рекорда в 320 кбит/с) плюс любые свои ленты | RSS издателей |
 
+Настройка Звука, дерево каталога и ограничения: [`docs/zvuk.md`](docs/zvuk.md).
+
 ## Быстрый старт
 
 ### Требования
@@ -76,7 +79,7 @@ python3 -m venv .venv
 .venv/bin/pip install -r requirements.txt
 npm run build -w wiim-music-bridge-web
 
-cp .env.example .env    # вписать YANDEX_MUSIC_TOKEN
+cp .env.example .env    # вписать YANDEX_MUSIC_TOKEN и/или ZVUK_TOKEN
 npm start
 ```
 
@@ -131,9 +134,13 @@ node src/main.mjs --port 8899 --name "WiiM Music Bridge"
 
 ```env
 YANDEX_MUSIC_TOKEN=...
+ZVUK_TOKEN=...                  # опционально: значение cookie `auth` с zvuk.com
+ZVUK_QUALITY=lossless           # lossless (сначала FLAC) | high (MP3 320) | normal (MP3 128)
 WMB_LANGUAGE=ru                 # en | ru заголовки каталога
 WMB_ADMIN_PASSWORD=...           # защита /admin
 ```
+
+Как получить токены: [`docs/configuration.md`](docs/configuration.md).
 
 Опциональный HTTPS для Web UI/API: `scripts/gen-self-signed-cert.sh`
 (или доверенный локальный сертификат через `mkcert`), затем `WMB_TLS_CERT` / `WMB_TLS_KEY`.
@@ -161,7 +168,8 @@ WMB_ADMIN_PASSWORD=...           # защита /admin
        |         Playback Queue      |
        +--------------+--------------+
                       |
-              Music Providers (Python)
+                  Music Providers
+             (Yandex: Python, Zvuk: Node)
                       |
                  HTTP Stream
                       |
@@ -173,7 +181,8 @@ WMB_ADMIN_PASSWORD=...           # защита /admin
 не через браузер.
 
 Node.js отвечает за DLNA/UPnP, дерево каталога, HTTP-стриминг и admin API.
-Python-адаптер — единственный компонент, который ходит в API Яндекс Музыки.
+Python-адаптер — единственный компонент, который ходит в API Яндекс Музыки; Звук (GraphQL),
+радио-провайдеры и подкасты — нативные Node-модули в `src/providers/`.
 
 ## Поддерживаемые устройства
 
@@ -186,7 +195,8 @@ Python-адаптер — единственный компонент, кото�
 
 Качество показывается на трёх уровнях:
 
-- **Source reported** — что сообщил Яндекс (`flac-mp4`, `mp3` 320/192...).
+- **Source reported** — что сообщил провайдер (`flac-mp4`, `mp3` 320/192...).
+  Звук отдаёт FLAC как FLAC-in-MP4 (`audio/mp4`), иначе MP3.
 - **Stream observed** — что реально отдаёт прокси (FLAC 44.1 кГц/16 бит или MP3,
   проверено ffprobe, число байт совпадает с `Content-Length`).
 - **Renderer reported** — WiiM не раскрывает декодированный формат
@@ -252,6 +262,19 @@ Web UI на 1440×900, тёмная тема.
 
 </details>
 
+<details>
+<summary>Возможности Звука</summary>
+
+![Коллекция](assets/readme/zvuk/collection.png)
+
+![Поиск](assets/readme/zvuk/search.png)
+
+![Альбом](assets/readme/zvuk/album.png)
+
+![Волна](assets/readme/zvuk/wave.png)
+
+</details>
+
 ## Разработка
 
 ```bash
@@ -264,7 +287,7 @@ node scripts/ui-audit.mjs  # аудит UI на 1440x990 + 1920x1080 через 
 #                          (нужны запущенные мост и Vite; скрины и report.json — в .cache/ui-audit/)
 ```
 
-Текущее число тестов: 183 backend, 9 Python-адаптер, 10 frontend.
+Текущее число тестов: 185 backend, 9 Python-адаптер, 10 frontend.
 
 ## Роадмап
 
@@ -292,7 +315,7 @@ node scripts/ui-audit.mjs  # аудит UI на 1440x990 + 1920x1080 через 
 - Аудиокниги приходят из Яндекса как podcast-альбомы (MP3-главы; lossless-варианта там нет).
 - Архивы подкастов ограничены RSS издателя: например, Acast отдаёт только свежие выпуски PRISMATIC.
 - DLNA `Search` из UI WiiM Home пока не наблюдался; работает поиск через папку.
-- `protocolInfo` для треков Яндекса консервативный (`audio/mpeg`); радио-элементы объявляют фактический MIME.
+- `protocolInfo` для треков (Яндекс и Звук) консервативный (`audio/mpeg`); радио-элементы объявляют фактический MIME.
 - Перекодирования нет никогда: если формат недоступен, используется другой доступный.
 
 ## Диагностика
@@ -320,5 +343,5 @@ Apache License 2.0 — см. [`LICENSE`](LICENSE).
 
 ## Дисклеймер
 
-Независимый проект. Не связан с WiiM, Linkplay или Яндексом. Для воспроизведения
+Независимый проект. Не связан с WiiM, Linkplay, Яндексом или Звуком (Сбер). Для воспроизведения
 нужна ваша собственная подписка и аккаунт.
