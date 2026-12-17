@@ -11,6 +11,7 @@ import { createContentDirectory } from './dlna/content-directory.mjs';
 import { parseSoapArgs } from './dlna/soap.mjs';
 import { serveMedia } from './streaming/media.mjs';
 import { serveYandexStream } from './streaming/yandex-proxy.mjs';
+import { serveZvukStream } from './streaming/zvuk-proxy.mjs';
 import { serveRadioStream } from './streaming/radio-proxy.mjs';
 import { createCsrfGuard } from './security/csrf.mjs';
 import { collectAllowedHosts, isAllowedHost } from './security/hosts.mjs';
@@ -18,7 +19,7 @@ import { log, warn } from './utils/log.mjs';
 
 /**
  * Builds the HTTP server with DLNA, streaming and admin routes.
- * @param {{ config: any, udn: string, localCatalog: any, yandexClient: any, catalogs: Array<[string, any]>, registry: any, admin: any, api: any, staticHandler?: any }} deps
+ * @param {{ config: any, udn: string, localCatalog: any, yandexClient: any, zvukClient?: any, catalogs: Array<[string, any]>, registry: any, admin: any, api: any, staticHandler?: any }} deps
  * @returns {import('node:http').Server}
  */
 export function createHttpServer(deps) {
@@ -28,10 +29,10 @@ export function createHttpServer(deps) {
 /**
  * Builds the request handler shared by the HTTP (DLNA) and optional HTTPS
  * (web UI) servers.
- * @param {{ config: any, udn: string, localCatalog: any, yandexClient: any, catalogs: Array<[string, any]>, registry: any, admin: any, api: any, staticHandler?: any }} deps
+ * @param {{ config: any, udn: string, localCatalog: any, yandexClient: any, zvukClient?: any, catalogs: Array<[string, any]>, registry: any, admin: any, api: any, staticHandler?: any }} deps
  * @returns {(req: import('node:http').IncomingMessage, res: import('node:http').ServerResponse) => Promise<any>}
  */
-export function createRequestHandler({ config, udn, localCatalog, yandexClient, catalogs, registry, admin, api, staticHandler }) {
+export function createRequestHandler({ config, udn, localCatalog, yandexClient, zvukClient, catalogs, registry, admin, api, staticHandler }) {
   const allowedHosts = collectAllowedHosts(config);
   const csrf = createCsrfGuard();
   const contentDirectory = createContentDirectory({
@@ -121,6 +122,7 @@ export function createRequestHandler({ config, udn, localCatalog, yandexClient, 
       pathname === '/connectionmanager/event' ||
       pathname.startsWith('/media/') ||
       pathname.startsWith('/yandex/stream/') ||
+      pathname.startsWith('/zvuk/stream/') ||
       pathname.startsWith('/stream/')
     );
   }
@@ -256,6 +258,9 @@ export function createRequestHandler({ config, udn, localCatalog, yandexClient, 
       }
       if ((req.method === 'GET' || req.method === 'HEAD') && url.pathname.startsWith('/yandex/stream/')) {
         return await serveYandexStream(req, res, url.pathname, { client: yandexClient, serverName: config.serverName });
+      }
+      if (zvukClient && (req.method === 'GET' || req.method === 'HEAD') && url.pathname.startsWith('/zvuk/stream/')) {
+        return await serveZvukStream(req, res, url.pathname, { client: zvukClient, serverName: config.serverName });
       }
       const radioMatch = /^\/stream\/([a-z0-9-]+)\/([^/]+)$/.exec(url.pathname);
       if ((req.method === 'GET' || req.method === 'HEAD') && radioMatch) {

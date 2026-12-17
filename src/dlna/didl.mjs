@@ -148,6 +148,28 @@ export function didlPlaylistContainer(id, parentID, title, childCount = null, ar
   );
 }
 
+/**
+ * Generic provider track as a DIDL-Lite item. The stream URL is resolved
+ * lazily by the provider's HTTP proxy.
+ * @param {{ itemId: string, parentID: string, title: string, artist?: string, album?: string, cover?: string|null, durationSec?: number|null, streamUrl: string, protocolInfo?: string }} t
+ * @returns {string}
+ */
+export function trackToDidl({ itemId, parentID, title, artist, album, cover, durationSec, streamUrl, protocolInfo = 'http-get:*:audio/mpeg:*' }) {
+  const dur = durationSec ? formatDuration(durationSec) : null;
+  const coverTag = cover ? `<upnp:albumArtURI>${xmlEscape(cover)}</upnp:albumArtURI>` : '';
+  const durTag = dur ? ` duration="${dur}"` : '';
+  return (
+    `\n<item id="${xmlEscape(itemId)}" parentID="${xmlEscape(parentID)}" restricted="1">` +
+    `\n  <dc:title>${xmlEscape(title)}</dc:title>` +
+    `\n  <upnp:class>object.item.audioItem.musicTrack</upnp:class>` +
+    `\n  <upnp:artist>${xmlEscape(artist || 'Unknown Artist')}</upnp:artist>` +
+    (album ? `\n  <upnp:album>${xmlEscape(album)}</upnp:album>` : '') +
+    coverTag +
+    `\n  <res protocolInfo="${xmlEscape(protocolInfo)}"${durTag}>${xmlEscape(streamUrl)}</res>` +
+    `\n</item>`
+  );
+}
+
 // Yandex Music track. The stream URL is resolved lazily by the proxy;
 // protocolInfo is deliberately conservative (see docs/development/POC-AUDIT.md).
 /**
@@ -159,25 +181,40 @@ export function didlPlaylistContainer(id, parentID, title, childCount = null, ar
  * @returns {string}
  */
 export function yandexTrackToDidl(t, parentID, baseUrl) {
-  const id = `ytrack:${t.track_id || t.id}`;
-  const title = t.title || `Track ${t.id}`;
-  const artist = t.artist || 'Unknown Artist';
-  const album = t.album || '';
-  const dur = t.duration_sec ? formatDuration(t.duration_sec) : null;
-  const resUrl = `${baseUrl}/yandex/stream/${encodeURIComponent(t.track_id || t.id)}`;
-  const protocolInfo = 'http-get:*:audio/mpeg:*';
-  const cover = t.cover ? `<upnp:albumArtURI>${xmlEscape(t.cover)}</upnp:albumArtURI>` : '';
-  const durTag = dur ? ` duration="${dur}"` : '';
-  return (
-    `\n<item id="${xmlEscape(id)}" parentID="${xmlEscape(parentID)}" restricted="1">` +
-    `\n  <dc:title>${xmlEscape(title)}</dc:title>` +
-    `\n  <upnp:class>object.item.audioItem.musicTrack</upnp:class>` +
-    `\n  <upnp:artist>${xmlEscape(artist)}</upnp:artist>` +
-    (album ? `\n  <upnp:album>${xmlEscape(album)}</upnp:album>` : '') +
-    cover +
-    `\n  <res protocolInfo="${xmlEscape(protocolInfo)}"${durTag}>${xmlEscape(resUrl)}</res>` +
-    `\n</item>`
-  );
+  const id = t.track_id || t.id;
+  return trackToDidl({
+    itemId: `ytrack:${id}`,
+    parentID,
+    title: t.title || `Track ${t.id}`,
+    artist: t.artist || 'Unknown Artist',
+    album: t.album || '',
+    cover: t.cover,
+    durationSec: t.duration_sec,
+    streamUrl: `${baseUrl}/yandex/stream/${encodeURIComponent(id)}`,
+  });
+}
+
+/**
+ * Zvuk track as a DIDL-Lite item. Stream URL is resolved lazily by
+ * /zvuk/stream/<id>; protocolInfo stays conservative while the actual codec
+ * (MP3 or FLAC-in-MP4) is announced via HTTP Content-Type.
+ * @param {any} t
+ * @param {string} parentID
+ * @param {string} baseUrl
+ * @returns {string}
+ */
+export function zvukTrackToDidl(t, parentID, baseUrl) {
+  const id = t.track_id || t.id;
+  return trackToDidl({
+    itemId: `ztrack:${id}`,
+    parentID,
+    title: t.title || `Track ${t.id}`,
+    artist: t.artist || 'Unknown Artist',
+    album: t.album || '',
+    cover: t.cover,
+    durationSec: t.duration_sec,
+    streamUrl: `${baseUrl}/zvuk/stream/${encodeURIComponent(id)}`,
+  });
 }
 
 /**

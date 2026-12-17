@@ -122,6 +122,11 @@ export function loadConfig(argv = process.argv.slice(2)) {
     serverName: `WiiM-Music-Bridge/${version} UPnP/1.0 DLNADOC/1.50`,
     yandexEnabled: Boolean(process.env.YANDEX_MUSIC_TOKEN),
     defaultSearchQuery: process.env.YANDEX_DEFAULT_QUERY ?? '',
+    // Zvuk provider: token is the `auth` cookie value from zvuk.com.
+    zvukToken: process.env.ZVUK_TOKEN || '',
+    zvukEnabled: Boolean(process.env.ZVUK_TOKEN),
+    // Normalized by the provider client: lossless (FLAC when available) by default.
+    zvukQuality: process.env.ZVUK_QUALITY || 'lossless',
     pythonBin: getArg('--python', process.env.YANDEX_PYTHON || defaultPythonBin()),
     adapterPath: path.join(PROJECT_ROOT, 'scripts', 'yandex_adapter.py'),
     logLevel: process.env.WMB_LOG_LEVEL || 'info',

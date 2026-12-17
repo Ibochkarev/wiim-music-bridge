@@ -21,3 +21,12 @@ test('validates full URLs including scheme', () => {
   assert.equal(isAllowedUpstreamUrl('ftp://yandex.net/x'), false);
   assert.equal(isAllowedUpstreamUrl('not a url'), false);
 });
+
+test('provider-specific suffixes are opt-in', () => {
+  assert.equal(isAllowedUpstreamHost('cdn68.zvuk.com', ['zvuk.com']), true);
+  assert.equal(isAllowedUpstreamHost('zvuk.com', ['zvuk.com']), true);
+  // Not allowed by the default Yandex list.
+  assert.equal(isAllowedUpstreamHost('cdn68.zvuk.com'), false);
+  assert.equal(isAllowedUpstreamUrl('https://cdn.zvuk.com/x', ['zvuk.com']), true);
+  assert.equal(isAllowedUpstreamUrl('https://zvuk.com.evil.example/x', ['zvuk.com']), false);
+});

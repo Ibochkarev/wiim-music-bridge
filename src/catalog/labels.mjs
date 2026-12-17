@@ -4,6 +4,7 @@
 const LABELS = {
   en: {
     yandexMusic: 'Yandex Music',
+    zvukMusic: 'Zvuk',
     myCollection: 'My Collection',
     discovery: 'Discovery',
     search: 'Search',
@@ -23,6 +24,7 @@ const LABELS = {
   },
   ru: {
     yandexMusic: 'Яндекс Музыка',
+    zvukMusic: 'Звук',
     myCollection: 'Моя коллекция',
     discovery: 'Обзор',
     search: 'Поиск',

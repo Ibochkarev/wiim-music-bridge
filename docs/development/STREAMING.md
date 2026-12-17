@@ -6,19 +6,25 @@
 
 ```text
 WiiM Pro --HTTP GET/HEAD + Range--> Node proxy (/yandex/stream/<trackId>)
+                                        |  /zvuk/stream/<trackId>
                                         |
-                                        +--> provider adapter: resolve(trackId)
+                                        +--> provider client: resolve(trackId)
                                         |        -> signed direct URL + codec
                                         |
                                         +--> fetch(direct URL, forwarded Range)
                                         |
                                         v
-                                    Yandex CDN (strm.yandex.net)
+                                    Provider CDN (Yandex / Zvuk)
 ```
 
-- URL трека: `http://<bridge>:8899/yandex/stream/<trackId>` (без расширения; допускается `.mp3/.flac/.m4a/.aac`).
+- URL трека: `http://<bridge>:8899/yandex/stream/<trackId>` или `/zvuk/stream/<trackId>`
+  (без расширения; допускается `.mp3/.flac/.m4a/.aac`, для Звука также `.mp4`).
 - Прокси принимает только track ID провайдера (`[A-Za-z0-9:_-]{1,64}`), не произвольный URL.
-- Upstream allowlist: `*.yandex.net`, `*.yandex.ru`, `*.yandex.com` (проверяется финальный URL после redirect).
+- Общее ядро — `src/streaming/provider-proxy.mjs`; тонкие обёртки маршрутов:
+  `yandex-proxy.mjs`, `zvuk-proxy.mjs`. Каждый провайдер передаёт свой upstream allowlist.
+- Upstream allowlist (проверяется финальный URL после redirect): для Яндекса
+  `*.yandex.net`, `*.yandex.ru`, `*.yandex.com`; для Звука `*.zvuk.com`
+  (реально наблюдаются `cdn-progressive.zvuk.com`, `cdn68.zvuk.com`, `cdn67.zvuk.com`).
 
 ## HTTP
 

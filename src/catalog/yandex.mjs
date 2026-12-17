@@ -1,17 +1,18 @@
-import fs from 'node:fs';
-import path from 'node:path';
 import {
   didlContainer,
-  didlMusicAlbum,
-  didlMusicArtist,
-  didlPlaylistContainer,
   yandexTrackToDidl,
 } from '../dlna/didl.mjs';
 import { paginate } from '../dlna/search-criteria.mjs';
+import {
+  albumItems,
+  artistItems,
+  createQueryState,
+  pageParams,
+  playlistItems,
+  trackItems as commonTrackItems,
+  tracksPage as commonTracksPage,
+} from './common.mjs';
 import { getLabels } from './labels.mjs';
-
-// UPnP clients may ask for up to 500 items per Browse; larger pages are not useful.
-const MAX_PAGE_SIZE = 500;
 
 /**
  * Yandex Music catalog tree exposed through ContentDirectory.
@@ -32,47 +33,9 @@ const MAX_PAGE_SIZE = 500;
  * @param {{ client: ReturnType<typeof import('../providers/yandex/adapter-client.mjs').createYandexClient>, baseUrl: string, defaultQuery: string, language?: string, queryFile?: string }} deps
  */
 export function createYandexCatalog({ client, baseUrl, defaultQuery, language = 'en', queryFile }) {
-  /**
-   * Current query used by the "Search: ..." container. Persisted to disk so a
-   * server restart does not resurrect an old default.
-   * @type {string}
-   */
-  let lastQuery = defaultQuery || '';
-  if (queryFile) {
-    try {
-      lastQuery = fs.readFileSync(queryFile, 'utf8').trim();
-    } catch {}
-  }
-  /**
-   * Updates the active query and persists it.
-   * @param {string} q
-   */
-  function applyQuery(q) {
-    lastQuery = q;
-    persistQuery(q);
-  }
-  /** @param {string} q */
-  function persistQuery(q) {
-    if (!queryFile) return;
-    try {
-      fs.mkdirSync(path.dirname(queryFile), { recursive: true });
-      fs.writeFileSync(queryFile, q);
-    } catch {}
-  }
+  const queryState = createQueryState(defaultQuery, queryFile);
   const L = getLabels(language);
   const enabled = client.enabled;
-
-  /**
-   * Normalizes StartingIndex / RequestedCount from a UPnP Browse request.
-   * @param {number|string|undefined} startingIndex
-   * @param {number|string|undefined} requestedCount
-   * @returns {{ offset: number, count: number }}
-   */
-  function pageParams(startingIndex, requestedCount) {
-    const offset = Math.max(0, Number(startingIndex) || 0);
-    const count = Math.min(MAX_PAGE_SIZE, Math.max(1, Number(requestedCount) || 50));
-    return { offset, count };
-  }
 
   /**
    * @param {Array<any>} tracks
@@ -80,46 +43,7 @@ export function createYandexCatalog({ client, baseUrl, defaultQuery, language = 
    * @returns {string[]}
    */
   function trackItems(tracks, parentID) {
-    return (tracks || []).map((t) => yandexTrackToDidl(t, parentID, baseUrl));
-  }
-
-  /**
-   * @param {Array<any>} albums
-   * @param {string} parentID
-   * @returns {string[]}
-   */
-  function albumItems(albums, parentID) {
-    return (albums || []).map((a) =>
-      didlMusicAlbum(`yandex:album:${a.id}`, parentID, a.title || `Album ${a.id}`, a.artist || '', a.track_count ?? null, a.cover)
-    );
-  }
-
-  /**
-   * @param {Array<any>} artists
-   * @param {string} parentID
-   * @returns {string[]}
-   */
-  function artistItems(artists, parentID) {
-    return (artists || []).map((a) =>
-      didlMusicArtist(`yandex:artist:${a.id}`, parentID, a.name || `Artist ${a.id}`, null, a.cover)
-    );
-  }
-
-  /**
-   * @param {Array<any>} playlists
-   * @param {string} parentID
-   * @returns {string[]}
-   */
-  function playlistItems(playlists, parentID) {
-    return (playlists || []).map((p) =>
-      didlPlaylistContainer(
-        `yandex:playlist:${p.owner}:${p.kind}`,
-        parentID,
-        p.title || `Playlist ${p.kind}`,
-        p.track_count ?? null,
-        p.cover
-      )
-    );
+    return commonTrackItems(tracks, parentID, (t, p) => yandexTrackToDidl(t, p, baseUrl));
   }
 
   /**
@@ -127,8 +51,7 @@ export function createYandexCatalog({ client, baseUrl, defaultQuery, language = 
    * @param {string} parentID
    */
   function tracksPage(data, parentID) {
-    const items = trackItems(data.tracks, parentID);
-    return { items, total: Number(data.total ?? items.length), alreadyPaged: true };
+    return commonTracksPage(data, parentID, (t, p) => yandexTrackToDidl(t, p, baseUrl));
   }
 
   /**
@@ -150,7 +73,7 @@ export function createYandexCatalog({ client, baseUrl, defaultQuery, language = 
       'yandex:liked:artists': ['yandex:collection', L.likedArtists, null],
       'yandex:liked:playlists': ['yandex:collection', L.likedPlaylists, null],
       'yandex:playlists': ['yandex:collection', L.myPlaylists, null],
-      'yandex:search': ['yandex:root', `${L.search}: ${lastQuery}`, null],
+      'yandex:search': ['yandex:root', `${L.search}: ${queryState.lastQuery}`, null],
     };
     const meta = staticMeta[objectId];
     if (meta) return didlContainer(objectId, meta[0], meta[1], meta[2]);
@@ -184,7 +107,7 @@ export function createYandexCatalog({ client, baseUrl, defaultQuery, language = 
         staticPage([
           didlContainer('yandex:collection', 'yandex:root', L.myCollection, 6),
           didlContainer('yandex:discovery', 'yandex:root', L.discovery, 5),
-          ...(lastQuery ? [didlContainer('yandex:search', 'yandex:root', `${L.search}: ${lastQuery}`, null)] : []),
+          ...(queryState.lastQuery ? [didlContainer('yandex:search', 'yandex:root', `${L.search}: ${queryState.lastQuery}`, null)] : []),
         ]),
       'yandex:collection': () =>
         staticPage([
@@ -211,22 +134,22 @@ export function createYandexCatalog({ client, baseUrl, defaultQuery, language = 
 
     if (objectId === 'yandex:liked:albums') {
       const data = await client.likedAlbums(offset, count);
-      const items = albumItems(data.albums, objectId);
+      const items = albumItems(data.albums, objectId, 'yandex');
       return { items, total: Number(data.total ?? items.length), alreadyPaged: true };
     }
     if (objectId === 'yandex:liked:artists') {
       const data = await client.likedArtists(offset, count);
-      const items = artistItems(data.artists, objectId);
+      const items = artistItems(data.artists, objectId, 'yandex');
       return { items, total: Number(data.total ?? items.length), alreadyPaged: true };
     }
     if (objectId === 'yandex:liked:playlists') {
       const data = await client.likedPlaylists(offset, count);
-      const items = playlistItems(data.playlists, objectId);
+      const items = playlistItems(data.playlists, objectId, 'yandex', (p) => `${p.owner}:${p.kind}`);
       return { items, total: Number(data.total ?? items.length), alreadyPaged: true };
     }
     if (objectId === 'yandex:playlists') {
       const data = await client.playlists(offset, count);
-      const items = playlistItems(data.playlists, objectId);
+      const items = playlistItems(data.playlists, objectId, 'yandex', (p) => `${p.owner}:${p.kind}`);
       return { items, total: Number(data.total ?? items.length), alreadyPaged: true };
     }
 
@@ -243,7 +166,7 @@ export function createYandexCatalog({ client, baseUrl, defaultQuery, language = 
 
     if (objectId === 'yandex:new-releases') {
       const data = await client.newReleases(offset, count);
-      const items = albumItems(data.albums, objectId);
+      const items = albumItems(data.albums, objectId, 'yandex');
       return { items, total: Number(data.total ?? items.length), alreadyPaged: true };
     }
 
@@ -283,12 +206,12 @@ export function createYandexCatalog({ client, baseUrl, defaultQuery, language = 
 
     if (objectId === 'yandex:personal') {
       const data = await client.personal(20);
-      const items = playlistItems(data.playlists, objectId);
+      const items = playlistItems(data.playlists, objectId, 'yandex', (p) => `${p.owner}:${p.kind}`);
       return { items, total: Number(data.total ?? items.length), alreadyPaged: true };
     }
 
     if (objectId === 'yandex:search') {
-      const data = await client.search(lastQuery, 25);
+      const data = await client.search(queryState.lastQuery, 25);
       const all = trackItems(data.tracks, 'yandex:search');
       const page = paginate(all, offset, count);
       return { items: page.items, total: page.totalMatches, alreadyPaged: true };
@@ -305,13 +228,13 @@ export function createYandexCatalog({ client, baseUrl, defaultQuery, language = 
    * @returns {Promise<{ items: string[], total: number, query: string, kind: string }>}
    */
   async function searchByType(query, kind = 'track', parentID = 'yandex:search') {
-    applyQuery(query);
+    queryState.applyQuery(query);
     const data = await client.search(query, 25, kind);
     let items;
-    if (kind === 'album') items = albumItems(data.albums, parentID);
-    else if (kind === 'podcast') items = albumItems(data.podcasts, parentID);
-    else if (kind === 'artist') items = artistItems(data.artists, parentID);
-    else if (kind === 'playlist') items = playlistItems(data.playlists, parentID);
+    if (kind === 'album') items = albumItems(data.albums, parentID, 'yandex');
+    else if (kind === 'podcast') items = albumItems(data.podcasts, parentID, 'yandex');
+    else if (kind === 'artist') items = artistItems(data.artists, parentID, 'yandex');
+    else if (kind === 'playlist') items = playlistItems(data.playlists, parentID, 'yandex', (p) => `${p.owner}:${p.kind}`);
     else items = trackItems(data.tracks, parentID);
     return { items, total: Number(data.total ?? items.length), query, kind };
   }
@@ -348,11 +271,11 @@ export function createYandexCatalog({ client, baseUrl, defaultQuery, language = 
     searchByType,
     /** @returns {string} */
     get lastQuery() {
-      return lastQuery;
+      return queryState.lastQuery;
     },
     /** @param {string} q */
     setQuery(q) {
-      applyQuery(q);
+      queryState.applyQuery(q);
     },
   };
 }

@@ -5,6 +5,8 @@
 | Переменная | CLI | Default | Описание |
 |---|---|---|---|
 | `YANDEX_MUSIC_TOKEN` | — | — | OAuth-токен Яндекс Музыки (обязателен для провайдера) |
+| `ZVUK_TOKEN` | — | — | Токен Звука: значение cookie `auth` с zvuk.com (включает провайдера) |
+| `ZVUK_QUALITY` | — | `lossless` | `lossless` (FLAC при наличии, иначе MP3) / `high` (320) / `normal` (128) |
 | `WMB_HOST` | `--host` | `0.0.0.0` | Bind-адрес HTTP/SSDP |
 | `WMB_ADVERTISE_IP` | `--advertise-ip` | авто | LAN-IP в LOCATION/DIDL; задать при VPN |
 | `WMB_PORT` | `--port` | `8899` | HTTP-порт |
@@ -41,6 +43,29 @@
    ```
 
 Токен даёт доступ к вашему аккаунту: не публикуйте его, не передавайте третьим лицам.
+
+## Получение токена Звука
+
+Токен Звука — это значение cookie `auth` домена `zvuk.com`; тот же токен отправляется в заголовке `X-Auth-Token`.
+
+1. Откройте <https://zvuk.com> в настольном браузере и войдите в аккаунт.
+2. F12 → **Application** (Chrome/Edge) или **Storage** (Firefox) → **Cookies** → `https://zvuk.com`.
+3. Скопируйте значение cookie `auth` целиком.
+   Альтернатива: вкладка **Network**, любой запрос к `zvuk.com`, заголовок `X-Auth-Token`.
+4. Сохраните в `.env`:
+   ```
+   ZVUK_TOKEN=<token>
+   ZVUK_QUALITY=lossless
+   ```
+5. Проверка:
+   ```bash
+   curl -s -X POST https://zvuk.com/api/v1/graphql \
+     -H "X-Auth-Token: $ZVUK_TOKEN" -H "Content-Type: application/json" \
+     -d '{"query":"query{collection{tracks{id}}}"}'
+   ```
+   Ожидается JSON с `data.collection` (эндпоинт профиля `/api/v2/tiny/profile` для проверки не подходит — он редиректит на себя).
+
+Токен действует, пока жива сессия в браузере. При ошибке `401/403` скопируйте cookie заново и перезапустите сервер. Полные треки требуют подписки Звука.
 
 ## Рекомендуемая базовая конфигурация
 

@@ -1,0 +1,39 @@
+// GraphQL documents for the Zvuk API. Kept in one module so API drift is
+// fixed in one place and the client only handles transport, caching and errors.
+
+export const TRACK_FIELDS = 'id title duration artists { id title } release { id title }';
+
+export const COLLECTION_TRACKS = `query{collection{tracks(orderBy:dateAdded,orderDirection:desc){id}}}`;
+export const COLLECTION_PLAYLISTS = `query{collection{playlists{id}}}`;
+
+export const GET_TRACKS = `query($ids:[ID!]!){getTracks(ids:$ids){${TRACK_FIELDS}}}`;
+export const GET_PLAYLISTS = `query($ids:[ID!]!){getPlaylists(ids:$ids){id title userId}}`;
+export const PLAYLIST_TRACKS = `query($id:ID!,$limit:Int,$offset:Int){playlistTracks(id:$id,limit:$limit,offset:$offset){${TRACK_FIELDS}}}`;
+export const RELEASE_TRACKS = `query($ids:[ID!]!){getReleases(ids:$ids){tracks{${TRACK_FIELDS}}}}`;
+export const ARTIST_TRACKS = `query($ids:[ID!]!,$offset:Int,$limit:Int){getArtists(ids:$ids){popularTracks(offset:$offset,limit:$limit){${TRACK_FIELDS}}}}`;
+export const LISTENING_HISTORY = `query{listeningHistory(limit:200,offset:0){lastListeningDttm mediaContent{... on Track{id}}}}`;
+export const MEDIA_STREAMS = `query($ids:[ID!]!){mediaContents(ids:$ids){... on Track{stream{high mid flac}}}}`;
+
+/** One searchable section: GraphQL field, cursor variable and item fields. */
+export const SEARCH_KINDS = [
+  { kind: 'track', varName: 'tc', field: 'tracks', itemFields: TRACK_FIELDS },
+  { kind: 'artist', varName: 'ac', field: 'artists', itemFields: 'id title' },
+  { kind: 'album', varName: 'rc', field: 'releases', itemFields: 'id title' },
+  { kind: 'playlist', varName: 'pc', field: 'playlists', itemFields: 'id title' },
+];
+
+/**
+ * Builds the search document for the active sections. GraphQL rejects unused
+ * variable declarations, so cursors are only declared for active sections.
+ * @param {Array<{ varName: string, field: string, itemFields: string }>} active
+ * @returns {string}
+ */
+export function buildSearchQuery(active) {
+  let args = '';
+  let body = '';
+  for (const k of active) {
+    args += `,$${k.varName}:Cursor`;
+    body += `${k.field}(limit:$limit,cursor:$${k.varName}){page{next cursor} items{${k.itemFields}}}`;
+  }
+  return `query($q:String,$limit:Int${args}){search(query:$q){${body}}}`;
+}

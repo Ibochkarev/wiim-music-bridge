@@ -15,6 +15,8 @@ import { loadConfig, ensureDeviceUuid, PROJECT_ROOT } from './config/config.mjs'
 import { createLocalCatalog } from './catalog/local.mjs';
 import { createYandexClient } from './providers/yandex/adapter-client.mjs';
 import { createYandexCatalog } from './catalog/yandex.mjs';
+import { createZvukClient } from './providers/zvuk/client.mjs';
+import { createZvukCatalog } from './catalog/zvuk.mjs';
 import { createLosslessCatalog } from './catalog/lossless.mjs';
 import { createStationStore } from './providers/lossless/station-store.mjs';
 import { createLosslessRadio } from './providers/lossless/lossless-radio.mjs';
@@ -60,6 +62,13 @@ const yandexCatalog = createYandexCatalog({
   language: config.language,
   queryFile: path.join(config.cacheDir, 'search-query.txt'),
 });
+const zvukClient = createZvukClient(config);
+const zvukCatalog = createZvukCatalog({
+  client: zvukClient,
+  baseUrl: config.baseUrl,
+  language: config.language,
+  queryFile: path.join(config.cacheDir, 'zvuk-search-query.txt'),
+});
 
 // Lossless Radio: user stations live in the data dir, curated ones in code.
 const stationStore = createStationStore({ dataDir: config.dataDir, log });
@@ -78,6 +87,7 @@ const podcastProgressStore = createProgressStore({ dataDir: config.dataDir, log,
 // Provider registry: one catalog per source, shared by DLNA and the Web API.
 const registry = createProviderRegistry();
 registry.registerCatalog('yandex', yandexCatalog);
+registry.registerCatalog('zvuk', zvukCatalog);
 registry.registerCatalog('lossless', losslessCatalog);
 registry.registerCatalog('radiorecord', radioRecordCatalog);
 registry.registerCatalog('promodj', promoDJCatalog);
@@ -256,7 +266,7 @@ const admin = createAdmin({
   getRuntime: () => ({ ssdp: ssdp.stats(), streamRefresh: { ...getYandexStreamMetrics(), prefetches: prefetchCount } }),
 });
 
-const handler = createRequestHandler({ config, udn, localCatalog, yandexClient, catalogs: registry.catalogEntries(), registry, admin, api, staticHandler });
+const handler = createRequestHandler({ config, udn, localCatalog, yandexClient, zvukClient, catalogs: registry.catalogEntries(), registry, admin, api, staticHandler });
 const server = http.createServer(handler);
 
 /** @type {import('node:https').Server|null} */
@@ -283,6 +293,7 @@ server.listen(config.port, config.bindHost, async () => {
   log(`Device UUID: ${udn}`);
   log(`Media dir: ${config.mediaDir}`);
   log(`Yandex Music: ${yandexClient.enabled ? 'enabled' : 'disabled (no YANDEX_MUSIC_TOKEN)'}`);
+  log(`Zvuk: ${zvukClient.enabled ? `enabled (quality ${zvukClient.quality})` : 'disabled (no ZVUK_TOKEN)'}`);
   if (webServer) {
     webServer.listen(config.webPort, config.bindHost, () => {
       log(`Web UI (HTTPS): ${config.webUrl}/ · DLNA stays on ${config.baseUrl}`);
@@ -321,6 +332,9 @@ function shutdown(signal) {
   } catch {}
   try {
     yandexClient.shutdown();
+  } catch {}
+  try {
+    zvukClient.shutdown();
   } catch {}
   if (webServer) {
     webServer.close();

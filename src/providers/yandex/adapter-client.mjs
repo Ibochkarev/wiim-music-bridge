@@ -410,5 +410,5 @@ export function createYandexClient(config) {
     activeChildren.clear();
   }
 
-  return { enabled, search, liked, likedAlbums, likedArtists, likedPlaylists, playlists, playlist, album, artist, history, newReleases, chart, wave, wavePresets, waveShake, waveFeedback, isWaveTrack, collection, personal, discovery, genres, trackInfo, like, unlike, resolve, invalidate, stats, shutdown };
+  return { id: 'yandex', enabled, search, liked, likedAlbums, likedArtists, likedPlaylists, playlists, playlist, album, artist, history, newReleases, chart, wave, wavePresets, waveShake, waveFeedback, isWaveTrack, collection, personal, discovery, genres, trackInfo, like, unlike, resolve, invalidate, stats, shutdown };
 }

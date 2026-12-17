@@ -130,19 +130,30 @@ export function createContentDirectory({ catalogs = [], friendlyName, searchCaps
 
     const query = extractSearchTerm(criteria);
     const kind = detectSearchKind(criteria);
-    const searchable = catalogs.find(([, catalog]) => catalog && catalog.enabled !== false && typeof catalog.searchByType === 'function');
-    if (query && searchable) {
-      try {
-        const data = await searchable[1].searchByType(query, kind, containerId || `${searchable[0]}:search`);
-        const page = paginate(data.items, Number(argsMap.StartingIndex || 0), Number(argsMap.RequestedCount || 0));
+    // Every enabled catalog takes part; one provider failing must not hide
+    // results from the others.
+    const searchable = catalogs.filter(([, catalog]) => catalog && catalog.enabled !== false && typeof catalog.searchByType === 'function');
+    if (query && searchable.length) {
+      /** @type {string[]} */
+      const items = [];
+      let succeeded = 0;
+      for (const [providerId, catalog] of searchable) {
+        try {
+          const data = await catalog.searchByType(query, kind, containerId || `${providerId}:search`);
+          items.push(...(data.items || []));
+          succeeded++;
+        } catch (e) {
+          warn(`${providerId} search failed`, e.message);
+        }
+      }
+      if (succeeded > 0) {
+        const page = paginate(items, Number(argsMap.StartingIndex || 0), Number(argsMap.RequestedCount || 0));
         const didl = didlEnvelope(page.items.join(''));
         const body =
           `<u:SearchResponse xmlns:u="urn:schemas-upnp-org:service:ContentDirectory:1">` +
           `<Result>${xmlEscape(didl)}</Result><NumberReturned>${page.items.length}</NumberReturned><TotalMatches>${page.totalMatches}</TotalMatches><UpdateID>1</UpdateID>` +
           `</u:SearchResponse>`;
         return soapEnvelope(body);
-      } catch (e) {
-        warn('Yandex search failed', e.message);
       }
     }
 
