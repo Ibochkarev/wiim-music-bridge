@@ -1,12 +1,10 @@
-import { createStreamMetrics, serveProviderStream } from './provider-proxy.mjs';
+import { createStreamMetrics, metricsSnapshotter, serveProviderStream } from './provider-proxy.mjs';
 
 const YANDEX_SUFFIXES = ['yandex.net', 'yandex.ru', 'yandex.com'];
 const metrics = createStreamMetrics();
 
-/** @returns {{ refreshAttempts: number, refreshSuccess: number, lastRefreshAt: string|null }} */
-export function getYandexStreamMetrics() {
-  return { ...metrics };
-}
+/** Signed URL refresh counters for Yandex streams. */
+export const getYandexStreamMetrics = metricsSnapshotter(metrics);
 
 /**
  * Proxies a resolved Yandex Music stream without transcoding.

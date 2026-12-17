@@ -15,6 +15,15 @@ export function createStreamMetrics() {
 }
 
 /**
+ * Returns a function that snapshots a metrics object for the admin API.
+ * @param {{ refreshAttempts: number, refreshSuccess: number, lastRefreshAt: string|null }} metrics
+ * @returns {() => { refreshAttempts: number, refreshSuccess: number, lastRefreshAt: string|null }}
+ */
+export function metricsSnapshotter(metrics) {
+  return () => ({ ...metrics });
+}
+
+/**
  * Reads one chunk from a web stream, aborting on timeout.
  * @param {ReadableStreamDefaultReader<Uint8Array>} reader
  * @param {number} ms

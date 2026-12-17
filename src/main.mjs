@@ -30,6 +30,7 @@ import { createPodcastCatalog } from './catalog/podcasts.mjs';
 import { createProgressStore, playingTrackId, playingPodcastEpisodeId } from './playback/progress-store.mjs';
 import { parseStreamUri } from './playback/stream-uri.mjs';
 import { getYandexStreamMetrics } from './streaming/yandex-proxy.mjs';
+import { getZvukStreamMetrics } from './streaming/zvuk-proxy.mjs';
 import { createProviderRegistry } from './providers/registry.mjs';
 import { createAdmin } from './admin/admin.mjs';
 import { createApi } from './api/router.mjs';
@@ -299,7 +300,25 @@ handleTrackEnd = async (info) => {
   }
 };
 
-const api = createApi({ yandexClient, yandexCatalog, zvukClient, lossless, stationStore, radioRecord, promoDJ, podcasts, podcastFeedStore: feedStore, progressStore, podcastProgressStore, controller, queue, player, state, events, config });
+const api = createApi({
+  yandexClient,
+  yandexCatalog,
+  zvukClient,
+  lossless,
+  stationStore,
+  radioRecord,
+  promoDJ,
+  podcasts,
+  podcastFeedStore: feedStore,
+  progressStore,
+  podcastProgressStore,
+  controller,
+  queue,
+  player,
+  state,
+  events,
+  config,
+});
 const staticHandler = createStaticHandler({ root: path.join(PROJECT_ROOT, 'frontend', 'dist'), log, enabled: !config.uiDisabled });
 
 const admin = createAdmin({
@@ -307,7 +326,11 @@ const admin = createAdmin({
   yandexCatalog,
   zvukClient,
   config,
-  getRuntime: () => ({ ssdp: ssdp.stats(), streamRefresh: { ...getYandexStreamMetrics(), prefetches: prefetchCount } }),
+  getRuntime: () => ({
+    ssdp: ssdp.stats(),
+    yandexStreamRefresh: { ...getYandexStreamMetrics(), prefetches: prefetchCount },
+    zvukStreamRefresh: getZvukStreamMetrics(),
+  }),
 });
 
 const handler = createRequestHandler({ config, udn, localCatalog, yandexClient, zvukClient, catalogs: registry.catalogEntries(), registry, admin, api, staticHandler });

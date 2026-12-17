@@ -638,7 +638,8 @@ export function createApi({ yandexClient, yandexCatalog, zvukClient, lossless, s
           playlist: (id, o, l) => zvukClient.playlist(id, o, l),
         };
         const data = await fetchers[zvukDetailMatch[1]](zvukDetailMatch[2], offset, limit);
-        return ok(res, { title: '', cover: null, ...zvukTrackPage(data, await zvukLikedSet()), offset, limit }), true;
+        const page = zvukTrackPage(data, await zvukLikedSet());
+        return ok(res, { title: '', cover: page.items[0]?.cover ?? null, ...page, offset, limit }), true;
       }
       if (zvukClient && req.method === 'POST' && (pathname === '/api/zvuk/like' || pathname === '/api/zvuk/unlike')) {
         const id = (url.searchParams.get('id') || '').trim();

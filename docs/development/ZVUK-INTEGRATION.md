@@ -115,8 +115,9 @@ zvuk:track:<id>      (DIDL item: ztrack:<id>)
 - `src/catalog/zvuk.mjs` — `ProviderCatalog` (`metadata`, `browse`, `searchTracks`, `searchByType`).
 - `src/streaming/zvuk-proxy.mjs` — прокси Range/HEAD, abort, refresh URL на 401/403, метрики.
 - `docs/zvuk.md` — пользовательская документация провайдера.
-- `tests/fixtures/zvuk-fake-server.mjs`, `tests/unit/zvuk-*.test.mjs`,
-  `tests/integration/zvuk-provider.test.mjs`.
+- `tests/fixtures/zvuk-fake-server.mjs`, `tests/unit/zvuk-client.test.mjs`,
+  `tests/unit/zvuk-catalog.test.mjs`, `tests/unit/zvuk-api.test.mjs`,
+  `tests/integration/zvuk-stream.test.mjs`, `tests/integration/zvuk-provider.test.mjs`.
 
 ### Изменяемые файлы
 
@@ -229,3 +230,15 @@ sidecar `curl-impersonate`, Go-хелпер на `tls-client`. Решение п
 - [ ] Токен и подписанные URL не попадают в логи/API/SPA.
 - [ ] `npm test`, `npm run typecheck`, typecheck фронтенда зелёные.
 - [ ] Документация обновлена.
+
+## 9. Статус
+
+- **M0 (spike):** выполнен. Токен валиден, GraphQL работает с обычным Node fetch, CDN — `*.zvuk.com`,
+  Range/HEAD/seek работают, FLAC приходит как FLAC-in-MP4, Tiny REST заблокирован антиботом.
+  Диагностика: `scripts/zvuk_spike.mjs`.
+- **M1 (каталог + MP3):** выполнен, коммит `e41aaee`.
+- **M2 (lossless):** реализовано приоритетное FLAC с фолбэком MP3. Аппаратная проверка FLAC-in-MP4
+  на WiiM не выполнена — нужен реальный рендерер.
+- **M3 (API + Web UI):** выполнен, коммит `4d71324`.
+- **M4 (волна/радио/жанры/фидбек):** выполнен, коммит `dddf65e`.
+- **M5 (полировка):** выполнен, кроме аппаратной проверки FLAC-in-MP4: метрики в Monitoring, README/EN-RU, `docs/zvuk.md`, тесты и финальная сверка.

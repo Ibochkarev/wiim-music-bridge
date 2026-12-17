@@ -38,7 +38,8 @@ export function createAdmin({ client, yandexCatalog, zvukClient, config, getRunt
       yandex: client.stats(),
       zvuk: zvukClient ? { ...zvukClient.stats(), account: config.zvukAccountName || 'Zvuk' } : null,
       ssdp: runtime.ssdp || null,
-      streamRefresh: runtime.streamRefresh || null,
+      yandexStreamRefresh: runtime.yandexStreamRefresh || null,
+      zvukStreamRefresh: runtime.zvukStreamRefresh || null,
       recentStreams: getRecentStreams().slice(0, 5),
     };
   }

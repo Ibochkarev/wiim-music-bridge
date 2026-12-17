@@ -1,7 +1,10 @@
-import { createStreamMetrics, serveProviderStream } from './provider-proxy.mjs';
+import { createStreamMetrics, metricsSnapshotter, serveProviderStream } from './provider-proxy.mjs';
 
 const ZVUK_SUFFIXES = ['zvuk.com'];
 const metrics = createStreamMetrics();
+
+/** Signed URL refresh counters for Zvuk streams. */
+export const getZvukStreamMetrics = metricsSnapshotter(metrics);
 
 /**
  * Proxies a resolved Zvuk stream without transcoding. Zvuk serves FLAC inside

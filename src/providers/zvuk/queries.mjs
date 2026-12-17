@@ -1,7 +1,7 @@
 // GraphQL documents for the Zvuk API. Kept in one module so API drift is
 // fixed in one place and the client only handles transport, caching and errors.
 
-export const TRACK_FIELDS = 'id title duration artists { id title } release { id title }';
+export const TRACK_FIELDS = 'id title duration artists { id title } release { id title image { src } }';
 
 export const COLLECTION_TRACKS = `query{collection{tracks(orderBy:dateAdded,orderDirection:desc){id}}}`;
 export const COLLECTION_PLAYLISTS = `query{collection{playlists{id}}}`;
@@ -28,9 +28,9 @@ export const COLLECTION_REMOVE = `mutation($id:ID!,$type:CollectionItemType!){co
 /** One searchable section: GraphQL field, cursor variable and item fields. */
 export const SEARCH_KINDS = [
   { kind: 'track', varName: 'tc', field: 'tracks', itemFields: TRACK_FIELDS },
-  { kind: 'artist', varName: 'ac', field: 'artists', itemFields: 'id title' },
-  { kind: 'album', varName: 'rc', field: 'releases', itemFields: 'id title' },
-  { kind: 'playlist', varName: 'pc', field: 'playlists', itemFields: 'id title' },
+  { kind: 'artist', varName: 'ac', field: 'artists', itemFields: 'id title image { src }' },
+  { kind: 'album', varName: 'rc', field: 'releases', itemFields: 'id title image { src }' },
+  { kind: 'playlist', varName: 'pc', field: 'playlists', itemFields: 'id title image { src }' },
 ];
 
 /**

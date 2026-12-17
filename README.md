@@ -24,7 +24,7 @@ Open *Browse → Home Music Share* in WiiM Home and everything is there.
 
 **Music providers** (see the table below)
 
-- Yandex Music, Radio Record, Lossless Radio, PromoDJ and RSS podcasts.
+- Yandex Music, Zvuk, Radio Record, Lossless Radio, PromoDJ and RSS podcasts.
 
 **Web UI + Web Player** (`/`)
 
@@ -51,6 +51,7 @@ Open *Browse → Home Music Share* in WiiM Home and everything is there.
 | Provider | What you get | Source |
 | --- | --- | --- |
 | **Yandex Music** | Search, liked tracks/albums/artists/playlists, own playlists, albums, artists, history, new releases, chart, personal playlists, My Wave, genres tree, audiobooks (as podcast albums) | unofficial API via Python adapter |
+| **Zvuk** | Search, liked tracks, own playlists, albums, artists, history, personal wave with genre seeds, entity radio | unofficial GraphQL API (token) |
 | **Radio Record** | Stations grouped by category, podcasts and episodes | official API |
 | **Lossless Radio** | 34 curated internet radio stations, probe-verified from CD quality up to Hi-Res 24/192, plus your own stations | curated catalog + ffprobe probe |
 | **PromoDJ** | Top 100 mixes for the year or month, streamed through the bridge | official site |
@@ -107,6 +108,7 @@ Docker).
 
 The Web UI Search page searches Yandex Music; the query also becomes the
 `Search: <query>` folder in WiiM Home (re-enter the folder to refresh).
+Zvuk has its own page (`/zvuk`) with collection, search and wave.
 
 ## Running
 
@@ -264,11 +266,13 @@ node scripts/ui-audit.mjs  # UI audit at 1440x990 + 1920x1080 via Chrome DevTool
 #                           and report.json land in .cache/ui-audit/)
 ```
 
-Current test counts: 130 backend, 9 Python adapter, 10 frontend.
+Current test counts: 183 backend, 9 Python adapter, 10 frontend.
 
 ## Roadmap
 
-- [x] Provider registry (Yandex, Radio Record, PromoDJ, Lossless Radio, Podcasts)
+- [x] Provider registry (Yandex, Zvuk, Radio Record, PromoDJ, Lossless Radio, Podcasts)
+- [x] Zvuk: catalog, streaming (FLAC when available), wave, entity radio, likes, Web UI
+- [ ] Zvuk FLAC-in-MP4 playback on WiiM hardware
 - [x] Search categories (albums/artists/playlists) in ContentDirectory Search
 - [x] Yandex genres tree in Web UI Discovery and DLNA
 - [x] Docker image and compose deployment (SSDP inside Docker still needs a Linux host check)
@@ -284,7 +288,8 @@ See [`CHANGELOG.md`](CHANGELOG.md) and [`docs/STATUS.md`](docs/STATUS.md) for th
 
 ## Limitations
 
-- Unofficial Yandex Music API: it can change or break without notice.
+- Unofficial Yandex Music and Zvuk APIs: they can change or break without notice.
+- Zvuk serves FLAC inside an MP4 container (`audio/mp4`); FLAC-in-MP4 playback on WiiM is not verified on hardware yet, MP3 320 is the fallback.
 - FLAC is not available for every track; MP3 fallback is used.
 - Audiobooks come from Yandex as podcast albums (MP3 chapters; no lossless
   variant exists there).

@@ -120,6 +120,18 @@ function delay(ms, signal) {
 }
 
 /**
+ * Zvuk image URLs carry a {size} placeholder (e.g. `...&size={size}&type=release`).
+ * @param {string|undefined} src
+ * @param {string} [size]
+ * @returns {string|null}
+ */
+function imageUrl(src, size = '600x600') {
+  const raw = String(src || '');
+  if (!raw) return null;
+  return raw.includes('{size}') ? raw.replace('{size}', size) : raw;
+}
+
+/**
  * Maps a GraphQL track to the provider-neutral shape used by catalogs/API.
  * @param {any} t
  */
@@ -134,7 +146,7 @@ function toTrack(t) {
     artists,
     album: t?.release?.title || '',
     album_id: t?.release?.id !== undefined && t?.release?.id !== null ? String(t.release.id) : null,
-    cover: null,
+    cover: imageUrl(t?.release?.image?.src),
     duration_sec: Number(t?.duration) || null,
   };
 }
@@ -339,7 +351,7 @@ export function createZvukClient(config = {}) {
             id: String(p.id),
             title: p.title || '',
             owner: p.userId !== undefined && p.userId !== null ? String(p.userId) : '',
-            cover: p.image?.src || null,
+            cover: imageUrl(p.image?.src),
           });
         }
       }
@@ -440,9 +452,9 @@ export function createZvukClient(config = {}) {
     }
     return {
       tracks: (s.tracks?.items || []).map(toTrack),
-      albums: (s.releases?.items || []).map((a) => ({ id: String(a.id), title: a.title || '' })),
-      artists: (s.artists?.items || []).map((a) => ({ id: String(a.id), name: a.title || '' })),
-      playlists: (s.playlists?.items || []).map((p) => ({ id: String(p.id), title: p.title || '' })),
+      albums: (s.releases?.items || []).map((a) => ({ id: String(a.id), title: a.title || '', cover: imageUrl(a.image?.src) })),
+      artists: (s.artists?.items || []).map((a) => ({ id: String(a.id), name: a.title || '', cover: imageUrl(a.image?.src) })),
+      playlists: (s.playlists?.items || []).map((p) => ({ id: String(p.id), title: p.title || '', cover: imageUrl(p.image?.src) })),
       more,
       next,
     };

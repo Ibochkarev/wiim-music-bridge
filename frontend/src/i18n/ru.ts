@@ -151,7 +151,9 @@ const ru: Record<MessageKey, string> = {
   'monitoring.noLogs': 'Записей нет',
   'monitoring.autoscroll': 'Автопрокрутка',
   'monitoring.staleData': 'Данные могли устареть',
-  'monitoring.streamRefresh': 'Обновления подписанных URL',
+  'monitoring.streamRefresh': 'Обновления URL Яндекса',
+  'monitoring.zvukRefresh': 'Обновления URL Звука',
+  'monitoring.zvukTracks': 'Кэш/в полёте треков Звука',
   'monitoring.prefetches': 'Предзагрузки следующего трека',
 
   'settings.title': 'Настройки',

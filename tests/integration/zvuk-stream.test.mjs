@@ -168,3 +168,21 @@ test('zvuk stream proxy rejects an upstream host outside the allowlist', async (
     restore();
   }
 });
+
+test('an aborted zvuk request does not break the next one', async () => {
+  const client = fakeZvukClient();
+  const { base, close, restore } = await startServer({ client, stub: cdnStub });
+  try {
+    const controller = new AbortController();
+    const request = fetch(`${base}/zvuk/stream/1`, { signal: controller.signal });
+    controller.abort();
+    await request.catch(() => undefined);
+    await new Promise((r) => setTimeout(r, 50));
+    const res = await fetch(`${base}/zvuk/stream/1`, { headers: { Range: 'bytes=0-9' } });
+    assert.equal(res.status, 206);
+    assert.equal((await res.arrayBuffer()).byteLength, 10);
+  } finally {
+    await close();
+    restore();
+  }
+});

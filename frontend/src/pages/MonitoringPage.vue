@@ -70,8 +70,12 @@ async function onClearClick(): Promise<void> {
       <div class="metric"><span class="label">{{ t('overview.node') }}</span><span class="value mono">{{ status?.node ?? '—' }}</span></div>
       <div class="metric"><span class="label">SSDP</span><span class="value">{{ status?.ssdp?.running ? t('common.running') : t('common.stopped') }}</span></div>
       <div class="metric"><span class="label">{{ t('monitoring.adapter') }}</span><span class="value">{{ status?.yandex?.activeChildren ?? 0 }} {{ t('common.active') }}</span></div>
-      <div class="metric"><span class="label">{{ t('monitoring.streamRefresh') }}</span><span class="value">{{ status?.streamRefresh ? `${status.streamRefresh.refreshSuccess}/${status.streamRefresh.refreshAttempts}` : '—' }}</span></div>
-      <div class="metric"><span class="label">{{ t('monitoring.prefetches') }}</span><span class="value">{{ status?.streamRefresh?.prefetches ?? 0 }}</span></div>
+      <div class="metric"><span class="label">{{ t('monitoring.streamRefresh') }}</span><span class="value">{{ status?.yandexStreamRefresh ? `${status.yandexStreamRefresh.refreshSuccess}/${status.yandexStreamRefresh.refreshAttempts}` : '—' }}</span></div>
+      <div class="metric"><span class="label">{{ t('monitoring.prefetches') }}</span><span class="value">{{ status?.yandexStreamRefresh?.prefetches ?? 0 }}</span></div>
+      <template v-if="status?.zvuk?.enabled">
+        <div class="metric"><span class="label">{{ t('monitoring.zvukTracks') }}</span><span class="value">{{ status.zvuk.cachedTracks ?? 0 }}/{{ status.zvuk.inflightTracks ?? 0 }}</span></div>
+        <div class="metric"><span class="label">{{ t('monitoring.zvukRefresh') }}</span><span class="value">{{ status.zvukStreamRefresh ? `${status.zvukStreamRefresh.refreshSuccess}/${status.zvukStreamRefresh.refreshAttempts}` : '—' }}</span></div>
+      </template>
     </section>
 
     <section class="card">

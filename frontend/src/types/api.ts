@@ -51,7 +51,8 @@ export interface ServerStatus {
   yandex: YandexStats;
   zvuk?: ZvukStats | null;
   ssdp: SsdpStatus | null;
-  streamRefresh?: StreamRefreshMetrics | null;
+  yandexStreamRefresh?: StreamRefreshMetrics | null;
+  zvukStreamRefresh?: StreamRefreshMetrics | null;
   recentStreams: RecentStream[];
 }
 

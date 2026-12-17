@@ -29,7 +29,7 @@ const rawTrack = (id, extra = {}) => ({
   title: `Track ${id}`,
   duration: 100,
   artists: [{ id: 2, title: 'Artist' }],
-  release: { id: 3, title: 'Album' },
+  release: { id: 3, title: 'Album', image: { src: 'https://cdn-image.zvuk.com/pic?size={size}&type=release' } },
   ...extra,
 });
 
@@ -82,6 +82,7 @@ test('search maps tracks and follows cursors between pages', async () => {
   assert.equal(first.tracks[0].artist, 'Artist');
   assert.equal(first.tracks[0].album, 'Album');
   assert.equal(first.tracks[0].duration_sec, 100);
+  assert.equal(first.tracks[0].cover, 'https://cdn-image.zvuk.com/pic?size=600x600&type=release');
   assert.equal(first.more, true);
 
   const second = await c.search('nirvana', { page: 1, limit: 5 });
@@ -238,6 +239,27 @@ test('radio keeps the cursor in the session string', async () => {
   assert.equal(fetchImpl.calls[1].variables.cursor, 5);
   assert.equal(second.session, 'zvuk-radio:ARTIST:77:10');
   await assert.rejects(() => c.radio('BOGUS', '77'), /Unknown Zvuk radio entity/);
+});
+
+test('playlists map image covers', async () => {
+  const fetchImpl = makeFetch([
+    [/collection\{playlists/, () => jsonResponse({ data: { collection: { playlists: [{ id: 'p1' }] } } })],
+    [
+      /getPlaylists/,
+      () =>
+        jsonResponse({
+          data: {
+            getPlaylists: [
+              { id: 'p1', title: 'Mix', userId: 7, image: { src: 'https://cdn-image.zvuk.com/pic?size={size}&type=playlist' } },
+            ],
+          },
+        }),
+    ],
+  ]);
+  const c = client(fetchImpl);
+  const data = await c.playlists(0, 10);
+  assert.equal(data.playlists[0].cover, 'https://cdn-image.zvuk.com/pic?size=600x600&type=playlist');
+  assert.equal(data.playlists[0].owner, '7');
 });
 
 test('disabled client rejects without a request', async () => {

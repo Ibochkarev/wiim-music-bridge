@@ -150,7 +150,9 @@ const en = {
   'monitoring.noLogs': 'No log entries',
   'monitoring.autoscroll': 'Autoscroll',
   'monitoring.staleData': 'Data may be stale',
-  'monitoring.streamRefresh': 'Signed URL refreshes',
+  'monitoring.streamRefresh': 'Yandex URL refreshes',
+  'monitoring.zvukRefresh': 'Zvuk URL refreshes',
+  'monitoring.zvukTracks': 'Zvuk cached/inflight tracks',
   'monitoring.prefetches': 'Next-track prefetches',
 
   'settings.title': 'Settings',

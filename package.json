@@ -1,13 +1,15 @@
 {
   "name": "wiim-music-bridge",
   "version": "0.8.0",
-  "description": "Local UPnP/DLNA bridge bringing Yandex Music, Radio Record, Lossless Radio, PromoDJ and RSS podcasts into WiiM Home, with a Vue web UI and player.",
+  "description": "Local UPnP/DLNA bridge bringing Yandex Music, Zvuk, Radio Record, Lossless Radio, PromoDJ and RSS podcasts into WiiM Home, with a Vue web UI and player.",
   "keywords": [
     "dlna",
     "upnp",
     "wiim",
     "linkplay",
     "yandex-music",
+    "sber",
+    "zvuk",
     "home-music-share",
     "media-server",
     "podcasts",
